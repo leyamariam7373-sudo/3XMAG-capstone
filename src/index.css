@@ -1,0 +1,340 @@
+@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  /* === Core Palette — Black/White/Gray only === */
+  --bg-void:    #000000;
+  --bg-dark:    #0a0a0a;
+  --bg-surface: #111111;
+  --bg-raised:  #181818;
+  --bg-muted:   #222222;
+
+  /* === Text === */
+  --text-primary:   #ffffff;
+  --text-secondary: #a0a0a0;
+  --text-tertiary:  #555555;
+  --text-muted:     #333333;
+
+  /* === Accent — warm off-white for subtle highlights === */
+  --accent:         #e8e0d0;
+  --accent-dim:     rgba(232, 224, 208, 0.5);
+
+  /* === Borders === */
+  --border-color:   rgba(255, 255, 255, 0.08);
+  --border-strong:  rgba(255, 255, 255, 0.15);
+  --border-hover:   rgba(255, 255, 255, 0.25);
+
+  /* === Typography === */
+  --font-display: 'Big Shoulders Display', sans-serif;
+  --font-body:    'Inter', sans-serif;
+
+  /* === Transitions === */
+  --transition-fast:   0.15s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow:   0.55s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* === Radii — sharp by default === */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-pill: 100px;
+
+  /* === Layout === */
+  --max-width:    1320px;
+  --navbar-height: 52px;
+}
+
+/* ============================
+   RESET & BASE
+   ============================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-void);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  font-weight: 900;
+  line-height: 1.0;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ============================
+   SCROLLBAR
+   ============================ */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: #333; }
+::-webkit-scrollbar-thumb:hover { background: #555; }
+
+/* ============================
+   LAYOUT
+   ============================ */
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.page-layout {
+  min-height: 100vh;
+  padding-top: var(--navbar-height);
+}
+
+.text-center { text-align: center; }
+.text-left   { text-align: left; }
+
+/* ============================
+   BUTTONS — Anduril style
+   ============================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.75rem;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: var(--transition-normal);
+  border: 1px solid transparent;
+  position: relative;
+  border-radius: 0;
+}
+
+/* White filled — primary action */
+.btn-primary {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Ghost white — secondary */
+.btn-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.btn-secondary:hover {
+  border-color: var(--border-hover);
+  background: rgba(255,255,255,0.05);
+}
+
+/* Text-link style */
+.btn-outline {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+.btn-outline:hover {
+  color: var(--text-primary);
+}
+
+.btn-large { padding: 1rem 2.25rem; font-size: 0.88rem; }
+.btn-sm    { padding: 0.5rem 1.1rem; font-size: 0.78rem; }
+
+/* Arrow button — like Anduril's "→ FUTURE" */
+.btn-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  padding: 0;
+}
+.btn-arrow:hover { color: var(--text-primary); }
+.btn-arrow .arrow { transition: transform var(--transition-fast); }
+.btn-arrow:hover .arrow { transform: translateX(4px); }
+
+/* ============================
+   CARDS — sharp, minimal
+   ============================ */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  padding: 2rem;
+  transition: var(--transition-normal);
+}
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-raised);
+}
+
+/* ============================
+   SECTION TYPOGRAPHY
+   ============================ */
+.section-badge {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 900;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 1rem;
+}
+
+.section-subtitle {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  max-width: 560px;
+  line-height: 1.75;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.section-header {
+  margin-bottom: 3rem;
+}
+.section-header.text-center .section-subtitle {
+  margin: 0 auto;
+}
+
+/* ============================
+   IMAGE PLACEHOLDER
+   ============================ */
+.img-slot {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 2rem;
+  letter-spacing: 0.05em;
+  min-height: 200px;
+}
+
+/* ============================
+   ANIMATIONS
+   ============================ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  10%  { transform: translate(-2%, -3%); }
+  20%  { transform: translate(3%, 2%); }
+  30%  { transform: translate(-1%, 4%); }
+  40%  { transform: translate(4%, -1%); }
+  50%  { transform: translate(-3%, 3%); }
+  60%  { transform: translate(2%, -2%); }
+  70%  { transform: translate(-4%, 1%); }
+  80%  { transform: translate(1%, -4%); }
+  90%  { transform: translate(3%, 3%); }
+}
+
+.animate-fade-in         { animation: fadeInUp 0.7s cubic-bezier(0.16,1,0.3,1) forwards; }
+.animate-fade-in-delay   { animation: fadeInUp 0.7s cubic-bezier(0.16,1,0.3,1) 0.15s forwards; opacity: 0; }
+.animate-fade-in-delay-2 { animation: fadeInUp 0.7s cubic-bezier(0.16,1,0.3,1) 0.3s  forwards; opacity: 0; }
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ============================
+   BACK BUTTON
+   ============================ */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  margin-bottom: 2rem;
+}
+.back-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+/* ============================
+   DIVIDER
+   ============================ */
+.section-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border-color);
+  margin: 0;
+}
