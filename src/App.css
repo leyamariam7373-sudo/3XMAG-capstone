@@ -756,6 +756,15 @@
   border-top: 1px solid var(--border-color);
 }
 
+.drone-info-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2.5rem;
+  border-left: 1px solid var(--border-color);
+  background: #0d0d0d;
+}
+
 /* ============================
    CASE STUDIES — 2-col image tiles
    ============================ */
@@ -1219,6 +1228,28 @@
 .category-card:hover .learn-more { color: var(--text-primary); gap: 0.65rem; }
 
 /* ============================
+   3D DRONE MODEL
+   ============================ */
+
+.drone-model-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  background: #050505;
+  border: 1px solid var(--border-color);
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.drone-info-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2.5rem;
+  border-left: 1px solid var(--border-color);
+  background: #0d0d0d;
+}
+
+/* ============================
    RESPONSIVE
    ============================ */
 @media (max-width: 1024px) {
@@ -1252,6 +1283,12 @@
   .footer-container { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
   .cases-header { flex-direction: column; align-items: flex-start; padding: 3rem 1.5rem 2rem; }
   .container { padding: 0 1.25rem; }
+  .drone-model-layout { grid-template-columns: 1fr;}
+  .drone-info-panel {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+    padding: 2rem 1.5rem;
+  }
 }
 
 @media (max-width: 480px) {

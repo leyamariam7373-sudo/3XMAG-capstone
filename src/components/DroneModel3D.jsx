@@ -192,14 +192,8 @@ export default function DroneModel3D() {
   };
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: '1fr 340px',
-      background: '#050505',
-      border: '1px solid var(--border-color)',
-      minHeight: '520px',
-      overflow: 'hidden',
-    }}>
+    <div className="drone-model-layout">
+      
       {/* 3D Canvas Area */}
       <div style={{ position: 'relative', minHeight: '520px', background: '#000000' }}>
         {isLoading && (
@@ -319,14 +313,8 @@ export default function DroneModel3D() {
       </div>
 
       {/* Side Information Panel */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        padding: '2.5rem',
-        borderLeft: '1px solid var(--border-color)',
-        background: '#0d0d0d',
-      }}>
+      <div className="drone-info-panel">
+        
         <div style={{
           fontFamily: 'var(--font-body)',
           fontSize: '0.68rem',
