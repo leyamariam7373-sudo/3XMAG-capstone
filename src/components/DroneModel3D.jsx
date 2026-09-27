@@ -71,7 +71,7 @@ export default function DroneModel3D() {
     if (!containerRef.current) return;
 
     const width = containerRef.current.clientWidth;
-    const height = 520;
+    const height =  containerRef.current.clientHeight;
 
     // Scene
     const scene = new THREE.Scene();
@@ -168,10 +168,14 @@ export default function DroneModel3D() {
     // Handle Resize
     const handleResize = () => {
       if (!containerRef.current) return;
-      const w = containerRef.current.clientWidth;
-      camera.aspect = w / height;
+
+      const width = containerRef.current.clientWidth;
+      const height = containerRef.current.clientHeight;
+
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
+
+      renderer.setSize(width, height);
     };
 
     window.addEventListener('resize', handleResize);
@@ -195,7 +199,7 @@ export default function DroneModel3D() {
     <div className="drone-model-layout">
       
       {/* 3D Canvas Area */}
-      <div style={{ position: 'relative', minHeight: '520px', background: '#000000' }}>
+      <div className="drone-viewer">
         {isLoading && (
           <div style={{
             position: 'absolute',
@@ -229,7 +233,7 @@ export default function DroneModel3D() {
           </div>
         )}
 
-        <div ref={containerRef} style={{ width: '100%', height: '520px' }} />
+        <div ref={containerRef} className="drone-canvas"/>
 
         {/* View Nav Arrows */}
         <button
