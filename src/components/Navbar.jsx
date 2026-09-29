@@ -102,12 +102,12 @@ export default function Navbar() {
             <button onClick={() => handleNavigate('home')} className={`mobile-nav-link ${isActive('home')}`}>Home</button>
             <button onClick={() => handleNavigate('about')} className={`mobile-nav-link ${isActive('about')}`}>About</button>
 
-            <div className="mobile-section-header">Methods</div>
+            <div className="mobile-nav-link">Methods</div>
             <button onClick={() => handleNavigate('methods')} className={`mobile-nav-sublink ${isActive('methods')}`}>
               <Target size={15} /><span>All Survey Methods</span>
             </button>
 
-            <div className="mobile-section-header">Industries</div>
+            <div className="mobile-nav-link">Industries</div>
             {clientPages.map((p) => (
               <button key={p.route} onClick={() => handleNavigate(p.route)} className={`mobile-nav-sublink ${isActive(p.route)}`}>
                 {p.icon}<span>{p.label}</span>
