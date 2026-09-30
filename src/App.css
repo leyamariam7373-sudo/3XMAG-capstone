@@ -1288,8 +1288,9 @@
   .footer-container { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
   .cases-header { flex-direction: column; align-items: flex-start; padding: 3rem 1.5rem 2rem; }
   .container { padding: 0 1.25rem; }
-  .drone-model-layout { grid-template-columns: 1fr;}
+  .drone-model-layout { grid-template-columns: minmax(0, 1fr);}
   .drone-info-panel {
+    min-width: 0;
     border-left: none;
     border-top: 1px solid var(--border-color);
     padding: 2rem 1.5rem;
