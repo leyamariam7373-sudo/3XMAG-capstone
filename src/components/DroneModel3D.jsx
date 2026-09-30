@@ -47,11 +47,27 @@ const MODEL_VIEWS = [
   },
 ];
 
+const getResponsiveCameraPosition = (position, target, isMobile) => {
+  if (!isMobile) {
+    return position;
+  }
+
+  const distanceMultiplier = 1.4;
+
+  const x = target[0] + (position[0] - target[0]) * distanceMultiplier;
+  const y = target[1] + (position[1] - target[1]) * distanceMultiplier;
+  const z = target[2] + (position[2] - target[2]) * distanceMultiplier;
+
+  return [x, y, z];
+};
+
 export default function DroneModel3D() {
   const containerRef = useRef(null);
   const [currentViewIndex, setCurrentViewIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
   const sceneRef = useRef(null);
   const cameraRef = useRef(null);
@@ -63,9 +79,15 @@ export default function DroneModel3D() {
 
   // Update camera target destinations when view index changes
   useEffect(() => {
-    destPosRef.current.set(...currentView.position);
+  const position = getResponsiveCameraPosition(
+      currentView.position,
+      currentView.target,
+      isMobile
+    );
+
+    destPosRef.current.set(...position);
     destTargetRef.current.set(...currentView.target);
-  }, [currentViewIndex, currentView]);
+  }, [currentViewIndex, currentView, isMobile]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -80,7 +102,12 @@ export default function DroneModel3D() {
 
     // Camera
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 200);
-    camera.position.set(...MODEL_VIEWS[0].position);
+    const initialPosition = getResponsiveCameraPosition(
+      MODEL_VIEWS[0].position,
+      MODEL_VIEWS[0].target,
+      window.innerWidth <= 768
+    );
+    camera.position.set(...initialPosition);
     cameraRef.current = camera;
     controlsTargetRef.current.set(...MODEL_VIEWS[0].target);
 
@@ -176,6 +203,8 @@ export default function DroneModel3D() {
       camera.updateProjectionMatrix();
 
       renderer.setSize(width, height);
+
+      setIsMobile(window.innerWidth <= 768);
     };
 
     window.addEventListener('resize', handleResize);
