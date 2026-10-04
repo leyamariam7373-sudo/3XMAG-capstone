@@ -1263,7 +1263,6 @@
   .service-cta { display: none; }
   .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
   .content-grid-2 { grid-template-columns: 1fr; gap: 2rem; }
-  .content-grid-3 { grid-template-columns: 1fr 1fr; }
   .stats-strip { grid-template-columns: repeat(2, 1fr); }
   .stat-item:nth-child(2) { border-right: none; }
 }
