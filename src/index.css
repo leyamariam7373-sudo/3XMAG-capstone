@@ -218,7 +218,7 @@ img {
   font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 500;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   margin-bottom: 1rem;

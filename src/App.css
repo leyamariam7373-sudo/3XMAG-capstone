@@ -565,7 +565,8 @@
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.08em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
+
   padding-top: 0.35rem;
   transition: color var(--transition-fast);
 }
@@ -931,7 +932,7 @@
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   background: none;
   border: none;
   cursor: pointer;
@@ -943,7 +944,7 @@
 .footer-copy {
   font-family: var(--font-body);
   font-size: 0.72rem;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   letter-spacing: 0.04em;
 }
 
@@ -962,7 +963,7 @@
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   margin-bottom: 1rem;
   display: block;
 }
@@ -1016,7 +1017,7 @@
   font-family: var(--font-body);
   font-size: 0.65rem;
   letter-spacing: 0.12em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   margin-bottom: 1rem;
   text-transform: uppercase;
 }
