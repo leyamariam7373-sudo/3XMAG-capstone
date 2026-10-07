@@ -1,0 +1,176 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #000;
+}
+
+button {
+  font: inherit;
+}
+
+.page {
+  min-height: 100vh;
+  background-color: #000;
+  color: white;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.drone-viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+  min-height: 100vh;
+}
+
+.model-area {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background-color: #000;
+}
+
+.model-area canvas {
+  display: block;
+}
+
+.feature-information {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 70px 55px;
+  border-left: 1px solid #252525;
+  background-color: #050505;
+}
+
+.feature-label {
+  margin: 0 0 24px;
+  color: #d7ff00;
+  font-size: 0.8rem;
+  font-weight: bold;
+  letter-spacing: 0.18rem;
+}
+
+.feature-information h1 {
+  max-width: 380px;
+  margin: 0 0 22px;
+  font-size: clamp(2.4rem, 4vw, 5rem);
+  line-height: 0.95;
+}
+
+.feature-information > p:not(.feature-label, .view-number) {
+  max-width: 350px;
+  margin: 0;
+  color: #aeb4ba;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.view-number {
+  margin: 60px 0 0;
+  color: white;
+  font-size: 1.4rem;
+}
+
+.view-number span {
+  margin: 0 8px;
+  color: #555;
+}
+
+.camera-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  transform: translateY(-50%);
+  place-items: center;
+  border: 1px solid #d7ff00;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #d7ff00;
+  font-size: 2rem;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.camera-arrow:hover {
+  transform: translateY(-50%) scale(1.07);
+  background-color: #d7ff00;
+  color: black;
+}
+
+.camera-arrow-left {
+  left: 28px;
+}
+
+.camera-arrow-right {
+  right: 28px;
+}
+
+.view-progress {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  gap: 12px;
+  transform: translateX(-50%);
+}
+
+.progress-dot {
+  width: 34px;
+  height: 3px;
+  padding: 0;
+  border: 0;
+  background-color: #484848;
+  cursor: pointer;
+}
+
+.progress-dot-active {
+  background-color: #d7ff00;
+}
+
+@media (max-width: 900px) {
+  .drone-viewer {
+    grid-template-columns: 1fr;
+    grid-template-rows: 65vh auto;
+  }
+
+  .model-area {
+    min-height: 65vh;
+  }
+
+  .feature-information {
+    min-height: 35vh;
+    padding: 38px 24px;
+    border-top: 1px solid #252525;
+    border-left: 0;
+  }
+
+  .camera-arrow {
+    width: 46px;
+    height: 46px;
+    font-size: 1.5rem;
+  }
+
+  .camera-arrow-left {
+    left: 14px;
+  }
+
+  .camera-arrow-right {
+    right: 14px;
+  }
+
+  .view-progress {
+    bottom: 18px;
+  }
+}
