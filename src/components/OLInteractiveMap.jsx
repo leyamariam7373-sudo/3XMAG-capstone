@@ -11,8 +11,10 @@ import XYZ from 'ol/source/XYZ';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import { fromLonLat } from 'ol/proj';
-import { Style, Circle, Fill, Stroke, Text } from 'ol/style';
-import Overlay from 'ol/Overlay';
+import { Style, Circle, Fill, Stroke } from 'ol/style';
+import { defaults as defaultInteractions } from 'ol/interaction/defaults';
+import DragPan from 'ol/interaction/DragPan';
+import { primaryAction, noModifierKeys } from 'ol/events/condition';
 import 'ol/ol.css';
 
 // Project data
@@ -154,6 +156,35 @@ export default function OLInteractiveMap() {
     const map = new Map({
       target: mapRef.current,
       layers: [tileLayer, vectorLayer],
+      interactions: defaultInteractions({ dragPan: false }).extend([
+        new DragPan({
+          condition: (mapBrowserEvent) => {
+            const originalEvent = mapBrowserEvent.originalEvent;
+            if (!originalEvent) return false;
+
+            // Detect touch pointer or touch events
+            const isTouch =
+              originalEvent.pointerType === 'touch' ||
+              (originalEvent.type && originalEvent.type.startsWith('touch')) ||
+              (originalEvent.touches && originalEvent.touches.length > 0);
+
+            if (isTouch) {
+              // Inspect native touch arrays as well as OpenLayers active pointers
+              const touchCount = originalEvent.touches ? originalEvent.touches.length : 0;
+              const targetTouchCount = originalEvent.targetTouches ? originalEvent.targetTouches.length : 0;
+              const activePointersCount = mapBrowserEvent.activePointers ? mapBrowserEvent.activePointers.length : 0;
+
+              const pointerCount = Math.max(touchCount, targetTouchCount, activePointersCount);
+
+              // Require 2 or more fingers to pan the map on mobile touch devices
+              return pointerCount >= 2;
+            }
+
+            // Desktop / Mouse behavior: single-pointer drag with primary button & no modifier keys
+            return noModifierKeys(mapBrowserEvent) && primaryAction(mapBrowserEvent);
+          },
+        }),
+      ]),
       view: new View({
         center: fromLonLat([-77.5, 45.6]),
         zoom: 7,
