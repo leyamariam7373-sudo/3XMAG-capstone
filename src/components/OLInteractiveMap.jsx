@@ -156,7 +156,7 @@ export default function OLInteractiveMap() {
     const map = new Map({
       target: mapRef.current,
       layers: [tileLayer, vectorLayer],
-      interactions: defaultInteractions({ dragPan: false }).extend([
+      interactions: defaultInteractions({ dragPan: false, altShiftDragRotate: false, pinchRotate: false}).extend([
         new DragPan({
           condition: (mapBrowserEvent) => {
             const originalEvent = mapBrowserEvent.originalEvent;
