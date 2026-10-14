@@ -565,7 +565,8 @@
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.08em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
+
   padding-top: 0.35rem;
   transition: color var(--transition-fast);
 }
@@ -747,14 +748,6 @@
   flex-shrink: 0;
 }
 
-/* ============================
-   3D DRONE SECTION
-   ============================ */
-.drone-3d-section {
-  padding: 7rem 0;
-  background: var(--bg-void);
-  border-top: 1px solid var(--border-color);
-}
 
 /* ============================
    CASE STUDIES — 2-col image tiles
@@ -939,7 +932,7 @@
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   background: none;
   border: none;
   cursor: pointer;
@@ -951,7 +944,7 @@
 .footer-copy {
   font-family: var(--font-body);
   font-size: 0.72rem;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   letter-spacing: 0.04em;
 }
 
@@ -970,7 +963,7 @@
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   margin-bottom: 1rem;
   display: block;
 }
@@ -1024,7 +1017,7 @@
   font-family: var(--font-body);
   font-size: 0.65rem;
   letter-spacing: 0.12em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   margin-bottom: 1rem;
   text-transform: uppercase;
 }
@@ -1219,6 +1212,50 @@
 .category-card:hover .learn-more { color: var(--text-primary); gap: 0.65rem; }
 
 /* ============================
+   3D DRONE MODEL
+   ============================ */
+
+.drone-3d-section {
+  padding: 7rem 0;
+  background: var(--bg-void);
+  border-top: 1px solid var(--border-color);
+}
+
+
+.drone-model-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  background: #050505;
+  border: 1px solid var(--border-color);
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.drone-canvas {
+  width: 100%;
+  height: 520px;
+}
+
+.drone-viewer {
+  position: relative;
+  min-height: 520px;
+  background: #000000;
+}
+
+.drone-info-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2.5rem;
+  border-left: 1px solid var(--border-color);
+  background: #0d0d0d;
+
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* ============================
    RESPONSIVE
    ============================ */
 @media (max-width: 1024px) {
@@ -1227,7 +1264,6 @@
   .service-cta { display: none; }
   .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
   .content-grid-2 { grid-template-columns: 1fr; gap: 2rem; }
-  .content-grid-3 { grid-template-columns: 1fr 1fr; }
   .stats-strip { grid-template-columns: repeat(2, 1fr); }
   .stat-item:nth-child(2) { border-right: none; }
 }
@@ -1252,6 +1288,15 @@
   .footer-container { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
   .cases-header { flex-direction: column; align-items: flex-start; padding: 3rem 1.5rem 2rem; }
   .container { padding: 0 1.25rem; }
+  .drone-model-layout { grid-template-columns: minmax(0, 1fr);}
+  .drone-info-panel {
+    min-width: 0;
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+    padding: 2rem 1.5rem;
+  }
+  .drone-canvas { height: 380px; }
+  .drone-viewer { min-height: 380px; }
 }
 
 @media (max-width: 480px) {

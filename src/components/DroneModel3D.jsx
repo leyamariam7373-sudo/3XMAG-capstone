@@ -47,11 +47,27 @@ const MODEL_VIEWS = [
   },
 ];
 
+const getResponsiveCameraPosition = (position, target, isMobile) => {
+  if (!isMobile) {
+    return position;
+  }
+
+  const distanceMultiplier = 1.4;
+
+  const x = target[0] + (position[0] - target[0]) * distanceMultiplier;
+  const y = target[1] + (position[1] - target[1]) * distanceMultiplier;
+  const z = target[2] + (position[2] - target[2]) * distanceMultiplier;
+
+  return [x, y, z];
+};
+
 export default function DroneModel3D() {
   const containerRef = useRef(null);
   const [currentViewIndex, setCurrentViewIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
   const sceneRef = useRef(null);
   const cameraRef = useRef(null);
@@ -63,15 +79,21 @@ export default function DroneModel3D() {
 
   // Update camera target destinations when view index changes
   useEffect(() => {
-    destPosRef.current.set(...currentView.position);
+  const position = getResponsiveCameraPosition(
+      currentView.position,
+      currentView.target,
+      isMobile
+    );
+
+    destPosRef.current.set(...position);
     destTargetRef.current.set(...currentView.target);
-  }, [currentViewIndex, currentView]);
+  }, [currentViewIndex, currentView, isMobile]);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     const width = containerRef.current.clientWidth;
-    const height = 520;
+    const height =  containerRef.current.clientHeight;
 
     // Scene
     const scene = new THREE.Scene();
@@ -80,7 +102,12 @@ export default function DroneModel3D() {
 
     // Camera
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 200);
-    camera.position.set(...MODEL_VIEWS[0].position);
+    const initialPosition = getResponsiveCameraPosition(
+      MODEL_VIEWS[0].position,
+      MODEL_VIEWS[0].target,
+      window.innerWidth <= 768
+    );
+    camera.position.set(...initialPosition);
     cameraRef.current = camera;
     controlsTargetRef.current.set(...MODEL_VIEWS[0].target);
 
@@ -168,10 +195,16 @@ export default function DroneModel3D() {
     // Handle Resize
     const handleResize = () => {
       if (!containerRef.current) return;
-      const w = containerRef.current.clientWidth;
-      camera.aspect = w / height;
+
+      const width = containerRef.current.clientWidth;
+      const height = containerRef.current.clientHeight;
+
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
+
+      renderer.setSize(width, height);
+
+      setIsMobile(window.innerWidth <= 768);
     };
 
     window.addEventListener('resize', handleResize);
@@ -192,16 +225,10 @@ export default function DroneModel3D() {
   };
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: '1fr 340px',
-      background: '#050505',
-      border: '1px solid var(--border-color)',
-      minHeight: '520px',
-      overflow: 'hidden',
-    }}>
+    <div className="drone-model-layout">
+      
       {/* 3D Canvas Area */}
-      <div style={{ position: 'relative', minHeight: '520px', background: '#000000' }}>
+      <div className="drone-viewer">
         {isLoading && (
           <div style={{
             position: 'absolute',
@@ -235,7 +262,7 @@ export default function DroneModel3D() {
           </div>
         )}
 
-        <div ref={containerRef} style={{ width: '100%', height: '520px' }} />
+        <div ref={containerRef} className="drone-canvas"/>
 
         {/* View Nav Arrows */}
         <button
@@ -319,21 +346,15 @@ export default function DroneModel3D() {
       </div>
 
       {/* Side Information Panel */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        padding: '2.5rem',
-        borderLeft: '1px solid var(--border-color)',
-        background: '#0d0d0d',
-      }}>
+      <div className="drone-info-panel">
+        
         <div style={{
           fontFamily: 'var(--font-body)',
           fontSize: '0.68rem',
           fontWeight: 600,
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
-          color: 'var(--text-tertiary)',
+          color: 'var(--text--secondary)',
           marginBottom: '1rem',
         }}>
           MODEL VIEW {currentViewIndex + 1}
