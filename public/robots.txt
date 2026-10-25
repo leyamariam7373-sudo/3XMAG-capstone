@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /
+
+# Local development only: prevent search engines from indexing localhost.
+# Replace this with the production robots.txt when the site is deployed.

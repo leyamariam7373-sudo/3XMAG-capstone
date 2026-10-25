@@ -9,8 +9,28 @@ export const AppContext = createContext();
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 
+const getInitialRoute = () => {
+  const path = window.location.pathname.toLowerCase();
+  const routeMap = {
+    '/about': 'about',
+    '/procedures': 'procedures',
+    '/methods': 'methods',
+    '/methods/uav-aeromagnetics': 'method-uav-mag',
+    '/methods/lidar': 'method-lidar',
+    '/methods/radiometrics': 'method-radiometrics',
+    '/industries/mining-critical-minerals': 'client-mining',
+    '/industries/defense-government': 'client-defense',
+    '/industries/environmental-infrastructure': 'client-env',
+    '/industries/research-collaboration': 'client-collab',
+    '/contact': 'contact',
+    '/admin/inquiries': 'admin-inquiries',
+  };
+
+  return routeMap[path] || 'home';
+};
+
 export const AppProvider = ({ children }) => {
-  const [currentRoute,      setCurrentRoute]      = useState('home');
+  const [currentRoute,      setCurrentRoute]      = useState(getInitialRoute);
   const [inquiries,         setInquiries]         = useState([]);
   const [inquiriesLoading,  setInquiriesLoading]  = useState(true);
   const [inquiriesError,    setInquiriesError]    = useState(null);
