@@ -1,0 +1,24 @@
+{
+  "background_nT": 50000.0,
+  "inclination_deg": 65.0,
+  "declination_deg": 0.0,
+  "sensor_height_above_base_terrain_m": 15.0,
+  "cell_size_m": 2.0,
+  "map_spacing_m": 2.0,
+  "T01_susceptibility_SI": 0.025,
+  "T02_susceptibility_SI": 0.05,
+  "assumptions": [
+    "Synthetic local ENU site; no geographic coordinates",
+    "Uniform induced magnetization M = chi B0 / mu0 in each cell",
+    "Zero remanence, no self-demagnetization or interactions",
+    "Background geology and visual surface scans have zero susceptibility contrast",
+    "No inversion, noise, instrument drift or survey-error model"
+  ],
+  "source_cell_count": 911,
+  "T01_volume_m3": 6744.0,
+  "T02_volume_m3": 544.0,
+  "tmi_min_nT": -4.278245051018351,
+  "tmi_max_nT": 29.206715958582503,
+  "method": "Geoana analytic uniformly magnetized rectangular prisms; summed vector field; exact scalar magnitude difference",
+  "map_display": "Response at sensor height draped near the terrain for display; not a ground measurement"
+}

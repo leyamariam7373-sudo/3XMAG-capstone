@@ -200,15 +200,15 @@ export default function Home() {
       <section className="drone-3d-section">
         <div className="container">
           <div className="section-header text-center" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">Autonomous Hardware</span>
+            <span className="section-badge">Subsurface Intelligence</span>
             <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-              3XMAG-X6 Survey Drone
+              3D Magnetic Survey Experience
             </h2>
             <p className="section-subtitle" style={{ marginTop: '0.75rem', margin: '0.75rem auto 0' }}>
-              Interactive hardware inspector — custom composite hexacopter with active blue-gimbal magnetometer array.
+              Interactive survey demonstration — follow a magnetic survey from terrain acquisition to subsurface interpretation.
             </p>
           </div>
-          <div style={{ maxWidth: '960px', margin: '3rem auto 0' }}>
+          <div style={{ maxWidth: '1280px', margin: '3rem auto 0', width: '100%' }}>
             <DroneModel3D />
           </div>
         </div>
