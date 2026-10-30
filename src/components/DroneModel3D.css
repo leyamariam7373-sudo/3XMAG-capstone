@@ -224,8 +224,20 @@
   margin: 0;
 }
 
+/* Step 3 Flight Replay Controls */
+.drone-flight-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drone-flight-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
 .drone-flight-btn {
-  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -240,6 +252,11 @@
   letter-spacing: 0.06em;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.drone-flight-toggle-btn {
+  flex: 1;
+  min-width: 0;
 }
 
 .drone-flight-btn:hover:not(:disabled) {
@@ -257,6 +274,157 @@
   cursor: not-allowed;
 }
 
+.drone-flight-restart-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #9cb0b8;
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.drone-flight-restart-btn:hover:not(:disabled) {
+  background: rgba(213, 226, 154, 0.12);
+  border-color: rgba(213, 226, 154, 0.5);
+  color: #d5e29a;
+}
+
+.drone-flight-restart-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.drone-flight-timeline-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drone-flight-slider-container {
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.drone-flight-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: #1b2930;
+  outline: none;
+  margin: 6px 0;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.05s linear;
+}
+
+.drone-flight-slider:focus-visible {
+  outline: 2px solid rgba(213, 226, 154, 0.6);
+  outline-offset: 2px;
+}
+
+/* WebKit / Blink thumb */
+.drone-flight-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d5e29a;
+  border: 2px solid #0c161d;
+  box-shadow: 0 0 6px rgba(213, 226, 154, 0.4);
+  cursor: grab;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.drone-flight-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  background: #e4f0a8;
+  box-shadow: 0 0 10px rgba(213, 226, 154, 0.8);
+}
+
+.drone-flight-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.25);
+}
+
+/* Firefox thumb and track */
+.drone-flight-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d5e29a;
+  border: 2px solid #0c161d;
+  box-shadow: 0 0 6px rgba(213, 226, 154, 0.4);
+  cursor: grab;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.drone-flight-slider::-moz-range-thumb:hover {
+  transform: scale(1.2);
+  background: #e4f0a8;
+  box-shadow: 0 0 10px rgba(213, 226, 154, 0.8);
+}
+
+.drone-flight-slider::-moz-range-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.25);
+}
+
+.drone-flight-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #1b2930;
+  border: none;
+}
+
+.drone-flight-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+.drone-flight-time-label {
+  color: #5d7580;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+}
+
+.drone-flight-time-values {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.drone-flight-time-curr {
+  color: #d5e29a;
+  font-weight: 500;
+}
+
+.drone-flight-time-sep {
+  color: #485c65;
+}
+
+.drone-flight-time-total {
+  color: #7e949e;
+}
+
+/* Backwards compatibility for progress line */
 .drone-flight-line {
   height: 3px;
   background: #1b2930;

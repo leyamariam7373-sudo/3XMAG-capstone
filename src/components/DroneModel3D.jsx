@@ -21,6 +21,15 @@ const FLIGHT_POINTS = [
   [44, 17.359, 3.48]
 ];
 
+// Simulated flight playback duration (seconds) and time formatter
+const TOTAL_FLIGHT_DURATION = 16;
+const formatTime = (timeInSeconds) => {
+  const clamped = Math.max(0, Math.min(TOTAL_FLIGHT_DURATION, Number(timeInSeconds) || 0));
+  const mins = Math.floor(clamped / 60);
+  const secs = Math.floor(clamped % 60);
+  return mins + ':' + secs.toString().padStart(2, '0');
+};
+
 const LAYER_CONFIG = {
   terrain: ['Terrain', 'Topography', 'Surface_Assets', 'Context'],
   survey: ['Survey_Lines', 'Survey_Profile', 'UAV', 'Reference_Station'],
@@ -202,7 +211,8 @@ export default function DroneModel3D() {
   const layerGroupsRef = useRef({});
   const cameraTweenRef = useRef(null);
   const hotspotWorldPosRef = useRef(null);
-  const flightAnimRef = useRef({ active: false, start: 0 });
+  const flightAnimRef = useRef({ active: false, progress: 0, lastTime: 0 });
+  const isScrubbingRef = useRef(false);
 
   const currentStep = STEPS[stepIndex];
 
@@ -267,20 +277,51 @@ export default function DroneModel3D() {
     }
   }, []);
 
-  // Stop simulated flight
-  const stopFlight = useCallback(() => {
+  // Update aircraft position and hotspot coordinates based on timeline progress (0 to 1)
+  const updateFlightPosition = useCallback((t) => {
+    if (!uavMeshRef.current || !FLIGHT_POINTS.length) return;
+    const clampedT = Math.max(0, Math.min(1, t));
+    const u = clampedT * (FLIGHT_POINTS.length - 1);
+    const baseIdx = Math.min(Math.floor(u), FLIGHT_POINTS.length - 2);
+    const frac = u - baseIdx;
+    const p1 = FLIGHT_POINTS[baseIdx];
+    const p2 = FLIGHT_POINTS[baseIdx + 1];
+
+    const x = p1[0] + (p2[0] - p1[0]) * frac;
+    const y = p1[1] + (p2[1] - p1[1]) * frac;
+
+    const refPt = FLIGHT_POINTS.find((pt) => pt[0] === -24) || FLIGHT_POINTS[10];
+    const offsetVec = new THREE.Vector3(x + 24, y - refPt[1], 0);
+
+    if (uavMeshRef.current.parent) {
+      const parentQuat = new THREE.Quaternion();
+      uavMeshRef.current.parent.getWorldQuaternion(parentQuat);
+      offsetVec.applyQuaternion(parentQuat.invert());
+    }
+    uavMeshRef.current.position.copy(offsetVec);
+
+    hotspotWorldPosRef.current = new THREE.Vector3(x, y, 14);
+  }, []);
+
+  // Pause simulated flight (preserves progress and aircraft position without resetting)
+  const pauseFlight = useCallback(() => {
     flightAnimRef.current.active = false;
     setIsFlightReplaying(false);
-    setFlightProgress(0);
-    if (uavMeshRef.current) {
-      uavMeshRef.current.position.set(0, 0, 0);
-    }
   }, []);
+
+  // Explicit restart action (resets playback to beginning t = 0)
+  const handleRestartFlight = useCallback(() => {
+    flightAnimRef.current.active = false;
+    flightAnimRef.current.progress = 0;
+    setIsFlightReplaying(false);
+    setFlightProgress(0);
+    updateFlightPosition(0);
+  }, [updateFlightPosition]);
 
   // Go to specific step
   const goToStep = useCallback((newIdx, instant = false) => {
     if (newIdx < 0 || newIdx >= STEPS.length) return;
-    stopFlight();
+    pauseFlight();
     setStepIndex(newIdx);
     const step = STEPS[newIdx];
 
@@ -292,6 +333,14 @@ export default function DroneModel3D() {
     // Reset shell opacity
     setShellOpacity(1.0);
     applyShellOpacity(1.0);
+
+    // If entering Acquire step, position aircraft at current progress
+    if (newIdx === 2) {
+      updateFlightPosition(flightAnimRef.current.progress);
+    } else if (newIdx === 0 && uavMeshRef.current) {
+      // Overview step shows full model with UAV at reference position
+      uavMeshRef.current.position.set(0, 0, 0);
+    }
 
     // Set hotspot position
     if (step.hotspot) {
@@ -309,7 +358,7 @@ export default function DroneModel3D() {
     if (newIdx === 4) {
       setSelectedTarget('T01');
     }
-  }, [applyLayerVisibility, applyShellOpacity, setCameraDestination, stopFlight]);
+  }, [applyLayerVisibility, applyShellOpacity, pauseFlight, setCameraDestination, updateFlightPosition]);
 
   // Main Three.js setup effect
   useEffect(() => {
@@ -499,32 +548,22 @@ export default function DroneModel3D() {
         }
       }
 
-      // UAV Flight replay animation
+      // UAV Flight replay animation (timeline-based, frame-rate independent)
       if (flightAnimRef.current.active && uavMeshRef.current && FLIGHT_POINTS.length) {
-        const elapsed = performance.now() - flightAnimRef.current.start;
-        const t = Math.min(elapsed / 16000, 1);
-        const u = t * (FLIGHT_POINTS.length - 1);
-        const baseIdx = Math.min(Math.floor(u), FLIGHT_POINTS.length - 2);
-        const frac = u - baseIdx;
-        const p1 = FLIGHT_POINTS[baseIdx];
-        const p2 = FLIGHT_POINTS[baseIdx + 1];
-        const x = p1[0] + (p2[0] - p1[0]) * frac;
-        const y = p1[1] + (p2[1] - p1[1]) * frac;
+        const now = performance.now();
+        if (!isScrubbingRef.current) {
+          const dt = Math.min((now - flightAnimRef.current.lastTime) / 1000, 0.1);
+          const nextProgress = Math.min(1, flightAnimRef.current.progress + (dt / TOTAL_FLIGHT_DURATION));
+          flightAnimRef.current.progress = nextProgress;
+          updateFlightPosition(nextProgress);
+          setFlightProgress(nextProgress * 100);
 
-        const refPt = FLIGHT_POINTS.find((pt) => pt[0] === -24) || FLIGHT_POINTS[10];
-        const offsetVec = new THREE.Vector3(x + 24, y - refPt[1], 0);
-        const parentQuat = new THREE.Quaternion();
-        uavMeshRef.current.parent.getWorldQuaternion(parentQuat);
-        offsetVec.applyQuaternion(parentQuat.invert());
-        uavMeshRef.current.position.copy(offsetVec);
-
-        hotspotWorldPosRef.current = new THREE.Vector3(x, y, 14);
-        setFlightProgress(t * 100);
-
-        if (t >= 1) {
-          flightAnimRef.current.active = false;
-          setIsFlightReplaying(false);
+          if (nextProgress >= 1) {
+            flightAnimRef.current.active = false;
+            setIsFlightReplaying(false);
+          }
         }
+        flightAnimRef.current.lastTime = now;
       }
 
       controls.update();
@@ -638,18 +677,57 @@ export default function DroneModel3D() {
     }
   };
 
-  // Step 3 flight replay toggle
+  // Step 3 flight replay toggle (Play / Pause / Resume / Replay)
   const handleToggleFlight = () => {
     if (isFlightReplaying) {
-      stopFlight();
+      pauseFlight();
     } else {
+      let currentP = flightAnimRef.current.progress;
+      if (currentP >= 1) {
+        currentP = 0;
+        flightAnimRef.current.progress = 0;
+        setFlightProgress(0);
+        updateFlightPosition(0);
+      }
+      flightAnimRef.current.lastTime = performance.now();
+      flightAnimRef.current.active = true;
       setIsFlightReplaying(true);
-      flightAnimRef.current = {
-        active: true,
-        start: performance.now()
-      };
-      setCameraDestination([68, 78, 100], [0, 10, 14]);
+
+      if (currentP === 0) {
+        setCameraDestination([68, 78, 100], [0, 10, 14]);
+      }
     }
+  };
+
+  // Timeline slider scrubbing handlers
+  const handleSliderChange = (e) => {
+    const val = parseFloat(e.target.value);
+    const clamped = Math.max(0, Math.min(100, isNaN(val) ? 0 : val));
+    const t = clamped / 100;
+    setFlightProgress(clamped);
+    flightAnimRef.current.progress = t;
+    updateFlightPosition(t);
+    if (isFlightReplaying) {
+      flightAnimRef.current.lastTime = performance.now();
+      if (t >= 1) {
+        flightAnimRef.current.active = false;
+        setIsFlightReplaying(false);
+      }
+    }
+  };
+
+  const handleSliderPointerDown = () => {
+    isScrubbingRef.current = true;
+    const handleRelease = () => {
+      isScrubbingRef.current = false;
+      flightAnimRef.current.lastTime = performance.now();
+      window.removeEventListener('pointerup', handleRelease);
+      window.removeEventListener('touchend', handleRelease);
+      window.removeEventListener('mouseup', handleRelease);
+    };
+    window.addEventListener('pointerup', handleRelease);
+    window.addEventListener('touchend', handleRelease);
+    window.addEventListener('mouseup', handleRelease);
   };
 
   // Layer toggle handler
@@ -679,7 +757,7 @@ export default function DroneModel3D() {
 
   // Reset view button handler
   const handleResetView = () => {
-    stopFlight();
+    pauseFlight();
     if (stepIndex === 4) {
       handleSelectTarget(selectedTarget);
       return;
@@ -766,25 +844,85 @@ export default function DroneModel3D() {
                 <div className="drone-step-extra">
                   {/* Step 3: Flight Replay */}
                   {stepIndex === 2 && (
-                    <div>
-                      <button
-                        type="button"
-                        className="drone-flight-btn"
-                        onClick={handleToggleFlight}
-                        disabled={isFallback || isLoading}
-                        aria-pressed={isFlightReplaying}
-                      >
-                        {isFlightReplaying
-                          ? '■ Stop flight replay'
-                          : flightProgress >= 100
-                          ? '↺ Replay simulated flight'
-                          : '▶ Replay simulated flight'}
-                      </button>
-                      <div className="drone-flight-line">
-                        <span
-                          className="drone-flight-progress"
-                          style={{ width: `${flightProgress}%` }}
-                        />
+                    <div className="drone-flight-controls">
+                      <div className="drone-flight-actions">
+                        <button
+                          type="button"
+                          className="drone-flight-btn drone-flight-toggle-btn"
+                          onClick={handleToggleFlight}
+                          disabled={isFallback || isLoading}
+                          aria-pressed={isFlightReplaying}
+                          aria-label={
+                            isFlightReplaying
+                              ? 'Pause flight replay animation'
+                              : flightProgress >= 100
+                              ? 'Replay simulated flight animation'
+                              : flightProgress > 0
+                              ? 'Resume simulated flight animation'
+                              : 'Play simulated flight animation'
+                          }
+                        >
+                          {isFlightReplaying
+                            ? '⏸ Pause Animation'
+                            : flightProgress >= 100
+                            ? '↺ Replay Flight'
+                            : flightProgress > 0
+                            ? '▶ Resume Flight'
+                            : '▶ Play Simulated Flight'}
+                        </button>
+                        <button
+                          type="button"
+                          className="drone-flight-restart-btn"
+                          onClick={handleRestartFlight}
+                          disabled={
+                            isFallback ||
+                            isLoading ||
+                            (flightProgress === 0 && !isFlightReplaying)
+                          }
+                          title="Restart flight to beginning"
+                          aria-label="Restart flight to beginning"
+                        >
+                          ↺ Restart
+                        </button>
+                      </div>
+
+                      <div className="drone-flight-timeline-wrap">
+                        <div className="drone-flight-slider-container">
+                          <input
+                            type="range"
+                            className="drone-flight-slider"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            value={flightProgress}
+                            onChange={handleSliderChange}
+                            onInput={handleSliderChange}
+                            onPointerDown={handleSliderPointerDown}
+                            disabled={isFallback || isLoading}
+                            aria-label="Flight replay timeline"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow={Math.round(flightProgress)}
+                            aria-valuetext={formatTime((flightProgress / 100) * TOTAL_FLIGHT_DURATION) + ' of ' + formatTime(TOTAL_FLIGHT_DURATION)}
+                            style={{
+                              background: 'linear-gradient(to right, #d5e29a ' + flightProgress + '%, #1b2930 ' + flightProgress + '%)'
+                            }}
+                          />
+                        </div>
+                        <div className="drone-flight-time-row">
+                          <span className="drone-flight-time-label">REPLAY</span>
+                          <div className="drone-flight-time-values">
+                            <span className="drone-flight-time-curr">
+                              {formatTime(
+                                (flightProgress / 100) * TOTAL_FLIGHT_DURATION
+                              )}
+                            </span>
+                            <span className="drone-flight-time-sep">/</span>
+                            <span className="drone-flight-time-total">
+                              {formatTime(TOTAL_FLIGHT_DURATION)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}
