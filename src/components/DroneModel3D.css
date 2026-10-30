@@ -110,11 +110,11 @@
 .drone-story-content {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
-  margin-bottom: 2rem; /* Clean vertical spacing between description area and stationary nav buttons */
+  margin-bottom: 1.5rem; /* Clean vertical spacing between description area and stationary nav buttons */
   overflow-y: auto;    /* Internal scrolling prevents scene text from resizing outer container */
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -182,7 +182,7 @@
 .drone-metrics {
   display: flex;
   gap: 18px;
-  margin: 0 0 1.5rem 0;
+  margin: 0 0 1.25rem 0;
 }
 
 .drone-metric {
@@ -216,7 +216,12 @@
 
 /* Step specific extra controls */
 .drone-step-extra {
-  margin: 0 0 1.5rem 0;
+  margin: 0 0 1.25rem 0;
+}
+
+.drone-step-extra:empty {
+  display: none;
+  margin: 0;
 }
 
 .drone-flight-btn {
@@ -325,8 +330,8 @@
 
 /* Story Footer containing Rule and Description Insight text */
 .drone-story-footer {
-  margin-top: auto;
-  padding-top: 1.25rem;
+  margin-top: 0;
+  padding-top: 0;
 }
 
 .drone-rule {

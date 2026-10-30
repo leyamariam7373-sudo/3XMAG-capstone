@@ -776,68 +776,70 @@ export default function DroneModel3D() {
               </div>
 
               {/* Dynamic Step Extra Controls */}
-              <div className="drone-step-extra">
-                {/* Step 3: Flight Replay */}
-                {stepIndex === 2 && (
-                  <div>
-                    <button
-                      type="button"
-                      className="drone-flight-btn"
-                      onClick={handleToggleFlight}
-                      disabled={isFallback || isLoading}
-                      aria-pressed={isFlightReplaying}
-                    >
-                      {isFlightReplaying
-                        ? '■ Stop flight replay'
-                        : flightProgress >= 100
-                        ? '↺ Replay simulated flight'
-                        : '▶ Replay simulated flight'}
-                    </button>
-                    <div className="drone-flight-line">
-                      <span
-                        className="drone-flight-progress"
-                        style={{ width: `${flightProgress}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* Step 5: Source Options */}
-                {stepIndex === 4 && (
-                  <div>
-                    <div className="drone-source-options">
+              {[2, 4, 5].includes(stepIndex) && (
+                <div className="drone-step-extra">
+                  {/* Step 3: Flight Replay */}
+                  {stepIndex === 2 && (
+                    <div>
                       <button
                         type="button"
-                        className={`drone-source-btn ${selectedTarget === 'T01' ? 'active' : ''}`}
-                        onClick={() => handleSelectTarget('T01')}
+                        className="drone-flight-btn"
+                        onClick={handleToggleFlight}
+                        disabled={isFallback || isLoading}
+                        aria-pressed={isFlightReplaying}
                       >
-                        T01 · Extended
+                        {isFlightReplaying
+                          ? '■ Stop flight replay'
+                          : flightProgress >= 100
+                          ? '↺ Replay simulated flight'
+                          : '▶ Replay simulated flight'}
                       </button>
-                      <button
-                        type="button"
-                        className={`drone-source-btn ${selectedTarget === 'T02' ? 'active' : ''}`}
-                        onClick={() => handleSelectTarget('T02')}
-                      >
-                        T02 · Compact
-                      </button>
+                      <div className="drone-flight-line">
+                        <span
+                          className="drone-flight-progress"
+                          style={{ width: `${flightProgress}%` }}
+                        />
+                      </div>
                     </div>
-                    <div className="drone-target-note">
-                      {selectedTarget === 'T01'
-                        ? 'ASSUMED VOLUME / 6,744 m³'
-                        : 'ASSUMED VOLUME / 544 m³'}
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Step 6: Reading List */}
-                {stepIndex === 5 && (
-                  <div className="drone-reading-list">
-                    <span>Geological context</span>
-                    <span>Complementary methods</span>
-                    <span>Ground validation</span>
-                  </div>
-                )}
-              </div>
+                  {/* Step 5: Source Options */}
+                  {stepIndex === 4 && (
+                    <div>
+                      <div className="drone-source-options">
+                        <button
+                          type="button"
+                          className={`drone-source-btn ${selectedTarget === 'T01' ? 'active' : ''}`}
+                          onClick={() => handleSelectTarget('T01')}
+                        >
+                          T01 · Extended
+                        </button>
+                        <button
+                          type="button"
+                          className={`drone-source-btn ${selectedTarget === 'T02' ? 'active' : ''}`}
+                          onClick={() => handleSelectTarget('T02')}
+                        >
+                          T02 · Compact
+                        </button>
+                      </div>
+                      <div className="drone-target-note">
+                        {selectedTarget === 'T01'
+                          ? 'ASSUMED VOLUME / 6,744 m³'
+                          : 'ASSUMED VOLUME / 544 m³'}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 6: Reading List */}
+                  {stepIndex === 5 && (
+                    <div className="drone-reading-list">
+                      <span>Geological context</span>
+                      <span>Complementary methods</span>
+                      <span>Ground validation</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Story Footer with Rule and Insight Description Text */}
