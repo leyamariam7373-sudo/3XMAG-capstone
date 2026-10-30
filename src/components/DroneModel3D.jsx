@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import './DroneModel3D.css';
 
 // Pre-computed flight points along line north_m = -14 from synthetic_survey.csv
 const FLIGHT_POINTS = [
