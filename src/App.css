@@ -1293,9 +1293,13 @@
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr);
   background: #0b1318;
-  min-height: 560px;
+  height: 580px;
+  min-height: 580px;
+  max-height: 580px;
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 /* Left Narrative / Story Panel */
@@ -1310,7 +1314,46 @@
   z-index: 2;
   box-sizing: border-box;
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+  max-height: 100%;
+}
+
+.drone-story-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  margin-bottom: 2rem; /* Clean vertical spacing between description area and stationary nav buttons */
+  overflow-y: auto;    /* Internal scrolling prevents scene text from resizing outer container */
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.drone-story-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.drone-story-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.drone-story-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+}
+
+.drone-story-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(213, 226, 154, 0.4);
+}
+
+.drone-story-body {
+  display: flex;
+  flex-direction: column;
 }
 
 .drone-eyebrow {
@@ -1330,6 +1373,8 @@
   letter-spacing: -0.03em;
   color: #edf0e9;
   margin: 0 0 1rem 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .drone-title em {
@@ -1343,6 +1388,8 @@
   line-height: 1.65;
   color: #9cb0b8;
   margin: 0 0 1.5rem 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .drone-metrics {
@@ -1489,7 +1536,7 @@
   background: rgba(255, 255, 255, 0.02);
 }
 
-/* Story Footer */
+/* Story Footer containing Rule and Description Insight text */
 .drone-story-footer {
   margin-top: auto;
   padding-top: 1.25rem;
@@ -1507,23 +1554,31 @@
   font-size: 0.78rem;
   line-height: 1.6;
   color: #859aa3;
-  margin: 0 0 1.25rem 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
+/* Stationary Bottom Navigation within Information Panel */
 .drone-story-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
+  flex: 0 0 42px;
+  height: 42px;
+  margin-top: auto;
+  box-sizing: border-box;
 }
 
 .drone-nav-circle {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.03);
   color: #edf0e9;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1551,11 +1606,12 @@
   border: 1px solid rgba(213, 226, 154, 0.35);
   background: rgba(213, 226, 154, 0.05);
   color: #edf0e9;
-  border-radius: 3px;
-  height: 38px;
-  padding: 0 14px;
+  border-radius: 4px;
+  height: 42px;
+  padding: 0 16px;
   font-family: var(--font-body, sans-serif);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -1566,7 +1622,7 @@
 }
 
 .drone-nav-next span:last-child {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   margin-left: 10px;
   color: #d5e29a;
 }
@@ -1574,10 +1630,13 @@
 /* 3D Canvas / Viewer Column */
 .drone-viewer {
   position: relative;
-  min-height: 560px;
+  height: 100%;
+  min-height: 100%;
+  max-height: 100%;
   background: radial-gradient(ellipse at 52% 55%, rgba(32, 51, 60, 0.44) 0%, rgba(11, 19, 24, 0) 70%), #0b1318;
   overflow: hidden;
   box-sizing: border-box;
+  min-width: 0;
 }
 
 .drone-canvas {
@@ -2171,18 +2230,39 @@
 
   /* Tablet layout (769px - 1023px) */
   .drone-model-layout {
-    grid-template-columns: 310px minmax(0, 1fr);
-    min-height: 500px;
+    grid-template-columns: 320px minmax(0, 1fr);
+    height: 560px;
+    min-height: 560px;
+    max-height: 560px;
+    overflow: hidden;
+    box-sizing: border-box;
   }
   .drone-story,
   .drone-info-panel {
     padding: 1.75rem 1.25rem;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  .drone-story-content {
+    margin-bottom: 1.5rem;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .drone-story-nav {
+    flex: 0 0 42px;
+    height: 42px;
+    margin-top: auto;
   }
   .drone-title {
     font-size: 1.75rem;
   }
   .drone-viewer {
-    min-height: 500px;
+    height: 100%;
+    min-height: 100%;
+    max-height: 100%;
   }
   .drone-timeline-steps {
     gap: 6px;
@@ -2221,7 +2301,10 @@
   .drone-model-layout {
     display: flex;
     flex-direction: column;
-    min-height: auto;
+    height: auto;
+    min-height: unset;
+    max-height: unset;
+    overflow: visible;
   }
   /* 3D viewer is on top! */
   .drone-viewer {
@@ -2229,7 +2312,9 @@
     width: 100%;
     height: 380px;
     min-height: 380px;
+    max-height: 380px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
   }
   .drone-canvas {
     height: 380px;
@@ -2238,10 +2323,26 @@
   .drone-story,
   .drone-info-panel {
     order: 2;
+    width: 100%;
     border-right: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 1.5rem 1.25rem;
-    min-height: auto;
+    padding: 1.75rem 1.25rem;
+    height: 480px;
+    min-height: 480px;
+    max-height: 480px; /* Strict fixed height keeps showcase and navigation buttons stationary */
+    overflow: hidden;
+  }
+  .drone-story-content {
+    margin-bottom: 1.5rem;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .drone-story-nav {
+    flex: 0 0 42px;
+    height: 42px;
+    margin-top: auto;
   }
   .drone-title {
     font-size: 1.5rem;
@@ -2310,6 +2411,7 @@
   .drone-viewer {
     height: 320px;
     min-height: 320px;
+    max-height: 320px;
   }
   .drone-canvas {
     height: 320px;
@@ -2323,7 +2425,14 @@
   }
   .drone-story,
   .drone-info-panel {
-    padding: 1.25rem 1rem;
+    padding: 1.5rem 1rem;
+    height: 490px;
+    min-height: 490px;
+    max-height: 490px; /* Strict fixed height keeps showcase and navigation buttons stationary */
+    overflow: hidden;
+  }
+  .drone-story-content {
+    margin-bottom: 1.25rem;
   }
   .drone-title {
     font-size: 1.35rem;
@@ -2349,11 +2458,23 @@
 
 @media (max-width: 340px) {
   .drone-viewer {
-    height: 290px;
-    min-height: 290px;
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
   }
   .drone-canvas {
-    height: 290px;
+    height: 280px;
+  }
+  .drone-story,
+  .drone-info-panel {
+    padding: 1.25rem 0.85rem;
+    height: 520px;
+    min-height: 520px;
+    max-height: 520px;
+    overflow: hidden;
+  }
+  .drone-story-content {
+    margin-bottom: 1rem;
   }
   .drone-metrics {
     flex-direction: column;

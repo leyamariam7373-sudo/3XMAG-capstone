@@ -752,117 +752,120 @@ export default function DroneModel3D() {
       <div className="drone-model-layout">
         {/* Left Column: Story & Narrative Panels */}
         <div className="drone-story drone-info-panel">
-          <div>
-            <div className="drone-eyebrow">
-              {String(stepIndex + 1).padStart(2, '0')} / {currentStep.eyebrow}
-            </div>
+          <div className="drone-story-content">
+            <div className="drone-story-body">
+              <div className="drone-eyebrow">
+                {String(stepIndex + 1).padStart(2, '0')} / {currentStep.eyebrow}
+              </div>
 
-            <h3
-              className="drone-title"
-              dangerouslySetInnerHTML={{ __html: currentStep.title }}
-            />
+              <h3
+                className="drone-title"
+                dangerouslySetInnerHTML={{ __html: currentStep.title }}
+              />
 
-            <p className="drone-description">{currentStep.description}</p>
+              <p className="drone-description">{currentStep.description}</p>
 
-            <div className="drone-metrics">
-              {currentStep.metrics.map((m, idx) => (
-                <div key={idx} className="drone-metric">
-                  <strong>{m.value}</strong>
-                  <small>{m.label}</small>
-                </div>
-              ))}
-            </div>
-
-            {/* Dynamic Step Extra Controls */}
-            <div className="drone-step-extra">
-              {/* Step 3: Flight Replay */}
-              {stepIndex === 2 && (
-                <div>
-                  <button
-                    type="button"
-                    className="drone-flight-btn"
-                    onClick={handleToggleFlight}
-                    disabled={isFallback || isLoading}
-                    aria-pressed={isFlightReplaying}
-                  >
-                    {isFlightReplaying
-                      ? '■ Stop flight replay'
-                      : flightProgress >= 100
-                      ? '↺ Replay simulated flight'
-                      : '▶ Replay simulated flight'}
-                  </button>
-                  <div className="drone-flight-line">
-                    <span
-                      className="drone-flight-progress"
-                      style={{ width: `${flightProgress}%` }}
-                    />
+              <div className="drone-metrics">
+                {currentStep.metrics.map((m, idx) => (
+                  <div key={idx} className="drone-metric">
+                    <strong>{m.value}</strong>
+                    <small>{m.label}</small>
                   </div>
-                </div>
-              )}
+                ))}
+              </div>
 
-              {/* Step 5: Source Options */}
-              {stepIndex === 4 && (
-                <div>
-                  <div className="drone-source-options">
+              {/* Dynamic Step Extra Controls */}
+              <div className="drone-step-extra">
+                {/* Step 3: Flight Replay */}
+                {stepIndex === 2 && (
+                  <div>
                     <button
                       type="button"
-                      className={`drone-source-btn ${selectedTarget === 'T01' ? 'active' : ''}`}
-                      onClick={() => handleSelectTarget('T01')}
+                      className="drone-flight-btn"
+                      onClick={handleToggleFlight}
+                      disabled={isFallback || isLoading}
+                      aria-pressed={isFlightReplaying}
                     >
-                      T01 · Extended
+                      {isFlightReplaying
+                        ? '■ Stop flight replay'
+                        : flightProgress >= 100
+                        ? '↺ Replay simulated flight'
+                        : '▶ Replay simulated flight'}
                     </button>
-                    <button
-                      type="button"
-                      className={`drone-source-btn ${selectedTarget === 'T02' ? 'active' : ''}`}
-                      onClick={() => handleSelectTarget('T02')}
-                    >
-                      T02 · Compact
-                    </button>
+                    <div className="drone-flight-line">
+                      <span
+                        className="drone-flight-progress"
+                        style={{ width: `${flightProgress}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="drone-target-note">
-                    {selectedTarget === 'T01'
-                      ? 'ASSUMED VOLUME / 6,744 m³'
-                      : 'ASSUMED VOLUME / 544 m³'}
-                  </div>
-                </div>
-              )}
+                )}
 
-              {/* Step 6: Reading List */}
-              {stepIndex === 5 && (
-                <div className="drone-reading-list">
-                  <span>Geological context</span>
-                  <span>Complementary methods</span>
-                  <span>Ground validation</span>
-                </div>
-              )}
+                {/* Step 5: Source Options */}
+                {stepIndex === 4 && (
+                  <div>
+                    <div className="drone-source-options">
+                      <button
+                        type="button"
+                        className={`drone-source-btn ${selectedTarget === 'T01' ? 'active' : ''}`}
+                        onClick={() => handleSelectTarget('T01')}
+                      >
+                        T01 · Extended
+                      </button>
+                      <button
+                        type="button"
+                        className={`drone-source-btn ${selectedTarget === 'T02' ? 'active' : ''}`}
+                        onClick={() => handleSelectTarget('T02')}
+                      >
+                        T02 · Compact
+                      </button>
+                    </div>
+                    <div className="drone-target-note">
+                      {selectedTarget === 'T01'
+                        ? 'ASSUMED VOLUME / 6,744 m³'
+                        : 'ASSUMED VOLUME / 544 m³'}
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 6: Reading List */}
+                {stepIndex === 5 && (
+                  <div className="drone-reading-list">
+                    <span>Geological context</span>
+                    <span>Complementary methods</span>
+                    <span>Ground validation</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Story Footer with Rule and Insight Description Text */}
+            <div className="drone-story-footer">
+              <div className="drone-rule" />
+              <p className="drone-insight">{currentStep.insight}</p>
             </div>
           </div>
 
-          {/* Story Footer with Next / Prev */}
-          <div className="drone-story-footer">
-            <div className="drone-rule" />
-            <p className="drone-insight">{currentStep.insight}</p>
-
-            <div className="drone-story-nav">
-              <button
-                type="button"
-                className="drone-nav-circle"
-                onClick={() => goToStep(stepIndex - 1)}
-                disabled={stepIndex === 0}
-                aria-label="Previous step"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                className="drone-nav-next"
-                onClick={() => goToStep((stepIndex + 1) % STEPS.length)}
-                aria-label="Next step"
-              >
-                <span>{currentStep.nextText}</span>
-                <span>→</span>
-              </button>
-            </div>
+          {/* Stationary Horizontally-Aligned Navigation Buttons */}
+          <div className="drone-story-nav">
+            <button
+              type="button"
+              className="drone-nav-circle"
+              onClick={() => goToStep(stepIndex - 1)}
+              disabled={stepIndex === 0}
+              aria-label="Previous step"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="drone-nav-next"
+              onClick={() => goToStep((stepIndex + 1) % STEPS.length)}
+              aria-label="Next step"
+            >
+              <span>{currentStep.nextText}</span>
+              <span>→</span>
+            </button>
           </div>
         </div>
 
