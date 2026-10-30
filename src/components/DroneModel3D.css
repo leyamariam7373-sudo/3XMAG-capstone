@@ -543,8 +543,7 @@
 }
 
 .drone-tool-btn:hover:not(:disabled),
-.drone-tool-btn[aria-expanded="true"],
-.drone-tool-btn[aria-pressed="true"] {
+.drone-tool-btn[aria-expanded="true"] {
   border-color: rgba(220, 228, 155, 0.6);
   color: #dce49b;
 }

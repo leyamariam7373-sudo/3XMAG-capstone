@@ -174,7 +174,6 @@ export default function DroneModel3D() {
   });
   const [shellOpacity, setShellOpacity] = useState(1.0);
   const [layersPanelOpen, setLayersPanelOpen] = useState(false);
-  const [isOrbiting, setIsOrbiting] = useState(false);
 
   // Hotspot overlay
   const [hotspotVisible, setHotspotVisible] = useState(false);
@@ -243,9 +242,6 @@ export default function DroneModel3D() {
   // Camera smooth tweening trigger
   const setCameraDestination = useCallback((posArr, targetArr, instant = false) => {
     if (!cameraRef.current || !controlsRef.current) return;
-
-    setIsOrbiting(false);
-    controlsRef.current.autoRotate = false;
 
     const toPos = new THREE.Vector3(...posArr);
     const toTarget = new THREE.Vector3(...targetArr);
@@ -383,7 +379,6 @@ export default function DroneModel3D() {
     controls.minDistance = 18;
     controls.maxDistance = 400;
     controls.maxPolarAngle = Math.PI * 0.87;
-    controls.autoRotateSpeed = 0.45;
     controls.addEventListener('start', () => {
       cameraTweenRef.current = null;
     });
@@ -694,15 +689,6 @@ export default function DroneModel3D() {
     if (step.hotspot) {
       hotspotWorldPosRef.current = new THREE.Vector3(...step.hotspot);
       setHotspotLabel(step.hotspotLabel);
-    }
-  };
-
-  // Orbit toggle handler
-  const handleToggleOrbit = () => {
-    const next = !isOrbiting;
-    setIsOrbiting(next);
-    if (controlsRef.current) {
-      controlsRef.current.autoRotate = next;
     }
   };
 
@@ -1042,15 +1028,6 @@ export default function DroneModel3D() {
                 title="Reset to this step's camera"
               >
                 Reset view
-              </button>
-              <button
-                type="button"
-                className="drone-tool-btn"
-                onClick={handleToggleOrbit}
-                disabled={isFallback}
-                aria-pressed={isOrbiting}
-              >
-                Orbit
               </button>
             </div>
           </div>
