@@ -187,7 +187,7 @@ export default function DroneModel3D() {
   // Hotspot overlay
   const [hotspotVisible, setHotspotVisible] = useState(false);
   const [hotspotLabel, setHotspotLabel] = useState('');
-  const [hotspotScreenPos, setHotspotScreenPos] = useState({ x: 0, y: 0 });
+  const [hotspotScreenPos, setHotspotScreenPos] = useState({ x: 0, y: 0, flipped: false });
 
   // Step 5 specific state
   const [selectedTarget, setSelectedTarget] = useState('T01');
@@ -599,25 +599,23 @@ export default function DroneModel3D() {
         const sy = (-screenCoord.y * 0.5 + 0.5) * h;
 
         const isMobile = w < 768;
-        const maxLabelW = w < 360 ? 135 : w < 440 ? 155 : w < 640 ? 175 : w < 768 ? 190 : 210;
-        const minX = 10;
-        const maxX = Math.max(minX, w - maxLabelW - 10);
-        const minY = isMobile ? 55 : 45;
-        const maxY = isMobile ? h - 35 : h - 45;
+        const totalWidth = isMobile ? (w < 360 ? 125 : 150) : 195;
+        const shouldFlip = sx + totalWidth > w - 10;
 
         const inBounds =
           screenCoord.z >= -1 &&
           screenCoord.z <= 1 &&
-          sx >= 6 &&
-          sx <= w - 6 &&
-          sy >= (isMobile ? 35 : 45) &&
-          sy <= (isMobile ? h - 25 : h - 55);
+          sx >= 8 &&
+          sx <= w - 8 &&
+          sy >= (isMobile ? 32 : 40) &&
+          sy <= (isMobile ? h - 30 : h - 40);
 
         if (inBounds) {
           setHotspotVisible(true);
           setHotspotScreenPos({
-            x: Math.max(minX, Math.min(sx, maxX)),
-            y: Math.max(minY, Math.min(sy, maxY))
+            x: sx,
+            y: Math.max(isMobile ? 36 : 42, Math.min(sy, isMobile ? h - 34 : h - 42)),
+            flipped: shouldFlip
           });
         } else {
           setHotspotVisible(false);
@@ -1158,14 +1156,20 @@ export default function DroneModel3D() {
           {/* Floating Projected Hotspot */}
           {hotspotVisible && !isFallback && (
             <div
-              className="drone-hotspot"
+              className={`drone-hotspot ${hotspotScreenPos.flipped ? 'drone-hotspot-flipped' : ''}`}
               style={{
                 left: `${hotspotScreenPos.x}px`,
                 top: `${hotspotScreenPos.y}px`
               }}
             >
-              <span className="drone-hotspot-dot" />
-              <span className="drone-hotspot-text">{hotspotLabel}</span>
+              <div className="drone-hotspot-anchor">
+                <span className="drone-hotspot-halo" />
+                <span className="drone-hotspot-dot" />
+              </div>
+              <div className="drone-hotspot-line" />
+              <div className="drone-hotspot-card">
+                <span className="drone-hotspot-text">{hotspotLabel}</span>
+              </div>
             </div>
           )}
 
