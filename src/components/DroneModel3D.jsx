@@ -321,12 +321,19 @@ export default function DroneModel3D() {
       uavMeshRef.current.position.set(0, 0, 0);
       uavMeshRef.current.rotation.set(0, 0, 0);
     }
+    const acquireStep = STEPS[2];
+    if (acquireStep && acquireStep.hotspot) {
+      hotspotWorldPosRef.current = new THREE.Vector3(...acquireStep.hotspot);
+      setHotspotLabel(acquireStep.hotspotLabel);
+    }
   }, []);
 
-  // Explicit restart action (resets playback to beginning)
+  // Explicit restart action (resets playback and camera to original Acquire starting state)
   const handleRestartFlight = useCallback(() => {
     resetFlight();
-  }, [resetFlight]);
+    const step = STEPS[2];
+    setCameraDestination(step.pos, step.target);
+  }, [resetFlight, setCameraDestination]);
 
   // Go to specific step
   const goToStep = useCallback((newIdx, instant = false) => {
@@ -778,7 +785,14 @@ export default function DroneModel3D() {
     }
     const step = STEPS[stepIndex];
     setCameraDestination(step.pos, step.target);
-    if (step.hotspot) {
+    if (stepIndex === 2) {
+      if (flightAnimRef.current.progress > 0) {
+        updateFlightPosition(flightAnimRef.current.progress);
+      } else if (step.hotspot) {
+        hotspotWorldPosRef.current = new THREE.Vector3(...step.hotspot);
+        setHotspotLabel(step.hotspotLabel);
+      }
+    } else if (step.hotspot) {
       hotspotWorldPosRef.current = new THREE.Vector3(...step.hotspot);
       setHotspotLabel(step.hotspotLabel);
     }
