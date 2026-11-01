@@ -1331,9 +1331,66 @@
     bottom: 48px;
     font-size: 0.58rem;
   }
+  .drone-hotspot {
+    padding: 4px 10px;
+    gap: 6px;
+    border-radius: 16px;
+    max-width: 190px;
+    transform: translate(-10px, calc(-100% - 8px));
+  }
+  .drone-hotspot-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .drone-hotspot-text {
+    font-size: 0.60rem;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* Hide magnetic response legend below 640px */
+@media (max-width: 639px) {
+  .drone-map-legend {
+    display: none;
+  }
+  .drone-hotspot {
+    padding: 3.5px 8px;
+    gap: 5px;
+    max-width: 175px;
+    transform: translate(-10px, calc(-100% - 7px));
+  }
+  .drone-hotspot-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .drone-hotspot-text {
+    font-size: 0.56rem;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (width < 640px) {
+  .drone-map-legend {
+    display: none;
+  }
 }
 
 @media (max-width: 430px) {
+  .drone-hotspot {
+    padding: 3px 7px;
+    gap: 5px;
+    border-radius: 14px;
+    max-width: 155px;
+    transform: translate(-10px, calc(-100% - 6px));
+  }
+  .drone-hotspot-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .drone-hotspot-text {
+    font-size: 0.52rem;
+    letter-spacing: 0.04em;
+  }
   .drone-viewer {
     height: 320px;
     min-height: 320px;
@@ -1383,6 +1440,21 @@
 }
 
 @media (max-width: 340px) {
+  .drone-hotspot {
+    padding: 2.5px 6px;
+    gap: 4px;
+    border-radius: 12px;
+    max-width: 135px;
+    transform: translate(-8px, calc(-100% - 6px));
+  }
+  .drone-hotspot-dot {
+    width: 4px;
+    height: 4px;
+  }
+  .drone-hotspot-text {
+    font-size: 0.48rem;
+    letter-spacing: 0.03em;
+  }
   .drone-viewer {
     height: 280px;
     min-height: 280px;

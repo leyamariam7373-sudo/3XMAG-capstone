@@ -598,19 +598,26 @@ export default function DroneModel3D() {
         const sx = (screenCoord.x * 0.5 + 0.5) * w;
         const sy = (-screenCoord.y * 0.5 + 0.5) * h;
 
+        const isMobile = w < 768;
+        const maxLabelW = w < 360 ? 135 : w < 440 ? 155 : w < 640 ? 175 : w < 768 ? 190 : 210;
+        const minX = 10;
+        const maxX = Math.max(minX, w - maxLabelW - 10);
+        const minY = isMobile ? 55 : 45;
+        const maxY = isMobile ? h - 35 : h - 45;
+
         const inBounds =
           screenCoord.z >= -1 &&
           screenCoord.z <= 1 &&
-          sx >= 8 &&
-          sx <= w - 70 &&
-          sy >= 55 &&
-          sy <= h - 65;
+          sx >= 6 &&
+          sx <= w - 6 &&
+          sy >= (isMobile ? 35 : 45) &&
+          sy <= (isMobile ? h - 25 : h - 55);
 
         if (inBounds) {
           setHotspotVisible(true);
           setHotspotScreenPos({
-            x: Math.min(sx, w - 185),
-            y: sy
+            x: Math.max(minX, Math.min(sx, maxX)),
+            y: Math.max(minY, Math.min(sy, maxY))
           });
         } else {
           setHotspotVisible(false);
