@@ -309,19 +309,34 @@ export default function DroneModel3D() {
     setIsFlightReplaying(false);
   }, []);
 
-  // Explicit restart action (resets playback to beginning t = 0)
-  const handleRestartFlight = useCallback(() => {
+  // Reset simulated flight to original starting state
+  const resetFlight = useCallback(() => {
     flightAnimRef.current.active = false;
     flightAnimRef.current.progress = 0;
+    flightAnimRef.current.lastTime = 0;
+    isScrubbingRef.current = false;
     setIsFlightReplaying(false);
     setFlightProgress(0);
-    updateFlightPosition(0);
-  }, [updateFlightPosition]);
+    if (uavMeshRef.current) {
+      uavMeshRef.current.position.set(0, 0, 0);
+      uavMeshRef.current.rotation.set(0, 0, 0);
+    }
+  }, []);
+
+  // Explicit restart action (resets playback to beginning)
+  const handleRestartFlight = useCallback(() => {
+    resetFlight();
+  }, [resetFlight]);
 
   // Go to specific step
   const goToStep = useCallback((newIdx, instant = false) => {
     if (newIdx < 0 || newIdx >= STEPS.length) return;
-    pauseFlight();
+
+    // Whenever leaving the Acquire view, automatically reset the simulated flight to its original starting state
+    if (newIdx !== 2) {
+      resetFlight();
+    }
+
     setStepIndex(newIdx);
     const step = STEPS[newIdx];
 
@@ -334,12 +349,10 @@ export default function DroneModel3D() {
     setShellOpacity(1.0);
     applyShellOpacity(1.0);
 
-    // If entering Acquire step, position aircraft at current progress
-    if (newIdx === 2) {
-      updateFlightPosition(flightAnimRef.current.progress);
-    } else if (newIdx === 0 && uavMeshRef.current) {
-      // Overview step shows full model with UAV at reference position
+    // If entering overview step, ensure UAV is at reference position
+    if (newIdx === 0 && uavMeshRef.current) {
       uavMeshRef.current.position.set(0, 0, 0);
+      uavMeshRef.current.rotation.set(0, 0, 0);
     }
 
     // Set hotspot position
@@ -358,7 +371,7 @@ export default function DroneModel3D() {
     if (newIdx === 4) {
       setSelectedTarget('T01');
     }
-  }, [applyLayerVisibility, applyShellOpacity, pauseFlight, setCameraDestination, updateFlightPosition]);
+  }, [applyLayerVisibility, applyShellOpacity, resetFlight, setCameraDestination]);
 
   // Main Three.js setup effect
   useEffect(() => {
@@ -694,6 +707,7 @@ export default function DroneModel3D() {
       setIsFlightReplaying(true);
 
       if (currentP === 0) {
+        updateFlightPosition(0);
         setCameraDestination([68, 78, 100], [0, 10, 14]);
       }
     }
