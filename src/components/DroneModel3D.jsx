@@ -213,6 +213,7 @@ export default function DroneModel3D() {
   const hotspotWorldPosRef = useRef(null);
   const flightAnimRef = useRef({ active: false, progress: 0, lastTime: 0 });
   const isScrubbingRef = useRef(false);
+  const userInteractedRef = useRef(false);
 
   const currentStep = STEPS[stepIndex];
 
@@ -328,12 +329,11 @@ export default function DroneModel3D() {
     }
   }, []);
 
-  // Explicit restart action (resets playback and camera to original Acquire starting state)
+  // Explicit restart action (resets playback only, preserving user camera position)
   const handleRestartFlight = useCallback(() => {
     resetFlight();
-    const step = STEPS[2];
-    setCameraDestination(step.pos, step.target);
-  }, [resetFlight, setCameraDestination]);
+    userInteractedRef.current = true;
+  }, [resetFlight]);
 
   // Go to specific step
   const goToStep = useCallback((newIdx, instant = false) => {
@@ -344,6 +344,7 @@ export default function DroneModel3D() {
       resetFlight();
     }
 
+    userInteractedRef.current = false;
     setStepIndex(newIdx);
     const step = STEPS[newIdx];
 
@@ -450,6 +451,7 @@ export default function DroneModel3D() {
     controls.maxPolarAngle = Math.PI * 0.87;
     controls.addEventListener('start', () => {
       cameraTweenRef.current = null;
+      userInteractedRef.current = true;
     });
     controlsRef.current = controls;
 
@@ -715,7 +717,9 @@ export default function DroneModel3D() {
 
       if (currentP === 0) {
         updateFlightPosition(0);
-        setCameraDestination([68, 78, 100], [0, 10, 14]);
+        if (!userInteractedRef.current) {
+          setCameraDestination([68, 78, 100], [0, 10, 14]);
+        }
       }
     }
   };
@@ -778,6 +782,7 @@ export default function DroneModel3D() {
 
   // Reset view button handler
   const handleResetView = () => {
+    userInteractedRef.current = false;
     pauseFlight();
     if (stepIndex === 4) {
       handleSelectTarget(selectedTarget);
