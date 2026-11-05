@@ -3,13 +3,33 @@ import { AppContext } from '../context/AppContext';
 import { Award, Eye, Target, BookOpen, ShieldCheck, Cpu, ArrowRight } from 'lucide-react';
 
 export default function About() {
-  const { navigateTo } = useContext(AppContext);
+  const { navigateTo, liveSiteContent } = useContext(AppContext);
+
+  const getField = (sec, key, fallback) => {
+    return liveSiteContent?.[sec]?.[key]?.draft || fallback;
+  };
 
   const values = [
-    { title: 'Sub-Nanotesla Precision', desc: 'We calibrate every sensor payload to isolate motor magnetic signatures, capturing variations down to the sub-nanotesla level.', icon: <Target className="val-icon" /> },
-    { title: 'Safety & Autonomy First', desc: 'By deploying autonomous low-altitude UAV flight grids, we completely remove operators from high-risk terrain traverses.', icon: <ShieldCheck className="val-icon" /> },
-    { title: 'Open Innovation', desc: 'We partner with leading academic research centers and defense coalitions to test and benchmark next-generation magnetic arrays.', icon: <BookOpen className="val-icon" /> },
-    { title: 'Complete Integrity', desc: 'We guarantee clean chains of custody, delivering survey-grade geotagged GIS formats ready for immediate drill scoping.', icon: <Award className="val-icon" /> },
+    { 
+      title: getField('about', 'about.val1_title', 'Sub-Nanotesla Precision'), 
+      desc: getField('about', 'about.val1_desc', 'We calibrate every sensor payload to isolate motor magnetic signatures, capturing variations down to the sub-nanotesla level.'), 
+      icon: <Target className="val-icon" /> 
+    },
+    { 
+      title: getField('about', 'about.val2_title', 'Safety & Autonomy First'), 
+      desc: getField('about', 'about.val2_desc', 'By deploying autonomous low-altitude UAV flight grids, we completely remove operators from high-risk terrain traverses.'), 
+      icon: <ShieldCheck className="val-icon" /> 
+    },
+    { 
+      title: getField('about', 'about.val3_title', 'Open Innovation'), 
+      desc: getField('about', 'about.val3_desc', 'We partner with leading academic research centers and defense coalitions to test and benchmark next-generation magnetic arrays.'), 
+      icon: <BookOpen className="val-icon" /> 
+    },
+    { 
+      title: getField('about', 'about.val4_title', 'Complete Integrity'), 
+      desc: getField('about', 'about.val4_desc', 'We guarantee clean chains of custody, delivering survey-grade geotagged GIS formats ready for immediate drill scoping.'), 
+      icon: <Award className="val-icon" /> 
+    },
   ];
 
   const partnerships = [
@@ -18,18 +38,39 @@ export default function About() {
     { organization: 'Mer Bleue Wetlands Project', project: 'Triaxial Magnetometry Validation', summary: 'Demonstrating drone-based magnetometer capabilities to detect legacy unexploded ordnance in Ottawa.' },
   ];
 
+  const teamMembers = [
+    {
+      name: getField('about', 'about.team1_name', 'Pablo Arzate'),
+      role: getField('about', 'about.team1_role', 'Founder & Chief Geophysicist'),
+      bio: getField('about', 'about.team1_bio', 'Carleton University Earth Sciences graduate specializing in UAV sensor compensation algorithms and exploration geophysics.'),
+      photo: getField('about', 'about.team1_photo', '/hero-bg.png'),
+    },
+    {
+      name: getField('about', 'about.team2_name', 'Elena Rostova'),
+      role: getField('about', 'about.team2_role', 'Flight Operations & Safety Director'),
+      bio: getField('about', 'about.team2_bio', 'Licensed Transport Canada advanced UAV flight commander with 1,200+ commercial flight hours across remote Canadian terrain.'),
+      photo: getField('about', 'about.team2_photo', '/about-drone-field.png'),
+    },
+    {
+      name: getField('about', 'about.team3_name', 'Dr. Marcus Vance'),
+      role: getField('about', 'about.team3_role', 'Sensor Systems & QC Lead'),
+      bio: getField('about', 'about.team3_bio', 'PhD in Quantum Magnetometry, specializing in atomic vapor cell stabilization and diurnal magnetic noise filtering.'),
+      photo: getField('about', 'about.team3_photo', '/about-sensor-detail.png'),
+    }
+  ];
+
   return (
-    <div className="about-page page-layout">
+    <div className="about-page page-layout" id="about">
 
       {/* Hero */}
       <section className="page-hero text-center">
         <div className="container">
           <span className="page-hero-label">About 3XMAG</span>
           <h1 className="page-hero-title" style={{ margin: '0 auto 1.5rem' }}>
-            Pioneering High-Resolution Aerial Diagnostics
+            {getField('about', 'about.title', 'Pioneering High-Resolution Aerial Diagnostics')}
           </h1>
           <p className="page-hero-subtitle" style={{ margin: '0 auto' }}>
-            We specialize in custom multi-sensor UAV integrations, delivering survey-grade geospatial and subsurface data for resource exploration, defense, and environmental monitoring.
+            {getField('about', 'about.subtitle', 'We specialize in custom multi-sensor UAV integrations, delivering survey-grade geospatial and subsurface data for resource exploration, defense, and environmental monitoring.')}
           </p>
         </div>
       </section>
@@ -37,8 +78,8 @@ export default function About() {
       {/* ── FULL-BLEED FIELD IMAGE ── */}
       <div style={{ width: '100%', height: 'clamp(280px, 40vw, 520px)', overflow: 'hidden', position: 'relative' }}>
         <img
-          src="/about-drone-field.png"
-          alt="3XMAG UAV survey drone flying over Canadian Shield terrain"
+          src={getField('about', 'about.feature_photo', '/about-drone-field.png')}
+          alt={getField('about', 'about.feature_photo.alt', '3XMAG UAV survey drone flying over Canadian Shield terrain')}
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 40%', display: 'block' }}
         />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.55) 100%)' }} />
@@ -51,11 +92,8 @@ export default function About() {
             {/* Background card */}
             <div className="content-card" style={{ gridColumn: '1 / 2' }}>
               <h3 className="content-card-title">Our Background</h3>
-              <p className="content-card-body">
-                Founded by Carleton University graduate Pablo Arzate, 3XMAG Technologies Inc. was established in Ottawa, Canada, to address the high costs and safety hazards associated with regional manned helicopter flights and manual ground surveys.
-              </p>
-              <p className="content-card-body" style={{ marginTop: '1rem' }}>
-                By designing active motor isolation systems and mounting sensitive triaxial magnetic arrays on lightweight drones, we successfully introduced survey-grade diagnostics to mineral exploration, defense remediation, and forestry canopy audits.
+              <p className="content-card-body" style={{ whiteSpace: 'pre-line' }}>
+                {getField('about', 'about.story', 'Founded by Carleton University graduate Pablo Arzate, 3XMAG Technologies Inc. was established in Ottawa, Canada, to address the high costs and safety hazards associated with regional manned helicopter flights and manual ground surveys.\n\nBy designing active motor isolation systems and mounting sensitive triaxial magnetic arrays on lightweight drones, we successfully introduced survey-grade diagnostics to mineral exploration, defense remediation, and forestry canopy audits.')}
               </p>
             </div>
 
@@ -66,7 +104,7 @@ export default function About() {
                 <h3 className="content-card-title" style={{ margin: 0 }}>Our Mission</h3>
               </div>
               <p className="content-card-body" style={{ fontStyle: 'italic', fontSize: '0.95rem', color: '#fff', marginBottom: '1.5rem' }}>
-                "To make high-resolution geophysical and remote sensing insights safe, accessible, and immediately actionable using autonomous drone technology."
+                {getField('about', 'about.mission', '"To make high-resolution geophysical and remote sensing insights safe, accessible, and immediately actionable using autonomous drone technology."')}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {[
@@ -85,8 +123,8 @@ export default function About() {
             {/* Sensor image card */}
             <div style={{ gridColumn: '3 / 4', overflow: 'hidden', minHeight: '320px', position: 'relative' }}>
               <img
-                src="/about-sensor-detail.png"
-                alt="Triaxial magnetometer sensor on UAV boom"
+                src={getField('about', 'about.sensor_photo', '/about-sensor-detail.png')}
+                alt={getField('about', 'about.sensor_photo.alt', 'Triaxial magnetometer sensor on UAV boom')}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 60%)' }} />
@@ -100,8 +138,44 @@ export default function About() {
         </div>
       </section>
 
-      {/* Core Values */}
+      {/* Leadership & Engineering Team */}
       <section className="content-section" style={{ background: 'var(--bg-dark)' }}>
+        <div className="container">
+          <div className="section-header text-center">
+            <span className="section-badge">Leadership</span>
+            <h2 className="section-title">Geophysics &amp; Operations Team</h2>
+            <p className="section-subtitle">Pioneering autonomous sensing algorithms and aerial data integrity.</p>
+          </div>
+          <div className="content-grid-3">
+            {teamMembers.map((member, idx) => (
+              <div key={idx} className="content-card" style={{ padding: '0', overflow: 'hidden' }}>
+                <div style={{ height: '220px', width: '100%', overflow: 'hidden', position: 'relative', background: '#0F172A' }}>
+                  <img
+                    src={member.photo}
+                    alt={member.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 60%)' }} />
+                </div>
+                <div style={{ padding: '1.5rem' }}>
+                  <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 700, color: '#fff', textTransform: 'uppercase', margin: 0 }}>
+                    {member.name}
+                  </h4>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--accent-blue)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0.35rem 0 0.75rem' }}>
+                    {member.role}
+                  </div>
+                  <p className="content-card-body" style={{ fontSize: '0.85rem' }}>
+                    {member.bio}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Core Values */}
+      <section className="content-section">
         <div className="container">
           <div className="section-header text-center">
             <span className="section-badge">Core Principles</span>
@@ -121,7 +195,7 @@ export default function About() {
       {/* ── ATMOSPHERIC BANNER IMAGE ── */}
       <div style={{ width: '100%', height: 'clamp(200px, 28vw, 380px)', overflow: 'hidden', position: 'relative' }}>
         <img
-          src="/about-drone-field.png"
+          src={getField('about', 'about.feature_photo', '/about-drone-field.png')}
           alt="Aerial survey operations"
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 65%', display: 'block', filter: 'brightness(0.6)' }}
         />
@@ -161,7 +235,7 @@ export default function About() {
       <section className="cta-banner-section text-center">
         <div className="container">
           <h2 className="cta-banner-title">
-            Ready to launch your aerial survey operation?
+            {getField('wizard', 'wizard.header_title', 'Ready to launch your aerial survey operation?')}
           </h2>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">

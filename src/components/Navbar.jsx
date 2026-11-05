@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { AppContext } from '../context/AppContext';
-import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target, Users } from 'lucide-react';
+import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target, Users, LogIn } from 'lucide-react';
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
@@ -81,6 +81,18 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className="nav-actions">
+          <a
+            href="/crm/index.html"
+            className="nav-signin-link"
+            title="Sign in to 3XMAG Client & Admin Portals"
+            onClick={(e) => {
+              e.preventDefault();
+              window.location.href = '/crm/index.html';
+            }}
+          >
+            <LogIn size={13} className="nav-signin-icon" />
+            <span>Sign in</span>
+          </a>
           <button onClick={() => handleNavigate('contact')} className="nav-contact-link">
             Contact <span className="nav-arrow">→</span>
           </button>
@@ -113,6 +125,17 @@ export default function Navbar() {
                 {p.icon}<span>{p.label}</span>
               </button>
             ))}
+
+            <a
+              href="/crm/index.html"
+              className="mobile-nav-link mobile-signin-link"
+              onClick={(e) => {
+                e.preventDefault();
+                window.location.href = '/crm/index.html';
+              }}
+            >
+              <LogIn size={16} /><span>Sign in</span>
+            </a>
 
             <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn">
               Contact Us →

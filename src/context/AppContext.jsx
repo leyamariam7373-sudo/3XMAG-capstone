@@ -11,6 +11,16 @@ export const AppContext = createContext();
 
 const getInitialRoute = () => {
   const path = window.location.pathname.toLowerCase();
+  if (path === '/crm' || path === '/crm/' || path.startsWith('/crm/')) {
+    window.location.replace('/crm/index.html');
+    return 'home';
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    return 'admin';
+  }
+  if (path === '/portal' || path.startsWith('/portal/')) {
+    return 'portal';
+  }
   const routeMap = {
     '/about': 'about',
     '/procedures': 'procedures',
@@ -23,7 +33,7 @@ const getInitialRoute = () => {
     '/industries/environmental-infrastructure': 'client-env',
     '/industries/research-collaboration': 'client-collab',
     '/contact': 'contact',
-    '/admin/inquiries': 'admin-inquiries',
+    '/admin/inquiries': 'admin',
   };
 
   return routeMap[path] || 'home';
@@ -36,6 +46,52 @@ export const AppProvider = ({ children }) => {
   const [inquiriesError,    setInquiriesError]    = useState(null);
   const [mapCategoryFilter, setMapCategoryFilter] = useState('all');
   const [selectedMethod,    setSelectedMethod]    = useState('method-uav-mag');
+
+  // ── Real-Time Live Website Content for CMS Preview ───────────────────────
+  const [liveSiteContent, setLiveSiteContent] = useState(() => {
+    try {
+      const saved = localStorage.getItem('3xmag_site_content_drafts');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return null;
+  });
+
+  useEffect(() => {
+    const handleMessage = (e) => {
+      if (e.data?.type === '3XMAG_CMS_PREVIEW_UPDATE') {
+        setLiveSiteContent(e.data.payload);
+      }
+      if (e.data?.type === '3XMAG_CMS_NAVIGATE') {
+        if (e.data.route) {
+          setCurrentRoute(e.data.route);
+        }
+        if (e.data.sectionId) {
+          setTimeout(() => {
+            const el = document.getElementById(e.data.sectionId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 100);
+        }
+      }
+      if (e.data?.type === '3XMAG_CMS_SCROLL_TO') {
+        const targetId = e.data.sectionId;
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+
+    // If loaded inside an iframe (like CMS preview), signal ready to parent CMS
+    try {
+      if (window.self !== window.top) {
+        window.parent.postMessage({ type: '3XMAG_PREVIEW_READY' }, '*');
+      }
+    } catch (err) {}
+
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   // ── Load inquiries on mount ─────────────────────────────────────────────
   const loadInquiries = useCallback(async () => {
@@ -123,6 +179,8 @@ export const AppProvider = ({ children }) => {
       setMapCategoryFilter,
       selectedMethod,
       setSelectedMethod,
+      liveSiteContent,
+      setLiveSiteContent,
     }}>
       {children}
     </AppContext.Provider>

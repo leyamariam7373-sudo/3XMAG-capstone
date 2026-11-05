@@ -10,6 +10,7 @@ import Methods from './pages/Methods';
 import Procedures from './pages/Procedures';
 import Contact from './pages/Contact';
 import AdminInquiries from './pages/AdminInquiries';
+import PortalContainer from './portal/PortalContainer';
 import './App.css';
 
 const ROUTE_PATHS = {
@@ -26,16 +27,26 @@ const ROUTE_PATHS = {
   'client-collab': '/industries/research-collaboration',
   contact: '/contact',
   'admin-inquiries': '/admin/inquiries',
+  admin: '/admin',
+  portal: '/portal',
 };
 
 export default function App() {
-  const { currentRoute } = useContext(AppContext);
+  const { currentRoute, navigateTo } = useContext(AppContext);
 
   useEffect(() => {
     const pathname = ROUTE_PATHS[currentRoute] || '/';
     const url = `${pathname}${window.location.search}`;
     window.history.replaceState({}, '', url);
   }, [currentRoute]);
+
+  // Clean isolation: render the new portals directly without the public navbar/footer
+  if (currentRoute === 'admin') {
+    return <PortalContainer mode="admin" onNavigateHome={() => navigateTo('home')} />;
+  }
+  if (currentRoute === 'portal') {
+    return <PortalContainer mode="client" onNavigateHome={() => navigateTo('home')} />;
+  }
 
   const renderPage = () => {
     switch (currentRoute) {
