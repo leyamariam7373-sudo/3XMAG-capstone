@@ -1,6 +1,3 @@
 # Netlify Single-Page App (SPA) Rewrite Rules
-# Static assets in /public (like /crm/*, images, etc.) take priority and are served directly.
-# All other requests are routed to index.html for client-side routing.
-/crm/*    /crm/:splat    200!
-/*        /index.html    200
-
+# All requests are routed to index.html for client-side routing.
+/*    /index.html    200

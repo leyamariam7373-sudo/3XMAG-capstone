@@ -11,9 +11,11 @@ export const AppContext = createContext();
 
 const getInitialRoute = () => {
   const path = window.location.pathname.toLowerCase();
-  if (path === '/crm' || path === '/crm/' || path.startsWith('/crm/')) {
-    window.location.replace('/crm/index.html');
-    return 'home';
+  // Legacy CRM redirect: gracefully redirect to new React portals
+  if (path === '/crm' || path.startsWith('/crm/')) {
+    const targetRoute = path.includes('admin') ? 'admin' : 'portal';
+    window.history.replaceState(null, '', `/${targetRoute}`);
+    return targetRoute;
   }
   if (path === '/admin' || path.startsWith('/admin/')) {
     return 'admin';

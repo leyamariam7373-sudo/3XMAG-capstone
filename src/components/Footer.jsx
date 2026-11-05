@@ -40,6 +40,8 @@ export default function Footer() {
           <button className="footer-link" onClick={() => navigateTo('client-mining')}>Mining</button>
           <button className="footer-link" onClick={() => navigateTo('client-defense')}>Defense</button>
           <button className="footer-link" onClick={() => navigateTo('client-env')}>Environmental</button>
+          <button className="footer-link" onClick={() => navigateTo('portal')}>Client Portal</button>
+          <button className="footer-link" onClick={() => navigateTo('admin')}>Admin</button>
           <button className="footer-link" onClick={() => navigateTo('contact')}>Contact</button>
         </div>
 

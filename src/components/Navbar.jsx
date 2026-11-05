@@ -81,18 +81,37 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className="nav-actions">
-          <a
-            href="/crm/index.html"
-            className="nav-signin-link"
-            title="Sign in to 3XMAG Client & Admin Portals"
-            onClick={(e) => {
-              e.preventDefault();
-              window.location.href = '/crm/index.html';
-            }}
+          <div 
+            className="nav-item has-dropdown"
+            onMouseEnter={() => setActiveDropdown('portals')}
+            onMouseLeave={() => setActiveDropdown(null)}
+            style={{ position: 'relative' }}
           >
-            <LogIn size={13} className="nav-signin-icon" />
-            <span>Sign in</span>
-          </a>
+            <button
+              type="button"
+              className="nav-signin-link"
+              onClick={() => handleNavigate('portal')}
+              title="Access 3XMAG Client & Admin Portals"
+            >
+              <LogIn size={13} className="nav-signin-icon" />
+              <span>Portals</span>
+              <ChevronDown size={11} className={`nav-caret ${activeDropdown === 'portals' ? 'open' : ''}`} />
+            </button>
+
+            {activeDropdown === 'portals' && (
+              <div className="nav-dropdown" style={{ minWidth: '180px', right: 0, left: 'auto' }}>
+                <button onClick={() => handleNavigate('portal')} className={`dropdown-item ${currentRoute === 'portal' ? 'active' : ''}`}>
+                  <Users size={14} className="nav-dropdown-icon" />
+                  <span>Client Portal</span>
+                </button>
+                <button onClick={() => handleNavigate('admin')} className={`dropdown-item ${currentRoute === 'admin' ? 'active' : ''}`}>
+                  <Shield size={14} className="nav-dropdown-icon" />
+                  <span>Admin Portal</span>
+                </button>
+              </div>
+            )}
+          </div>
+
           <button onClick={() => handleNavigate('contact')} className="nav-contact-link">
             Contact <span className="nav-arrow">→</span>
           </button>
@@ -126,16 +145,19 @@ export default function Navbar() {
               </button>
             ))}
 
-            <a
-              href="/crm/index.html"
-              className="mobile-nav-link mobile-signin-link"
-              onClick={(e) => {
-                e.preventDefault();
-                window.location.href = '/crm/index.html';
-              }}
+            <div className="mobile-nav-link" style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color)' }}>Portals</div>
+            <button
+              onClick={() => handleNavigate('portal')}
+              className={`mobile-nav-sublink ${isActive('portal')}`}
             >
-              <LogIn size={16} /><span>Sign in</span>
-            </a>
+              <Users size={15} /><span>Client Portal</span>
+            </button>
+            <button
+              onClick={() => handleNavigate('admin')}
+              className={`mobile-nav-sublink ${isActive('admin')}`}
+            >
+              <Shield size={15} /><span>Admin Portal</span>
+            </button>
 
             <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn">
               Contact Us →
