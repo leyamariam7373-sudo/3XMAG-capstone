@@ -698,7 +698,7 @@ export default function DroneModel3D() {
       hotspotWorldPosRef.current = new THREE.Vector3(8, -8, 25);
       setHotspotLabel('T01 / EXTENDED SOURCE');
     } else {
-      setCameraDestination([59, 10, -51], [30, -7, -14]);
+      setCameraDestination([39, 0, 31], [30, -7, -14]);
       hotspotWorldPosRef.current = new THREE.Vector3(30, -7, -14);
       setHotspotLabel('T02 / COMPACT SOURCE');
     }
