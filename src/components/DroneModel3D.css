@@ -636,6 +636,101 @@
   z-index: 2;
 }
 
+/* Interactive Preview Activation Overlay */
+.drone-preview-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 13, 16, 0.32);
+  border: none;
+  cursor: pointer;
+  padding: 16px;
+  transition: background-color 0.25s ease;
+  font-family: inherit;
+}
+
+.drone-preview-overlay:hover {
+  background: rgba(7, 13, 16, 0.45);
+}
+
+.drone-preview-overlay:focus-visible {
+  outline: 2px solid #d5e29a;
+  outline-offset: -4px;
+}
+
+.drone-preview-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  background: rgba(12, 22, 28, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(213, 226, 154, 0.45);
+  border-radius: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(213, 226, 154, 0.12);
+  color: #f0f4f5;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.drone-preview-overlay:hover .drone-preview-card {
+  transform: translateY(-2px) scale(1.02);
+  border-color: #d5e29a;
+  background: rgba(14, 27, 34, 0.94);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 28px rgba(213, 226, 154, 0.25);
+}
+
+.drone-preview-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: rgba(213, 226, 154, 0.12);
+  border: 1px solid rgba(213, 226, 154, 0.3);
+  color: #d5e29a;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.drone-preview-overlay:hover .drone-preview-icon-wrap {
+  background: rgba(213, 226, 154, 0.22);
+  color: #ffffff;
+}
+
+.drone-preview-icon {
+  display: block;
+}
+
+.drone-preview-text-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.drone-preview-title {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #d5e29a;
+}
+
+.drone-preview-subtitle {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: #9cb1b8;
+  margin-top: 3px;
+}
+
 /* Viewer Top Overlays */
 .drone-viewer-top {
   position: absolute;
@@ -1320,6 +1415,24 @@
     font-size: 1.5rem;
     margin-bottom: 0.75rem;
   }
+  .drone-preview-card {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+  .drone-preview-icon-wrap {
+    width: 36px;
+    height: 36px;
+  }
+  .drone-preview-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .drone-preview-title {
+    font-size: 0.74rem;
+  }
+  .drone-preview-subtitle {
+    font-size: 0.62rem;
+  }
   .drone-description {
     font-size: 0.82rem;
   }
@@ -1427,6 +1540,25 @@
   .drone-hotspot-text {
     font-size: 0.52rem;
     letter-spacing: 0.05em;
+  }
+  .drone-preview-card {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .drone-preview-icon-wrap {
+    width: 32px;
+    height: 32px;
+  }
+  .drone-preview-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .drone-preview-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+  }
+  .drone-preview-subtitle {
+    font-size: 0.58rem;
   }
   .drone-viewer {
     height: 320px;

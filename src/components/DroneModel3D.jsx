@@ -167,11 +167,12 @@ export default function DroneModel3D() {
 
   // Experience state
   const [stepIndex, setStepIndex] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isActivated, setIsActivated] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
   const [isReady, setIsReady] = useState(false);
   const [isFallback, setIsFallback] = useState(false);
-  const [viewStatusText, setViewStatusText] = useState('LOADING 3D SCENE');
+  const [viewStatusText, setViewStatusText] = useState('3D PREVIEW / READY TO ACTIVATE');
 
   // Layers and controls
   const [layers, setLayers] = useState({
@@ -214,6 +215,7 @@ export default function DroneModel3D() {
   const flightAnimRef = useRef({ active: false, progress: 0, lastTime: 0 });
   const isScrubbingRef = useRef(false);
   const userInteractedRef = useRef(false);
+  const stepIndexRef = useRef(0);
 
   const currentStep = STEPS[stepIndex];
 
@@ -346,6 +348,7 @@ export default function DroneModel3D() {
 
     userInteractedRef.current = false;
     setStepIndex(newIdx);
+    stepIndexRef.current = newIdx;
     const step = STEPS[newIdx];
 
     // Reset layers for this step
@@ -383,7 +386,11 @@ export default function DroneModel3D() {
 
   // Main Three.js setup effect
   useEffect(() => {
+    if (!isActivated) return;
     if (!containerRef.current) return;
+
+    setIsLoading(true);
+    setViewStatusText('LOADING 3D SCENE');
 
     // Check WebGL availability
     const checkWebGL = () => {
@@ -526,8 +533,8 @@ export default function DroneModel3D() {
         setIsReady(true);
         setViewStatusText('INTERACTIVE 3D / READY');
 
-        // Apply initial view
-        goToStep(0, true);
+        // Apply initial view for current step
+        goToStep(stepIndexRef.current, true);
       },
       (xhr) => {
         if (xhr.total && xhr.total > 0) {
@@ -671,7 +678,7 @@ export default function DroneModel3D() {
       });
       renderer.dispose();
     };
-  }, [goToStep]);
+  }, [isActivated, goToStep]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -680,6 +687,7 @@ export default function DroneModel3D() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
+        if (!isActivated) setIsActivated(true);
         goToStep(Math.min(stepIndex + 1, STEPS.length - 1));
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -688,7 +696,21 @@ export default function DroneModel3D() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stepIndex, notesModalOpen, goToStep]);
+  }, [stepIndex, notesModalOpen, isActivated, goToStep]);
+
+  // Viewer activation handlers
+  const handleActivatePreview = () => {
+    if (!isActivated) {
+      setIsActivated(true);
+    }
+  };
+
+  const handleNavNext = () => {
+    if (!isActivated) {
+      setIsActivated(true);
+    }
+    goToStep((stepIndex + 1) % STEPS.length);
+  };
 
   // Step 5 target switch
   const handleSelectTarget = (targetId) => {
@@ -888,7 +910,7 @@ export default function DroneModel3D() {
                           type="button"
                           className="drone-flight-btn drone-flight-toggle-btn"
                           onClick={handleToggleFlight}
-                          disabled={isFallback || isLoading}
+                          disabled={isFallback || isLoading || !isActivated || !isReady}
                           aria-pressed={isFlightReplaying}
                           aria-label={
                             isFlightReplaying
@@ -915,6 +937,8 @@ export default function DroneModel3D() {
                           disabled={
                             isFallback ||
                             isLoading ||
+                            !isActivated ||
+                            !isReady ||
                             (flightProgress === 0 && !isFlightReplaying)
                           }
                           title="Restart flight to beginning"
@@ -936,7 +960,7 @@ export default function DroneModel3D() {
                             onChange={handleSliderChange}
                             onInput={handleSliderChange}
                             onPointerDown={handleSliderPointerDown}
-                            disabled={isFallback || isLoading}
+                            disabled={isFallback || isLoading || !isActivated || !isReady}
                             aria-label="Flight replay timeline"
                             aria-valuemin="0"
                             aria-valuemax="100"
@@ -1025,10 +1049,10 @@ export default function DroneModel3D() {
             <button
               type="button"
               className="drone-nav-next"
-              onClick={() => goToStep((stepIndex + 1) % STEPS.length)}
-              aria-label="Next step"
+              onClick={handleNavNext}
+              aria-label={stepIndex === 0 && !isActivated ? 'Start Journey' : 'Next step'}
             >
-              <span>{currentStep.nextText}</span>
+              <span>{stepIndex === 0 && !isActivated ? 'Start Journey' : currentStep.nextText}</span>
               <span>→</span>
             </button>
           </div>
@@ -1036,7 +1060,7 @@ export default function DroneModel3D() {
 
         {/* Right Column: 3D Interactive Canvas */}
         <div
-          className={`drone-viewer ${isReady ? 'ready' : ''} ${isFallback ? 'fallback-active' : ''}`}
+          className={`drone-viewer ${isActivated && isReady ? 'ready' : ''} ${isFallback ? 'fallback-active' : ''} ${!isActivated ? 'drone-preview-mode' : ''}`}
         >
           {/* Fallback image */}
           <img
@@ -1044,6 +1068,42 @@ export default function DroneModel3D() {
             src={currentStep.fallbackImage}
             alt={currentStep.name}
           />
+
+          {/* Interactive 3D Activation Overlay Button */}
+          {!isActivated && !isFallback && (
+            <button
+              type="button"
+              className="drone-preview-overlay"
+              onClick={handleActivatePreview}
+              aria-label="Activate interactive 3D model viewer"
+              title="Click or tap to activate interactive 3D model"
+            >
+              <div className="drone-preview-card">
+                <div className="drone-preview-icon-wrap">
+                  <svg
+                    className="drone-preview-icon"
+                    viewBox="0 0 24 24"
+                    width="26"
+                    height="26"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                  </svg>
+                </div>
+                <div className="drone-preview-text-wrap">
+                  <span className="drone-preview-title">ACTIVATE 3D VIEWER</span>
+                  <span className="drone-preview-subtitle">Click or tap to inspect model in 3D</span>
+                </div>
+              </div>
+            </button>
+          )}
 
           {/* 3D Canvas Container */}
           <div ref={containerRef} className="drone-canvas" />
@@ -1061,7 +1121,7 @@ export default function DroneModel3D() {
                 className="drone-tool-btn"
                 onClick={() => setLayersPanelOpen(!layersPanelOpen)}
                 aria-expanded={layersPanelOpen}
-                disabled={isFallback}
+                disabled={isFallback || !isActivated || !isReady}
               >
                 Layers <span>≡</span>
               </button>
@@ -1154,7 +1214,7 @@ export default function DroneModel3D() {
           )}
 
           {/* Floating Projected Hotspot */}
-          {hotspotVisible && !isFallback && (
+          {hotspotVisible && isActivated && !isFallback && (
             <div
               className={`drone-hotspot ${hotspotScreenPos.flipped ? 'drone-hotspot-flipped' : ''}`}
               style={{
@@ -1174,7 +1234,7 @@ export default function DroneModel3D() {
           )}
 
           {/* Map Anomaly Legend (visible when magnetic layer is on) */}
-          {layers.magnetic && !isFallback && (
+          {layers.magnetic && isActivated && !isFallback && (
             <div className="drone-map-legend">
               <span>CALCULATED ΔT / nT</span>
               <div className="drone-legend-bar" />
@@ -1187,7 +1247,7 @@ export default function DroneModel3D() {
           )}
 
           {/* Loading Indicator */}
-          {isLoading && !isFallback && (
+          {isLoading && isActivated && !isFallback && (
             <div className="drone-loading">
               <span>Preparing the field atlas</span>
               <progress max="100" value={loadProgress} />
@@ -1206,7 +1266,7 @@ export default function DroneModel3D() {
                 type="button"
                 className="drone-tool-btn"
                 onClick={handleResetView}
-                disabled={isFallback}
+                disabled={isFallback || !isActivated || !isReady}
                 title="Reset to this step's camera"
               >
                 Reset view
@@ -1218,6 +1278,10 @@ export default function DroneModel3D() {
           <div className="drone-interaction-hint">
             {isFallback
               ? 'SLIDE NAVIGATION REMAINS AVAILABLE'
+              : !isActivated
+              ? 'CLICK PREVIEW OR START JOURNEY TO ACTIVATE 3D'
+              : !isReady
+              ? 'LOADING 3D MODEL...'
               : 'DRAG TO ORBIT · SCROLL / PINCH TO ZOOM'}
           </div>
         </div>
@@ -1236,7 +1300,10 @@ export default function DroneModel3D() {
               key={s.id}
               type="button"
               className={`drone-step-btn ${stepIndex === idx ? 'active' : ''}`}
-              onClick={() => goToStep(idx)}
+              onClick={() => {
+                if (!isActivated) setIsActivated(true);
+                goToStep(idx);
+              }}
               aria-label={`Step ${idx + 1}: ${s.name}`}
             >
               <span>0{idx + 1}</span>
