@@ -646,16 +646,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(7, 13, 16, 0.32);
+  background: transparent;
   border: none;
   cursor: pointer;
   padding: 16px;
-  transition: background-color 0.25s ease;
   font-family: inherit;
-}
-
-.drone-preview-overlay:hover {
-  background: rgba(7, 13, 16, 0.45);
 }
 
 .drone-preview-overlay:focus-visible {
@@ -663,6 +658,7 @@
   outline-offset: -4px;
 }
 
+/* Activation button card: completely invisible by default on desktop, fades in on hover/focus */
 .drone-preview-card {
   display: inline-flex;
   align-items: center;
@@ -675,13 +671,23 @@
   border-radius: 4px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(213, 226, 154, 0.12);
   color: #f0f4f5;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease, transform 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
 }
 
-.drone-preview-overlay:hover .drone-preview-card {
+/* Fade in when visitor moves mouse anywhere over the preview image/canvas or focuses via keyboard */
+.drone-viewer.drone-preview-mode:hover .drone-preview-card,
+.drone-preview-overlay:hover .drone-preview-card,
+.drone-preview-overlay:focus-visible .drone-preview-card,
+.drone-preview-overlay:focus .drone-preview-card {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drone-preview-card:hover {
   transform: translateY(-2px) scale(1.02);
   border-color: #d5e29a;
-  background: rgba(14, 27, 34, 0.94);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 28px rgba(213, 226, 154, 0.25);
 }
 
@@ -696,11 +702,13 @@
   border: 1px solid rgba(213, 226, 154, 0.3);
   color: #d5e29a;
   flex-shrink: 0;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease;
 }
 
-.drone-preview-overlay:hover .drone-preview-icon-wrap {
+.drone-preview-overlay:hover .drone-preview-icon-wrap,
+.drone-preview-card:hover .drone-preview-icon-wrap {
   background: rgba(213, 226, 154, 0.22);
+  border-color: #d5e29a;
   color: #ffffff;
 }
 
@@ -729,6 +737,14 @@
   letter-spacing: 0.04em;
   color: #9cb1b8;
   margin-top: 3px;
+}
+
+/* Touch devices without hover: keep button visible since hover is unavailable */
+@media (hover: none) {
+  .drone-preview-card {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* Viewer Top Overlays */
@@ -1416,6 +1432,8 @@
     margin-bottom: 0.75rem;
   }
   .drone-preview-card {
+    opacity: 1;
+    pointer-events: auto;
     padding: 10px 16px;
     gap: 10px;
   }
@@ -1542,6 +1560,8 @@
     letter-spacing: 0.05em;
   }
   .drone-preview-card {
+    opacity: 1;
+    pointer-events: auto;
     padding: 8px 12px;
     gap: 8px;
   }
