@@ -1275,7 +1275,7 @@ export default function DroneModel3D() {
           </div>
 
           {/* Interaction Hint */}
-          <div className="drone-interaction-hint">
+          <div className={`drone-interaction-hint ${!isActivated ? 'preview-mode' : ''}`}>
             {isFallback
               ? 'SLIDE NAVIGATION REMAINS AVAILABLE'
               : !isActivated

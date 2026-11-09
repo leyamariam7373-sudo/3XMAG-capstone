@@ -1534,16 +1534,30 @@
   }
 }
 
-/* Hide magnetic response legend below 640px */
+/* Mobile view adjustments below 640px */
 @media (max-width: 639px) {
   .drone-map-legend {
     display: none;
+  }
+  .drone-preview-card {
+    display: none;
+  }
+  .drone-interaction-hint.preview-mode,
+  .drone-viewer.drone-preview-mode .drone-interaction-hint {
+    color: #ffd700;
   }
 }
 
 @media (width < 640px) {
   .drone-map-legend {
     display: none;
+  }
+  .drone-preview-card {
+    display: none;
+  }
+  .drone-interaction-hint.preview-mode,
+  .drone-viewer.drone-preview-mode .drone-interaction-hint {
+    color: #ffd700;
   }
 }
 
@@ -1558,27 +1572,6 @@
   .drone-hotspot-text {
     font-size: 0.52rem;
     letter-spacing: 0.05em;
-  }
-  .drone-preview-card {
-    opacity: 1;
-    pointer-events: auto;
-    padding: 8px 12px;
-    gap: 8px;
-  }
-  .drone-preview-icon-wrap {
-    width: 32px;
-    height: 32px;
-  }
-  .drone-preview-icon {
-    width: 18px;
-    height: 18px;
-  }
-  .drone-preview-title {
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-  }
-  .drone-preview-subtitle {
-    font-size: 0.58rem;
   }
   .drone-viewer {
     height: 320px;
