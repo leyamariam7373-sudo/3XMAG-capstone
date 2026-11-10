@@ -308,8 +308,17 @@ export default function ClientsView() {
                     </td>
 
                     <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={(e) => e.stopPropagation()}>
-                        {/* Quick Deactivate / Reactivate Action */}
+                      <div className="inline-flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <button 
+                          type="button"
+                          onClick={() => setSelectedClientForDrawer(c)}
+                          className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 text-zinc-700 shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                          title="Open Client Edit Modal"
+                        >
+                          <Edit3 size={13} className="text-zinc-500" />
+                          <span>Edit</span>
+                        </button>
+
                         {!isDeactivated ? (
                           <button 
                             type="button"
@@ -317,11 +326,11 @@ export default function ClientsView() {
                               updateClient(c.id, { status: 'deactivated' });
                               showToast(`Deactivated portal access for ${c.name}`);
                             }}
-                            className="p-btn p-btn-secondary p-btn-sm"
+                            className="px-3 py-1.5 text-xs font-medium rounded-lg text-zinc-600 hover:bg-zinc-100 transition-colors flex items-center gap-1.5 cursor-pointer"
                             title="Deactivate Client Portal Access"
-                            style={{ fontSize: '0.72rem', color: '#71717A' }}
                           >
-                            <UserX size={12} /> Deactivate
+                            <UserX size={13} className="text-zinc-500" />
+                            <span>Deactivate</span>
                           </button>
                         ) : (
                           <button 
@@ -330,43 +339,13 @@ export default function ClientsView() {
                               updateClient(c.id, { status: 'active' });
                               showToast(`Reactivated portal access for ${c.name}`);
                             }}
-                            className="p-btn p-btn-secondary p-btn-sm"
+                            className="px-3 py-1.5 text-xs font-medium rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors flex items-center gap-1.5 cursor-pointer"
                             title="Reactivate Client Portal Access"
-                            style={{ fontSize: '0.72rem', color: '#047857', borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }}
                           >
-                            <UserCheck size={12} /> Reactivate
+                            <UserCheck size={13} className="text-emerald-600" />
+                            <span>Reactivate</span>
                           </button>
                         )}
-
-                        <button 
-                          type="button"
-                          onClick={() => setSelectedClientForDrawer(c)}
-                          className="p-btn p-btn-secondary p-btn-sm"
-                          title="Manage Profile & Files"
-                          style={{ fontSize: '0.72rem' }}
-                        >
-                          <Edit3 size={12} /> Edit
-                        </button>
-
-                        <button 
-                          type="button"
-                          onClick={() => showToast(`Magic sign-in link dispatched to ${c.email}`)}
-                          className="p-btn p-btn-secondary p-btn-sm"
-                          title="Resend Invite / Password Link"
-                          style={{ fontSize: '0.72rem' }}
-                        >
-                          <Key size={12} />
-                        </button>
-
-                        <button 
-                          type="button"
-                          onClick={() => setClientToRemove(c)}
-                          className="p-btn p-btn-secondary p-btn-sm"
-                          title="Revoke & Remove Client Account"
-                          style={{ fontSize: '0.72rem', color: '#DC2626' }}
-                        >
-                          <Trash2 size={12} />
-                        </button>
                       </div>
                     </td>
                   </tr>

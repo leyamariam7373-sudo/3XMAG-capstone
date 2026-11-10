@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
 import { 
   Inbox, 
@@ -61,6 +61,8 @@ export default function AdminDashboard({ onSelectTab }) {
   });
 
   const [selectedMapProjectId, setSelectedMapProjectId] = useState('');
+  const dashFileInputRef = useRef(null);
+  const [selectedDashFile, setSelectedDashFile] = useState(null);
   const [uploadData, setUploadData] = useState({
     projectId: projects[0]?.id || '',
     name: '',
@@ -152,6 +154,8 @@ export default function AdminDashboard({ onSelectTab }) {
     }
 
     setShowUploadModal(false);
+    setSelectedDashFile(null);
+    if (dashFileInputRef.current) dashFileInputRef.current.value = '';
     setUploadData({
       projectId: projects[0]?.id || '',
       name: '',
@@ -702,6 +706,80 @@ export default function AdminDashboard({ onSelectTab }) {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              {/* Hidden Native File Input */}
+              <input
+                ref={dashFileInputRef}
+                type="file"
+                className="hidden"
+                style={{ display: 'none' }}
+                accept=".grd,.dat,.kmz,.kml,.tif,.tiff,.pdf,.csv,.txt,text/plain"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setSelectedDashFile(file);
+                    const ext = file.name.split('.').pop()?.toUpperCase() || 'GRD';
+                    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                    setUploadData({
+                      ...uploadData,
+                      name: file.name,
+                      format: ext,
+                      size: `${sizeMB} MB`,
+                    });
+                  }
+                }}
+              />
+
+              {/* Real File Dropzone */}
+              <div
+                onClick={() => dashFileInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const file = e.dataTransfer?.files?.[0];
+                  if (file) {
+                    setSelectedDashFile(file);
+                    const ext = file.name.split('.').pop()?.toUpperCase() || 'GRD';
+                    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                    setUploadData({
+                      ...uploadData,
+                      name: file.name,
+                      format: ext,
+                      size: `${sizeMB} MB`,
+                    });
+                  }
+                }}
+                className="border-2 border-dashed border-zinc-200 rounded-xl p-4 text-center cursor-pointer hover:border-zinc-400 hover:bg-zinc-50/50 transition-all"
+                style={{
+                  border: '1.5px dashed #CBD5E1',
+                  borderRadius: '10px',
+                  background: '#F8FAFC',
+                  padding: '16px',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <UploadCloud size={24} style={{ color: '#94A3B8', margin: '0 auto 6px' }} />
+                {selectedDashFile || uploadData.name ? (
+                  <div>
+                    <p style={{ fontSize: '0.8rem', fontWeight: 600, color: '#18181B', margin: 0 }}>
+                      Selected: <span style={{ color: '#2563EB' }}>{uploadData.name}</span>
+                    </p>
+                    <p style={{ fontSize: '0.7rem', color: '#64748B', margin: '2px 0 0' }}>
+                      Size: {uploadData.size} &bull; Click to change file
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', margin: 0 }}>
+                      Click to browse or drag and drop your deliverable
+                    </p>
+                    <p style={{ fontSize: '0.7rem', color: '#94A3B8', margin: '2px 0 0' }}>
+                      Supports GRD, DAT, KMZ, TIFF, PDF, CSV, TXT (up to 500 MB)
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div>

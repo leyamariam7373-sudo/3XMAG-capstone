@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import FilePreviewModal from '../FilePreviewModal';
 import { 
   X, 
   User, 
@@ -15,7 +16,10 @@ import {
   Eye, 
   CheckCircle2, 
   AlertCircle, 
+  AlertTriangle,
   Key,
+  Copy,
+  Check,
   ShieldCheck,
   FolderKanban,
   Tag
@@ -59,6 +63,8 @@ export default function ClientManagementDrawer({
   });
 
   // Upload Deliverable State
+  const fileInputRef = useRef(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProjectId, setUploadProjectId] = useState('');
   const [uploadCategory, setUploadCategory] = useState('processed_grids');
   const [uploadVersion, setUploadVersion] = useState('v1.0');
@@ -70,6 +76,25 @@ export default function ClientManagementDrawer({
 
   // File Deletion Confirm State
   const [fileToDelete, setFileToDelete] = useState(null);
+  const [previewFile, setPreviewFile] = useState(null);
+
+  // Permanent Delete Client Account State & Link Copy State
+  const [confirmDeleteAccountModal, setConfirmDeleteAccountModal] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyInviteLink = async () => {
+    const magicLink = `${window.location.origin}/portal?email=${encodeURIComponent(client?.email || profileForm.email || '')}`;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(magicLink);
+      }
+      setCopiedLink(true);
+      if (onShowToast) onShowToast(`Invite / login link copied for ${client?.name || profileForm.name}`);
+      setTimeout(() => setCopiedLink(false), 3000);
+    } catch (err) {
+      if (onShowToast) onShowToast(`Login link: ${magicLink}`);
+    }
+  };
 
   // Initialize form when client prop changes
   useEffect(() => {
@@ -114,10 +139,20 @@ export default function ClientManagementDrawer({
     if (onShowToast) onShowToast(`Profile updated for ${profileForm.name}`);
   };
 
+  const handleFileSelect = (file) => {
+    if (!file) return;
+    setSelectedFile(file);
+    setUploadFileName(file.name);
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'DAT';
+    setUploadFormat(ext);
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+    setUploadFileSize(`${sizeMB} MB`);
+  };
+
   const handleUploadSubmit = (e) => {
     e.preventDefault();
     if (!uploadFileName.trim()) {
-      alert('Please provide a file name or drop a file.');
+      alert('Please select or drop a file to upload.');
       return;
     }
 
@@ -131,10 +166,13 @@ export default function ClientManagementDrawer({
       format: uploadFormat.toUpperCase(),
       size: uploadFileSize || '12.4 MB',
       isReady: uploadIsReady,
+      fileObject: selectedFile,
     };
 
     onAddClientFile(newFile);
     setUploadFileName('');
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     if (onShowToast) {
       onShowToast(`Uploaded "${newFile.name}" (${uploadIsReady ? 'Ready for Client' : 'Draft / Processing'})`);
     }
@@ -145,12 +183,7 @@ export default function ClientManagementDrawer({
     setIsDragging(false);
     const files = e.dataTransfer?.files;
     if (files && files[0]) {
-      const f = files[0];
-      setUploadFileName(f.name);
-      const ext = f.name.split('.').pop()?.toUpperCase() || 'DAT';
-      setUploadFormat(ext);
-      const sizeMB = (f.size / (1024 * 1024)).toFixed(1);
-      setUploadFileSize(`${sizeMB} MB`);
+      handleFileSelect(files[0]);
     }
   };
 
@@ -458,27 +491,11 @@ export default function ClientManagementDrawer({
                 </div>
               </div>
 
-              {/* Form Action Buttons & Safe Removal */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid #E2E8F0', marginTop: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onRemoveClient) {
-                      onRemoveClient(client.id);
-                    }
-                  }}
-                  className="p-btn p-btn-secondary p-btn-sm"
-                  style={{ color: '#DC2626', borderColor: '#FECACA', backgroundColor: '#FEF2F2', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '6px' }}
-                  title="Revoke client portal access and remove account"
-                >
-                  <Trash2 size={12} /> Remove Client Access
+              {/* Form Action Buttons */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid #E2E8F0', marginTop: '10px' }}>
+                <button type="submit" className="p-btn p-btn-primary" style={{ padding: '7px 18px', fontSize: '0.78rem' }}>
+                  Save Profile Changes
                 </button>
-
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button type="submit" className="p-btn p-btn-primary" style={{ padding: '7px 18px', fontSize: '0.78rem' }}>
-                    Save Profile Changes
-                  </button>
-                </div>
               </div>
             </form>
           )}
@@ -509,41 +526,70 @@ export default function ClientManagementDrawer({
                   </span>
                 </div>
 
-                {/* Dropzone Area */}
+                {/* Hidden Native File Input */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  style={{ display: 'none' }}
+                  accept=".grd,.dat,.kmz,.kml,.tif,.tiff,.pdf,.csv,.txt,text/plain"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      handleFileSelect(file);
+                    }
+                  }}
+                />
+
+                {/* Dropzone Area Connected to Native File Explorer */}
                 <div
+                  onClick={() => fileInputRef.current?.click()}
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleSimulatedDrop}
+                  className="border-2 border-dashed border-zinc-200 rounded-xl p-8 text-center cursor-pointer hover:border-zinc-400 hover:bg-zinc-50/50 transition-all"
                   style={{
-                    border: isDragging ? '2px dashed #2563EB' : '1px dashed #CBD5E1',
-                    borderRadius: '10px',
-                    background: isDragging ? '#EFF6FF' : '#FFFFFF',
-                    padding: '16px',
+                    border: isDragging ? '2px dashed #2563EB' : '2px dashed #CBD5E1',
+                    borderRadius: '12px',
+                    background: isDragging ? '#EFF6FF' : '#FAFAFA',
+                    padding: '24px 16px',
                     textAlign: 'center',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
-                  onClick={() => {
-                    const sampleFiles = [
-                      'Processed_TMI_Survey_Grid.grd',
-                      'Technical_Survey_Report_Final.pdf',
-                      'Sensor_Flight_Path_Trajectory.kmz',
-                      'High_Res_Ortho_Overlay.tif',
-                      'Raw_Diurnal_Filtered_Telemetry.dat'
-                    ];
-                    const randomName = sampleFiles[Math.floor(Math.random() * sampleFiles.length)];
-                    setUploadFileName(randomName);
-                    const ext = randomName.split('.').pop()?.toUpperCase() || 'GRD';
-                    setUploadFormat(ext);
-                  }}
                 >
-                  <UploadCloud size={24} style={{ color: '#64748B', margin: '0 auto 6px' }} />
-                  <p style={{ fontSize: '0.78rem', color: '#18181B', fontWeight: 600, margin: 0 }}>
-                    {uploadFileName ? `Selected: ${uploadFileName}` : 'Drag & drop deliverable file here, or click to pick sample file'}
-                  </p>
-                  <p style={{ fontSize: '0.7rem', color: '#94A3B8', margin: '2px 0 0' }}>
-                    Supports GRD, DAT, KMZ, TIFF, PDF, CSV (up to 500 MB)
-                  </p>
+                  <div className="flex flex-col items-center justify-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                    <UploadCloud className="w-8 h-8 text-zinc-400 mb-2" size={32} style={{ color: '#94A3B8', marginBottom: '8px' }} />
+
+                    {selectedFile ? (
+                      <div className="space-y-1" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <p className="text-sm font-medium text-zinc-900" style={{ fontSize: '0.88rem', fontWeight: 600, color: '#18181B', margin: 0 }}>
+                          Selected: <span className="text-blue-600 font-semibold" style={{ color: '#2563EB' }}>{selectedFile.name}</span>
+                        </p>
+                        <p className="text-xs text-zinc-500" style={{ fontSize: '0.74rem', color: '#64748B', margin: 0 }}>
+                          Size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB &bull; Click to change file
+                        </p>
+                      </div>
+                    ) : uploadFileName ? (
+                      <div className="space-y-1" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <p className="text-sm font-medium text-zinc-900" style={{ fontSize: '0.88rem', fontWeight: 600, color: '#18181B', margin: 0 }}>
+                          Selected: <span className="text-blue-600 font-semibold" style={{ color: '#2563EB' }}>{uploadFileName}</span>
+                        </p>
+                        <p className="text-xs text-zinc-500" style={{ fontSize: '0.74rem', color: '#64748B', margin: 0 }}>
+                          Size: {uploadFileSize} &bull; Click to change file
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-1" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <p className="text-sm font-medium text-zinc-700" style={{ fontSize: '0.88rem', fontWeight: 600, color: '#334155', margin: 0 }}>
+                          Click to browse or drag and drop your deliverable
+                        </p>
+                        <p className="text-xs text-zinc-400" style={{ fontSize: '0.74rem', color: '#94A3B8', margin: 0 }}>
+                          Supports GRD, DAT, KMZ, TIFF, PDF, CSV, TXT (up to 500 MB)
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Metadata Inputs Grid */}
@@ -696,6 +742,16 @@ export default function ClientManagementDrawer({
                                 <div style={{ display: 'inline-flex', gap: '4px' }}>
                                   <button
                                     type="button"
+                                    onClick={() => setPreviewFile(file)}
+                                    className="p-btn p-btn-secondary p-btn-sm"
+                                    style={{ padding: '2px 6px', fontSize: '0.68rem' }}
+                                    title="Preview Deliverable"
+                                  >
+                                    <Eye size={11} />
+                                  </button>
+
+                                  <button
+                                    type="button"
                                     onClick={() => alert(`Simulated download of ${file.name}`)}
                                     className="p-btn p-btn-secondary p-btn-sm"
                                     style={{ padding: '2px 6px', fontSize: '0.68rem' }}
@@ -729,17 +785,114 @@ export default function ClientManagementDrawer({
         </div>
 
         {/* Drawer Footer */}
-        <div style={{ padding: '12px 22px', borderTop: '1px solid #F1F5F9', background: '#FAFAFA', display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ padding: '12px 22px', borderTop: '1px solid #E2E8F0', background: '#FAFAFA', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={onClose}
-            className="p-btn p-btn-primary"
-            style={{ fontSize: '0.78rem', padding: '6px 16px' }}
+            onClick={() => setConfirmDeleteAccountModal(true)}
+            className="text-xs font-medium text-red-600 hover:text-red-700 hover:underline transition-colors flex items-center gap-1.5 cursor-pointer"
+            style={{ background: 'none', border: 'none', padding: '4px 0' }}
           >
-            Done
+            <Trash2 size={13} className="text-red-500" />
+            <span>Permanently delete client account</span>
           </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={handleCopyInviteLink}
+              className="p-btn p-btn-secondary p-btn-sm"
+              style={{ fontSize: '0.74rem', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+              title="Copy personalized portal login link to clipboard"
+            >
+              {copiedLink ? <Check size={13} color="#059669" /> : <Copy size={13} className="text-zinc-500" />}
+              <span>{copiedLink ? 'Link Copied!' : 'Copy Invite / Reset Link'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-btn p-btn-primary p-btn-sm"
+              style={{ fontSize: '0.74rem', padding: '6px 16px' }}
+            >
+              Done
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Delete Client Permanently Confirmation Dialog */}
+      {confirmDeleteAccountModal && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          style={{ position: 'fixed', inset: 0, zIndex: 100000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}
+          onClick={() => setConfirmDeleteAccountModal(false)}
+        >
+          <div 
+            className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xl max-w-md w-full"
+            style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', padding: '22px', maxWidth: '460px', width: '100%', border: '1px solid #E4E4E7' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '14px' }}>
+              <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#FEE2E2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <AlertTriangle size={20} color="#DC2626" />
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#18181B', margin: '0 0 4px' }}>
+                  Permanently Delete Client Account?
+                </h3>
+                <p style={{ fontSize: '0.82rem', color: '#71717A', margin: 0 }}>
+                  Client: <strong style={{ color: '#18181B' }}>{client?.name}</strong> ({client?.organization})
+                </p>
+              </div>
+            </div>
+
+            <div style={{ 
+              background: '#EFF6FF', 
+              border: '1px solid #BFDBFE', 
+              borderRadius: '10px', 
+              padding: '12px 14px', 
+              marginBottom: '16px',
+              fontSize: '0.8rem',
+              color: '#1E40AF',
+              lineHeight: 1.45
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, marginBottom: '4px' }}>
+                <ShieldCheck size={14} color="#2563EB" />
+                <span>Associated Projects Remain Safe</span>
+              </div>
+              <div>
+                All associated projects will <strong>REMAIN SAFE</strong> in your Projects Directory and on the Map as portfolio examples. This action only revokes portal sign-in credentials and removes this client profile record.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteAccountModal(false)}
+                className="p-btn p-btn-secondary p-btn-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeleteAccountModal(false);
+                  onClose();
+                  if (onRemoveClient) {
+                    onRemoveClient(client.id);
+                  }
+                  if (onShowToast) {
+                    onShowToast(`Permanently deleted client account for ${client.name}. Associated projects preserved.`);
+                  }
+                }}
+                className="p-btn p-btn-primary p-btn-sm"
+                style={{ backgroundColor: '#DC2626', borderColor: '#DC2626', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Trash2 size={12} /> Permanently Delete Account
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       {fileToDelete && (
@@ -782,6 +935,14 @@ export default function ClientManagementDrawer({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Deliverable File Preview Modal */}
+      {previewFile && (
+        <FilePreviewModal
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+        />
       )}
     </div>
   );

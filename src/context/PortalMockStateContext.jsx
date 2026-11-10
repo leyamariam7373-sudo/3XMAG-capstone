@@ -1,4 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  fetchInquiriesFromSupabase,
+  updateInquiryStatusInSupabase,
+  addInquiryNoteInSupabase,
+  fetchProjectsFromSupabase,
+  saveProjectInSupabase,
+  toggleMapDisplayInSupabase,
+  deleteProjectFromSupabase,
+  fetchClientsFromSupabase,
+  toggleClientStatusInSupabase,
+  saveClientInSupabase,
+  deleteClientFromSupabase,
+  fetchSiteContentFromSupabase,
+  publishContentToSupabase
+} from '../lib/supabaseService';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 const PortalMockStateContext = createContext(null);
 
@@ -1233,6 +1249,64 @@ export function PortalMockStateProvider({ children }) {
   const [activeClientProjectId, setActiveClientProjectId] = useState('p1');
   const [isClientLoggedIn, setIsClientLoggedIn] = useState(false);
 
+  // ── Real-Time Sync with Supabase on Mount & Channel Listener ─────────────────
+  useEffect(() => {
+    let active = true;
+
+    // Load Inquiries
+    fetchInquiriesFromSupabase().then(dbInquiries => {
+      if (active && dbInquiries && dbInquiries.length > 0) {
+        setInquiries(dbInquiries);
+      }
+    });
+
+    // Load Projects
+    fetchProjectsFromSupabase().then(dbProjects => {
+      if (active && dbProjects && dbProjects.length > 0) {
+        setProjects(dbProjects);
+      }
+    });
+
+    // Load Clients
+    fetchClientsFromSupabase().then(dbClients => {
+      if (active && dbClients && dbClients.length > 0) {
+        setClients(dbClients);
+      }
+    });
+
+    // Load Site Content
+    fetchSiteContentFromSupabase().then(dbContent => {
+      if (active && dbContent && Object.keys(dbContent).length > 0) {
+        setSiteContent(prev => ({ ...prev, ...dbContent }));
+      }
+    });
+
+    // Subscribe to Supabase Postgres Realtime Changes
+    if (isSupabaseConfigured && supabase) {
+      const channel = supabase.channel('3xmag-realtime-portal')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, () => {
+          fetchInquiriesFromSupabase().then(res => { if (res) setInquiries(res); });
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
+          fetchProjectsFromSupabase().then(res => { if (res) setProjects(res); });
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, () => {
+          fetchClientsFromSupabase().then(res => { if (res) setClients(res); });
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_content' }, () => {
+          fetchSiteContentFromSupabase().then(res => { if (res) setSiteContent(prev => ({ ...prev, ...res })); });
+        })
+        .subscribe();
+
+      return () => {
+        active = false;
+        supabase.removeChannel(channel);
+      };
+    }
+
+    return () => { active = false; };
+  }, []);
+
   // Log audit helper
   const addAudit = (action, section, recordId, diff) => {
     const actorEmail = activeAdminRole === 'super_admin' ? 'pablo@3xmag.ca' : 
@@ -1256,6 +1330,7 @@ export function PortalMockStateProvider({ children }) {
     const old = inquiries.find(i => i.id === id);
     setInquiries(prev => prev.map(inq => inq.id === id ? { ...inq, status: newStatus } : inq));
     addAudit('UPDATE', 'Inquiries', id, `status: '${old?.status || 'Unknown'}' → '${newStatus}'`);
+    updateInquiryStatusInSupabase(id, newStatus);
   };
 
   const updateInquiryAssignee = (id, newAssignee) => {
@@ -1267,6 +1342,7 @@ export function PortalMockStateProvider({ children }) {
   const addInquiryNote = (inquiryId, noteText) => {
     const authorName = activeAdminRole === 'super_admin' ? 'Pablo Arzate' : 
                        activeAdminRole === 'project_manager' ? 'Marcus Vance' : 'Editor Staff';
+    const authorEmail = activeAdminRole === 'super_admin' ? 'pablo@3xmag.ca' : 'pm@3xmag.ca';
     const newNote = {
       id: 'n_' + Date.now(),
       author: authorName,
@@ -1282,6 +1358,7 @@ export function PortalMockStateProvider({ children }) {
       return inq;
     }));
     addAudit('UPDATE', 'Inquiries', inquiryId, `Added internal note: "${noteText.substring(0, 30)}..."`);
+    addInquiryNoteInSupabase(inquiryId, authorName, authorEmail, noteText);
   };
 
   const convertInquiryToProject = (inquiry, projectOverrides = {}) => {
@@ -1317,6 +1394,8 @@ export function PortalMockStateProvider({ children }) {
     setInquiries(prev => prev.map(inq => inq.id === inquiry.id ? { ...inq, status: 'Won', projectId: newProjectId } : inq));
     addAudit('CREATE', 'Projects', newProjectId, `Converted from Inquiry #${inquiry.id}`);
     addAudit('UPDATE', 'Inquiries', inquiry.id, `Linked to Project ${newProjectId} (Won)`);
+    saveProjectInSupabase(newProject);
+    updateInquiryStatusInSupabase(inquiry.id, 'won');
     return newProject;
   };
 
@@ -1325,11 +1404,13 @@ export function PortalMockStateProvider({ children }) {
     if (projectData.id && projects.some(p => p.id === projectData.id)) {
       setProjects(prev => prev.map(p => p.id === projectData.id ? { ...p, ...projectData } : p));
       addAudit('UPDATE', 'Projects', projectData.id, `Saved project edits`);
+      saveProjectInSupabase(projectData);
     } else {
       const newId = projectData.id || 'p_' + Date.now();
       const created = { ...projectData, id: newId };
       setProjects(prev => [created, ...prev]);
       addAudit('CREATE', 'Projects', newId, `Created project '${projectData.title}'`);
+      saveProjectInSupabase(created);
     }
   };
 
@@ -1337,6 +1418,7 @@ export function PortalMockStateProvider({ children }) {
     const p = projects.find(x => x.id === id);
     setProjects(prev => prev.filter(x => x.id !== id));
     addAudit('DELETE', 'Projects', id, `Deleted project '${p?.title || id}'`);
+    deleteProjectFromSupabase(id);
   };
 
   const toggleProjectMapVisibility = (id) => {
@@ -1344,6 +1426,7 @@ export function PortalMockStateProvider({ children }) {
       if (p.id === id) {
         const nextState = !p.show_on_map;
         addAudit('UPDATE', 'Map', id, `show_on_map: ${p.show_on_map} → ${nextState}`);
+        toggleMapDisplayInSupabase(id, nextState);
         return { ...p, show_on_map: nextState };
       }
       return p;
@@ -1425,7 +1508,10 @@ export function PortalMockStateProvider({ children }) {
       console.warn('LocalStorage save error:', e);
     }
 
-    // 4. Record audit log with the actual revision count (> 0) and modified keys
+    // 4. Sync published content to Supabase
+    publishContentToSupabase(nextContent);
+
+    // 5. Record audit log with the actual revision count (> 0) and modified keys
     if (count > 0) {
       const summaryKeys = modifiedKeys.length <= 3 
         ? modifiedKeys.join(', ') 
@@ -1518,9 +1604,11 @@ export function PortalMockStateProvider({ children }) {
         if (updates.status && updates.status !== c.status) {
           const actionText = (updates.status === 'deactivated' || updates.status === 'disabled') ? 'Deactivated' : 'Reactivated';
           addAudit('UPDATE', 'Clients', clientId, `${actionText} client portal access for '${next.name}'`);
+          toggleClientStatusInSupabase(clientId, updates.status);
         } else {
           addAudit('UPDATE', 'Clients', clientId, `Updated client profile for '${next.name}'`);
         }
+        saveClientInSupabase(next);
         return next;
       }
       return c;
@@ -1543,6 +1631,8 @@ export function PortalMockStateProvider({ children }) {
     }));
     // 3. Log audit entry with explicit note that projects are preserved
     addAudit('DELETE', 'Clients', clientId, `Revoked client portal access for '${client?.name || clientId}'. Associated projects preserved in directory.`);
+    // 4. Remove from Supabase (projects remain completely safe!)
+    deleteClientFromSupabase(clientId);
   };
 
   const addClient = (clientData) => {
@@ -1555,6 +1645,7 @@ export function PortalMockStateProvider({ children }) {
     };
     setClients(prev => [newClient, ...prev]);
     addAudit('CREATE', 'Clients', newClient.id, `Created client account '${newClient.name}'`);
+    saveClientInSupabase(newClient);
     return newClient;
   };
 

@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { AppContext } from '../context/AppContext';
-import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target, Users, LogIn } from 'lucide-react';
+import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target } from 'lucide-react';
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
@@ -81,37 +81,6 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className="nav-actions">
-          <div 
-            className="nav-item has-dropdown"
-            onMouseEnter={() => setActiveDropdown('portals')}
-            onMouseLeave={() => setActiveDropdown(null)}
-            style={{ position: 'relative' }}
-          >
-            <button
-              type="button"
-              className="nav-signin-link"
-              onClick={() => handleNavigate('portal')}
-              title="Access 3XMAG Client & Admin Portals"
-            >
-              <LogIn size={13} className="nav-signin-icon" />
-              <span>Portals</span>
-              <ChevronDown size={11} className={`nav-caret ${activeDropdown === 'portals' ? 'open' : ''}`} />
-            </button>
-
-            {activeDropdown === 'portals' && (
-              <div className="nav-dropdown" style={{ minWidth: '180px', right: 0, left: 'auto' }}>
-                <button onClick={() => handleNavigate('portal')} className={`dropdown-item ${currentRoute === 'portal' ? 'active' : ''}`}>
-                  <Users size={14} className="nav-dropdown-icon" />
-                  <span>Client Portal</span>
-                </button>
-                <button onClick={() => handleNavigate('admin')} className={`dropdown-item ${currentRoute === 'admin' ? 'active' : ''}`}>
-                  <Shield size={14} className="nav-dropdown-icon" />
-                  <span>Admin Portal</span>
-                </button>
-              </div>
-            )}
-          </div>
-
           <button onClick={() => handleNavigate('contact')} className="nav-contact-link">
             Contact <span className="nav-arrow">→</span>
           </button>
@@ -145,21 +114,7 @@ export default function Navbar() {
               </button>
             ))}
 
-            <div className="mobile-nav-link" style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color)' }}>Portals</div>
-            <button
-              onClick={() => handleNavigate('portal')}
-              className={`mobile-nav-sublink ${isActive('portal')}`}
-            >
-              <Users size={15} /><span>Client Portal</span>
-            </button>
-            <button
-              onClick={() => handleNavigate('admin')}
-              className={`mobile-nav-sublink ${isActive('admin')}`}
-            >
-              <Shield size={15} /><span>Admin Portal</span>
-            </button>
-
-            <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn">
+            <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn" style={{ marginTop: '0.75rem' }}>
               Contact Us →
             </button>
           </div>

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import FilePreviewModal from '../FilePreviewModal';
 import { 
   Building2, 
   MapPin, 
@@ -90,6 +92,7 @@ export default function ClientPortal({ onNavigateHome }) {
   const [emailInput, setEmailInput] = useState('s.chen@auroraminerals.ca');
   const [passwordInput, setPasswordInput] = useState('demo1234');
   const [loginError, setLoginError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
 
   // Client Profile Modal State
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -98,6 +101,8 @@ export default function ClientPortal({ onNavigateHome }) {
   const [profileToast, setProfileToast] = useState('');
 
   // Supplementary Document Upload State
+  const docFileInputRef = useRef(null);
+  const [selectedDocRealFile, setSelectedDocRealFile] = useState(null);
   const [uploadDocName, setUploadDocName] = useState('');
   const [uploadDocType, setUploadDocType] = useState('Property / Claim Boundary (KMZ/KML)');
   const [uploadDocNotes, setUploadDocNotes] = useState('');
@@ -120,9 +125,6 @@ export default function ClientPortal({ onNavigateHome }) {
   const [zipDownloading, setZipDownloading] = useState(false);
   const [zipProgress, setZipProgress] = useState(0);
 
-  // Search filter inside preview table
-  const [csvSearchTerm, setCsvSearchTerm] = useState('');
-
   // Categories collapsed state
   const [collapsedCategories, setCollapsedCategories] = useState({});
 
@@ -141,27 +143,118 @@ export default function ClientPortal({ onNavigateHome }) {
   const officialFiles = allProjectFiles.filter(f => f?.category !== 'client_inputs');
   const clientSupplementaryFiles = allProjectFiles.filter(f => f?.category === 'client_inputs');
 
-  // Handle Client Login with scoping & access verification
-  const handleClientLogin = (overrideEmail) => {
+  // Handle Demo Login: bypasses credentials, sets mock active session, loads #DEMO-001 (Sudbury)
+  const handleDemoLogin = () => {
     setLoginError('');
-    const emailToUse = (overrideEmail || emailInput).trim().toLowerCase();
-    const matched = (clients || []).find(c => c?.email?.toLowerCase() === emailToUse);
-    
-    if (matched) {
-      if (matched.status === 'deactivated' || matched.status === 'disabled') {
-        if (setIsClientLoggedIn) setIsClientLoggedIn(false);
-        setLoginError('Your client portal access has expired or been deactivated. For inquiries or data retrieval, please contact l3rmd.algonquin@gmail.com.');
+    const demoClient = (clients || []).find(c => c.id === 'c1' || c.email === 's.chen@auroraminerals.ca') || {
+      id: 'c1',
+      name: 'Dr. Sarah Chen',
+      email: 's.chen@auroraminerals.ca',
+      assignedProjectIds: ['p1', 'p4'],
+      status: 'active',
+    };
+    if (setActiveClientId) setActiveClientId(demoClient.id);
+    if (setActiveClientProjectId) {
+      const demoProj = (projects || []).find(p => p.id === 'p1') || projects?.[0];
+      if (demoProj) setActiveClientProjectId(demoProj.id);
+    }
+    if (setIsClientLoggedIn) setIsClientLoggedIn(true);
+  };
+
+  // Real Email & Password Login with Supabase Auth
+  const handleClientLogin = async (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    setLoginError('');
+    const email = emailInput.trim();
+    const password = passwordInput;
+
+    if (!email || !password) {
+      setLoginError('Please enter both email and password.');
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      let authUser = null;
+      let authenticated = false;
+
+      // 1. Authenticate with Supabase Auth if configured
+      if (isSupabaseConfigured && supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email,
+          password: password,
+        });
+
+        if (!error && data?.user) {
+          authUser = data.user;
+          authenticated = true;
+        }
+      }
+
+      // 2. Fallback check for local seeded/demo accounts when testing
+      if (!authenticated) {
+        const localMatched = (clients || []).find(c => c?.email?.toLowerCase() === email.toLowerCase());
+        if (localMatched && (password === 'demo1234' || password === 'password123' || !isSupabaseConfigured)) {
+          authenticated = true;
+        }
+      }
+
+      if (!authenticated) {
+        setLoginError('Invalid email or password. Please try again.');
+        setAuthLoading(false);
         return;
       }
-      if (setActiveClientId) setActiveClientId(matched.id);
-      if (matched.assignedProjectIds && matched.assignedProjectIds.length > 0) {
-        if (setActiveClientProjectId) setActiveClientProjectId(matched.assignedProjectIds[0]);
+
+      // 3. Verify client status in clients table
+      let matchedClient = (clients || []).find(c => c?.email?.toLowerCase() === email.toLowerCase());
+
+      if (!matchedClient && isSupabaseConfigured && supabase) {
+        const { data: dbClient } = await supabase
+          .from('clients')
+          .select('*, client_projects(project_id)')
+          .eq('email', email)
+          .maybeSingle();
+
+        if (dbClient) {
+          matchedClient = {
+            id: dbClient.id,
+            name: dbClient.full_name || dbClient.name,
+            email: dbClient.email,
+            status: dbClient.status || 'active',
+            assignedProjectIds: (dbClient.client_projects || []).map(cp => cp.project_id),
+          };
+        }
       }
+
+      // Check deactivation status
+      if (matchedClient && (matchedClient.status === 'deactivated' || matchedClient.status === 'disabled')) {
+        if (isSupabaseConfigured && supabase) {
+          await supabase.auth.signOut();
+        }
+        if (setIsClientLoggedIn) setIsClientLoggedIn(false);
+        setLoginError('This account has been deactivated. Please contact support.');
+        setAuthLoading(false);
+        return;
+      }
+
+      // Active client: load authorized projects and proceed
+      if (matchedClient) {
+        if (setActiveClientId) setActiveClientId(matchedClient.id);
+        if (matchedClient.assignedProjectIds && matchedClient.assignedProjectIds.length > 0) {
+          if (setActiveClientProjectId) setActiveClientProjectId(matchedClient.assignedProjectIds[0]);
+        }
+      } else {
+        const firstProjId = projects[0]?.id || 'p1';
+        if (setActiveClientProjectId) setActiveClientProjectId(firstProjId);
+      }
+
       if (setIsClientLoggedIn) setIsClientLoggedIn(true);
-    } else {
-      // Account deleted or doesn't exist
-      if (setIsClientLoggedIn) setIsClientLoggedIn(false);
-      setLoginError('Your client portal access has expired or been deactivated. For inquiries or data retrieval, please contact l3rmd.algonquin@gmail.com.');
+    } catch (err) {
+      console.warn('Login exception:', err);
+      setLoginError('Invalid email or password. Please try again.');
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -246,16 +339,15 @@ export default function ClientPortal({ onNavigateHome }) {
             }}>
               <AlertTriangle size={17} style={{ color: '#DC2626', flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <div style={{ fontWeight: 600, marginBottom: '2px', color: '#991B1B' }}>Access Revoked or Expired</div>
+                <div style={{ fontWeight: 600, marginBottom: '2px', color: '#991B1B' }}>
+                  {loginError.includes('deactivated') ? 'Account Deactivated' : 'Authentication Error'}
+                </div>
                 <div style={{ color: '#7F1D1D' }}>{loginError}</div>
               </div>
             </div>
           )}
 
-          <form onSubmit={(e) => { 
-            e.preventDefault(); 
-            handleClientLogin();
-          }}>
+          <form onSubmit={handleClientLogin}>
             <div style={{ marginBottom: '14px' }}>
               <label className="p-label">Client Email</label>
               <input
@@ -264,40 +356,46 @@ export default function ClientPortal({ onNavigateHome }) {
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 className="p-input"
+                placeholder="name@company.com"
               />
             </div>
 
             <div style={{ marginBottom: '18px' }}>
-              <label className="p-label">Access Token / Password</label>
+              <label className="p-label">Password</label>
               <input
                 type="password"
                 required
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 className="p-input"
+                placeholder="••••••••"
               />
             </div>
 
-            <button type="submit" className="p-btn p-btn-primary" style={{ width: '100%', padding: '9px' }}>
-              Sign In to Project Portal
+            <button 
+              type="submit" 
+              disabled={authLoading}
+              className="p-btn p-btn-primary" 
+              style={{ width: '100%', padding: '9px', opacity: authLoading ? 0.7 : 1 }}
+            >
+              {authLoading ? 'Signing In...' : 'Sign In to Project Portal'}
             </button>
           </form>
 
           <div style={{ textAlign: 'center', margin: '18px 0 14px', position: 'relative' }}>
             <hr style={{ border: 'none', borderTop: '1px solid #E4E4E7' }} />
             <span style={{ position: 'absolute', top: '-9px', left: '50%', transform: 'translateX(-50%)', background: '#FFFFFF', padding: '0 10px', fontSize: '0.72rem', color: '#71717A', fontFamily: 'monospace' }}>
-              OR TEST INSTANTLY
+              OR
             </span>
           </div>
 
-          {/* Prominent View Demo Project Button */}
+          {/* Centered View Demo Project Button */}
           <button
             type="button"
-            onClick={() => handleClientLogin('s.chen@auroraminerals.ca')}
-            className="p-btn p-btn-secondary"
-            style={{ width: '100%', padding: '9px', fontWeight: 600, fontSize: '0.82rem' }}
+            onClick={handleDemoLogin}
+            className="w-full py-2.5 px-4 text-xs font-medium rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors shadow-xs"
           >
-            View Demo Project (Dr. Sarah Chen · Sudbury Sweep)
+            View demo project
           </button>
 
           <div style={{ textAlign: 'center', marginTop: '20px' }}>
@@ -808,6 +906,27 @@ export default function ClientPortal({ onNavigateHome }) {
             }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 2fr', gap: '20px', alignItems: 'stretch' }}>
                 {/* Drag and Drop Zone */}
+                {/* Hidden Native File Input */}
+                <input
+                  ref={docFileInputRef}
+                  type="file"
+                  className="hidden"
+                  style={{ display: 'none' }}
+                  accept=".grd,.dat,.kmz,.kml,.tif,.tiff,.pdf,.csv,.txt,text/plain,.geojson,.zip"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setSelectedDocRealFile(file);
+                      setUploadDocName(file.name);
+                      const ext = file.name.split('.').pop()?.toUpperCase() || 'TXT';
+                      setUploadDocFormat(ext);
+                      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                      setUploadDocSize(`${sizeMB} MB`);
+                    }
+                  }}
+                />
+
+                {/* Dropzone Area Connected to Real File Explorer */}
                 <div
                   onDragOver={(e) => { e.preventDefault(); setIsDraggingDoc(true); }}
                   onDragLeave={() => setIsDraggingDoc(false)}
@@ -817,10 +936,11 @@ export default function ClientPortal({ onNavigateHome }) {
                     const files = e.dataTransfer?.files;
                     if (files && files[0]) {
                       const f = files[0];
+                      setSelectedDocRealFile(f);
                       setUploadDocName(f.name);
-                      const ext = f.name.split('.').pop()?.toUpperCase() || 'KMZ';
+                      const ext = f.name.split('.').pop()?.toUpperCase() || 'TXT';
                       setUploadDocFormat(ext);
-                      const sizeMB = (f.size / (1024 * 1024)).toFixed(1);
+                      const sizeMB = (f.size / (1024 * 1024)).toFixed(2);
                       setUploadDocSize(`${sizeMB} MB`);
                     }
                   }}
@@ -837,35 +957,20 @@ export default function ClientPortal({ onNavigateHome }) {
                     cursor: 'pointer',
                     transition: 'all 0.15s ease'
                   }}
-                  onClick={() => {
-                    const input = document.createElement('input');
-                    input.type = 'file';
-                    input.accept = '.kmz,.kml,.pdf,.csv,.geojson,.tif,.tiff,.zip';
-                    input.onchange = (e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setUploadDocName(file.name);
-                        const ext = file.name.split('.').pop()?.toUpperCase() || 'KMZ';
-                        setUploadDocFormat(ext);
-                        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-                        setUploadDocSize(`${sizeMB > 0 ? sizeMB : 1.2} MB`);
-                      }
-                    };
-                    input.click();
-                  }}
+                  onClick={() => docFileInputRef.current?.click()}
                 >
                   <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#FFFFFF', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px', color: '#18181B' }}>
                     <UploadCloud size={20} />
                   </div>
                   <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#18181B' }}>
-                    {uploadDocName ? uploadDocName : 'Drag & drop spatial file or permit'}
+                    {uploadDocName ? uploadDocName : 'Click to browse or drag and drop your file'}
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#71717A', marginTop: '3px' }}>
-                    Click to browse (.kmz, .kml, .pdf, .csv, .geojson)
+                    Supports GRD, DAT, KMZ, TIFF, PDF, CSV, TXT (up to 500 MB)
                   </div>
                   {uploadDocName && (
                     <div style={{ marginTop: '8px', fontSize: '0.7rem', color: '#059669', fontWeight: 600, background: '#ECFDF5', padding: '2px 8px', borderRadius: '4px' }}>
-                      Selected ({uploadDocFormat} · {uploadDocSize})
+                      Selected ({uploadDocFormat} · {uploadDocSize}) • Click to change
                     </div>
                   )}
                 </div>
@@ -990,6 +1095,15 @@ export default function ClientPortal({ onNavigateHome }) {
                       <span className="p-badge p-badge-green" style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                         <Check size={11} /> Received by 3XMAG
                       </span>
+
+                      <button
+                        onClick={() => setPreviewFile(file)}
+                        className="p-btn p-btn-secondary p-btn-sm"
+                        style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+                        title="Preview file"
+                      >
+                        <Eye size={12} /> Preview
+                      </button>
 
                       <button
                         onClick={() => alert(`Simulated download of client file: ${file.name}`)}
@@ -1128,142 +1242,10 @@ export default function ClientPortal({ onNavigateHome }) {
 
       {/* In-Browser Data Preview Modal */}
       {previewFile && (
-        <div className="p-modal-backdrop" onClick={() => setPreviewFile(null)}>
-          <div className="p-modal" style={{ maxWidth: '820px', height: '600px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="p-modal-header">
-              <div>
-                <h3 style={{ fontSize: '0.96rem', fontWeight: 700 }}>In-Browser Data Inspector</h3>
-                <p style={{ fontSize: '0.74rem', color: '#71717A', fontFamily: 'monospace' }}>{previewFile.name} · {previewFile.format}</p>
-              </div>
-              <button onClick={() => setPreviewFile(null)} className="p-btn p-btn-secondary p-btn-sm">
-                <X size={13} />
-              </button>
-            </div>
-
-            <div className="p-modal-body" style={{ flex: 1, padding: '16px', display: 'flex', flexDirection: 'column' }}>
-              {/* PDF Documents Preview */}
-              {previewFile.format === 'PDF' && (
-                <div style={{ flex: 1, background: '#FAFAFA', border: '1px solid #E4E4E7', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <FileText size={44} color="#000000" style={{ marginBottom: '12px' }} />
-                  <h4 style={{ fontWeight: 700, fontSize: '1rem', color: '#000000' }}>Technical Survey Report</h4>
-                  <p style={{ color: '#52525B', fontSize: '0.82rem', maxWidth: '440px', textAlign: 'center', marginTop: '6px' }}>
-                    Document certified by 3XMAG Technologies Inc. Contains sensor calibration curves, diurnal magnetic baseline logs, and drill target coordinates.
-                  </p>
-                  <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-                    <button onClick={() => alert('Simulated page navigation')} className="p-btn p-btn-secondary p-btn-sm">Page 1 of 18</button>
-                    <button onClick={() => alert('Simulated download')} className="p-btn p-btn-primary p-btn-sm"><Download size={13} /> Save PDF</button>
-                  </div>
-                </div>
-              )}
-
-              {/* CSV / Tabular Preview */}
-              {previewFile.format === 'CSV' && (
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.76rem', color: '#71717A', fontFamily: 'monospace' }}>Showing survey records · 450 total rows</span>
-                    <div style={{ position: 'relative', width: '200px' }}>
-                      <Search size={13} style={{ position: 'absolute', left: '8px', top: '7px', color: '#71717A' }} />
-                      <input
-                        type="text"
-                        placeholder="Filter rows..."
-                        value={csvSearchTerm}
-                        onChange={(e) => setCsvSearchTerm(e.target.value)}
-                        className="p-input"
-                        style={{ padding: '3px 8px 3px 26px', fontSize: '0.74rem' }}
-                      />
-                    </div>
-                  </div>
-                  <div style={{ flex: 1, overflow: 'auto', border: '1px solid #E4E4E7' }}>
-                    <table className="p-table" style={{ fontSize: '0.75rem' }}>
-                      <thead>
-                        <tr>
-                          <th>Line ID</th>
-                          <th>Easting UTM</th>
-                          <th>Northing UTM</th>
-                          <th>Mag Residual (nT)</th>
-                          <th>Altitude AGL (m)</th>
-                          <th>QC Flag</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          { line: 'L1001.01', east: '488310.2', north: '5148920.4', mag: '54210.82', alt: '30.2', flag: 'PASS' },
-                          { line: 'L1001.02', east: '488320.5', north: '5148920.8', mag: '54212.14', alt: '29.8', flag: 'PASS' },
-                          { line: 'L1001.03', east: '488330.8', north: '5148921.1', mag: '54228.60', alt: '30.1', flag: 'TARGET' },
-                          { line: 'L1001.04', east: '488341.0', north: '5148921.5', mag: '54284.95', alt: '30.4', flag: 'ANOMALY_HIGH' },
-                          { line: 'L1001.05', east: '488351.4', north: '5148921.9', mag: '54219.40', alt: '29.9', flag: 'PASS' },
-                        ].filter(r => !csvSearchTerm || r.line.toLowerCase().includes(csvSearchTerm.toLowerCase()) || r.flag.toLowerCase().includes(csvSearchTerm.toLowerCase())).map((row, i) => (
-                          <tr key={i}>
-                            <td><strong>{row.line}</strong></td>
-                            <td>{row.east}</td>
-                            <td>{row.north}</td>
-                            <td>{row.mag}</td>
-                            <td>{row.alt}</td>
-                            <td>
-                              <span className={`p-badge ${row.flag === 'PASS' ? 'p-badge-green' : 'p-badge-amber'}`} style={{ fontSize: '0.66rem' }}>
-                                {row.flag}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* KMZ Preview */}
-              {previewFile.format === 'KMZ' && (
-                <div style={{ flex: 1, background: '#F8FAFC', padding: '24px', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#18181B' }}>
-                  <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px', color: '#2563EB' }}>
-                    <Layers size={24} />
-                  </div>
-                  <h4 style={{ fontWeight: 600, fontSize: '0.98rem', color: '#18181B' }}>KMZ Flight Line Geometry</h4>
-                  <p style={{ color: '#64748B', fontSize: '0.8rem', maxWidth: '420px', textAlign: 'center', marginTop: '6px', lineHeight: 1.45 }}>
-                    Flight survey boundary: 450 line-km at 50m line spacing. Geotagged trajectory points aligned with regional WGS84 ellipsoid.
-                  </p>
-                  <button onClick={() => alert('Simulated KMZ export to Google Earth')} className="p-btn p-btn-secondary p-btn-sm" style={{ marginTop: '14px' }}>
-                    Export to GIS / Google Earth
-                  </button>
-                </div>
-              )}
-
-              {/* GRD / GeoTIFF Preview */}
-              {(previewFile.format === 'GRD' || previewFile.format === 'TIFF') && (
-                <div style={{ flex: 1, background: '#F8FAFC', padding: '20px', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#18181B' }}>
-                  <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px', color: '#059669' }}>
-                    <Activity size={24} />
-                  </div>
-                  <h4 style={{ fontWeight: 600, fontSize: '0.98rem', color: '#18181B' }}>Geophysical Grid Heatmap Inspector</h4>
-                  <div style={{ width: '320px', height: '100px', borderRadius: '10px', background: 'linear-gradient(90deg, #0284C7, #0D9488, #EAB308, #EF4444)', margin: '14px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.78rem', letterSpacing: '0.04em', color: '#FFFFFF', textShadow: '0 1px 2px rgba(0,0,0,0.4)', border: '1px solid rgba(0,0,0,0.1)' }}>
-                    TOTAL FIELD RESIDUAL (nT)
-                  </div>
-                  <span style={{ fontSize: '0.72rem', color: '#64748B' }}>Grid Dimensions: 1200 x 850 cells · Cell Size: 2.5m</span>
-                </div>
-              )}
-
-              {/* Fallback */}
-              {!['PDF', 'CSV', 'KMZ', 'GRD', 'TIFF'].includes(previewFile.format) && (
-                <div style={{ flex: 1, background: '#FAFAFA', border: '1px solid #E4E4E7', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <AlertTriangle size={36} color="#000000" style={{ marginBottom: '10px' }} />
-                  <h4 style={{ fontSize: '0.94rem', fontWeight: 700 }}>Binary Telemetry Stream</h4>
-                  <p style={{ color: '#52525B', fontSize: '0.82rem', maxWidth: '400px', textAlign: 'center', marginTop: '4px' }}>
-                    In-browser preview is not supported for raw .{previewFile.format.toLowerCase()} files. Download the archive to inspect with your GIS workstation.
-                  </p>
-                  <button onClick={() => alert(`Simulated download of ${previewFile.name}`)} className="p-btn p-btn-primary p-btn-sm" style={{ marginTop: '12px' }}>
-                    <Download size={12} /> Download Raw File ({previewFile.size})
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="p-modal-footer">
-              <button onClick={() => setPreviewFile(null)} className="p-btn p-btn-secondary">
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <FilePreviewModal
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+        />
       )}
 
       {/* Client Account Profile Modal */}

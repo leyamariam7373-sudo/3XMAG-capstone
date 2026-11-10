@@ -1,4 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { 
+  fetchCategoriesFromSupabase, 
+  updateCategoryColorInSupabase, 
+  saveCategoryInSupabase 
+} from '../lib/supabaseService';
 
 const CategoryContext = createContext(null);
 
@@ -59,6 +64,17 @@ export function CategoryProvider({ children }) {
   });
 
   useEffect(() => {
+    // Initial fetch from Supabase
+    let isMounted = true;
+    fetchCategoriesFromSupabase().then(dbCategories => {
+      if (isMounted && dbCategories && dbCategories.length > 0) {
+        setCategories(dbCategories);
+      }
+    });
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem('3xmag_categories', JSON.stringify(categories));
     } catch (e) {
@@ -73,17 +89,22 @@ export function CategoryProvider({ children }) {
     const newId = 'cat_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
     const newCat = { id: newId, name: cleanName, color: cleanColor };
     setCategories(prev => [...prev, newCat]);
+    saveCategoryInSupabase(newCat);
     return newCat;
   };
 
   const updateCategory = (id, updates) => {
     setCategories(prev => prev.map(cat => {
       if (cat.id === id) {
-        return {
+        const next = {
           ...cat,
           ...(updates.name ? { name: updates.name.trim() } : {}),
           ...(updates.color ? { color: updates.color } : {}),
         };
+        if (updates.color) {
+          updateCategoryColorInSupabase(id, updates.color);
+        }
+        return next;
       }
       return cat;
     }));

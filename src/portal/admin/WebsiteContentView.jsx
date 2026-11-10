@@ -57,11 +57,15 @@ function ImageField({
         }}
       >
         {/* Current Photo Thumbnail */}
-        <div style={{ position: 'relative', width: '96px', height: '64px', flexShrink: 0, borderRadius: '8px', overflow: 'hidden', background: '#0F172A', border: '1px solid #CBD5E1' }}>
+        <div 
+          onClick={() => fileInputRef.current?.click()}
+          title="Click to replace photo with File Explorer"
+          style={{ position: 'relative', width: '96px', height: '64px', flexShrink: 0, borderRadius: '8px', overflow: 'hidden', background: '#0F172A', border: '1px solid #CBD5E1', cursor: 'pointer' }}
+        >
           <img 
             src={currentImageUrl || '/hero-bg.png'} 
             alt={altText || 'Preview'} 
-            className="w-24 h-16 object-cover rounded-lg border border-zinc-200 shadow-xs" 
+            className="w-24 h-16 object-cover rounded-lg border border-zinc-200 shadow-xs hover:opacity-90 transition-opacity" 
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             onError={(e) => {
               e.currentTarget.src = '/hero-bg.png';

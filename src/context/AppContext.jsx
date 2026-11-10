@@ -4,6 +4,7 @@ import {
   addInquiry          as repoAddInquiry,
   updateInquiryStatus as repoUpdateStatus,
 } from '../lib/inquiryRepository';
+import { fetchSiteContentFromSupabase } from '../lib/supabaseService';
 
 export const AppContext = createContext();
 
@@ -57,6 +58,16 @@ export const AppProvider = ({ children }) => {
     } catch (e) {}
     return null;
   });
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteContentFromSupabase().then(dbContent => {
+      if (active && dbContent && Object.keys(dbContent).length > 0) {
+        setLiveSiteContent(prev => ({ ...(prev || {}), ...dbContent }));
+      }
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const handleMessage = (e) => {
