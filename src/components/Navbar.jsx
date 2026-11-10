@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { AppContext } from '../context/AppContext';
-import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target, Users } from 'lucide-react';
+import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target } from 'lucide-react';
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
@@ -114,7 +114,7 @@ export default function Navbar() {
               </button>
             ))}
 
-            <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn">
+            <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn" style={{ marginTop: '0.75rem' }}>
               Contact Us →
             </button>
           </div>

@@ -22,21 +22,29 @@ const TABLE = 'inquiries';
  */
 const toRow = (entry) => ({
   id:                       entry.id,
+  full_name:                entry.name,
   name:                     entry.name,
   email:                    entry.email,
   phone:                    entry.phone ?? null,
+  preferred_contact:        entry.preferredContactMethod ?? 'Email',
+  preferred_contact_method: entry.preferredContactMethod ?? 'Email',
   organization:             entry.organization ?? null,
-  industry:                 entry.industry,
-  project_location:         entry.projectLocation,
-  project_type:             entry.projectType,
+  sector:                   entry.industry ?? null,
+  industry:                 entry.industry ?? null,
+  method:                   entry.projectType ?? 'UAV Survey',
+  project_type:             entry.projectType ?? 'UAV Survey',
+  location:                 entry.projectLocation ?? 'Canada',
+  project_location:         entry.projectLocation ?? 'Canada',
+  scope_size:               entry.surveySize ?? (Array.isArray(entry.servicesOfInterest) ? entry.servicesOfInterest.join(', ') : null),
   timeline:                 entry.timeline,
   budget_range:             entry.budgetRange,
-  services_of_interest:     entry.servicesOfInterest,
+  services_of_interest:     entry.servicesOfInterest || [],
   existing_datasets:        entry.existingDatasetsAvailable ?? null,
   aoi_file_name:            entry.areaOfInterestFileName ?? null,
-  preferred_contact_method: entry.preferredContactMethod,
-  status:                   entry.status,
-  submission_date:          entry.submissionDate,
+  comments:                 entry.comments ?? null,
+  status:                   (entry.status || 'new').toLowerCase().replace(/\s+/g, '_'),
+  submission_date:          entry.submissionDate || new Date().toISOString(),
+  created_at:               entry.submissionDate || new Date().toISOString(),
 });
 
 /**
@@ -45,14 +53,16 @@ const toRow = (entry) => ({
  */
 const normalize = (row) => ({
   ...row,
-  submissionDate:            row.submission_date,
-  projectLocation:           row.project_location,
-  projectType:               row.project_type,
+  name:                      row.full_name || row.name || 'Anonymous Client',
+  submissionDate:            row.created_at || row.submission_date,
+  projectLocation:           row.location || row.project_location,
+  projectType:               row.method || row.project_type,
+  industry:                  row.sector || row.industry || 'Mining & Minerals',
   budgetRange:               row.budget_range,
-  servicesOfInterest:        row.services_of_interest,
+  servicesOfInterest:        row.services_of_interest || [],
   existingDatasetsAvailable: row.existing_datasets,
   areaOfInterestFileName:    row.aoi_file_name,
-  preferredContactMethod:    row.preferred_contact_method,
+  preferredContactMethod:    row.preferred_contact || row.preferred_contact_method,
 });
 
 // ─── Backend implementation ───────────────────────────────────────────────────

@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { X, MapPin } from 'lucide-react';
 
 // OpenLayers imports
 import Map from 'ol/Map';
 import View from 'ol/View';
-import TileLayer from 'ol/layer/Tile';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
-import XYZ from 'ol/source/XYZ';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import { fromLonLat } from 'ol/proj';
@@ -16,6 +14,8 @@ import { defaults as defaultInteractions } from 'ol/interaction/defaults';
 import DragPan from 'ol/interaction/DragPan';
 import { primaryAction, noModifierKeys } from 'ol/events/condition';
 import 'ol/ol.css';
+
+import { createTechnicalDarkTileLayer } from '../utils/mapTileProvider';
 
 // Project data
 const PROJECTS = [
@@ -60,27 +60,54 @@ const PROJECTS = [
     title: 'Timmins Gold Target Survey',
     location: 'Timmins, ON, Canada',
     method: 'UAV Aeromagnetics',
-    desc: 'High-resolution aeromagnetic survey to delineate gold-bearing shear zones in the Abitibi Greenstone Belt.',
+    desc: 'High-resolution aeromagnetic survey resolving quartz-carbonate vein systems across historical mining claims.',
     lon: -81.33, lat: 48.47,
     color: '#eab308',
   },
   {
     id: 6, category: 'env',
-    title: 'St. Lawrence Watershed Hydrology',
-    location: 'St. Lawrence River Basin, NY',
-    method: 'LiDAR + Multispectral',
-    desc: 'Generated 10cm contour DTMs over densely forested runoff basins, pinpointing active erosion pathways.',
-    lon: -76.10, lat: 44.70,
+    title: 'Gatineau Watershed Analysis',
+    location: 'Gatineau, QC, Canada',
+    method: 'LiDAR Analytics',
+    desc: 'Digital elevation model (DEM) generation for flood risk assessment and hydrological modeling across riverbanks.',
+    lon: -75.85, lat: 45.48,
     color: '#22c55e',
   },
   {
     id: 7, category: 'defense',
-    title: 'Petawawa Range Safety Grid',
+    title: 'CFB Petawawa Subsurface Survey',
     location: 'Petawawa, ON, Canada',
     method: 'UAV Magnetics',
-    desc: 'Systematic magnetic anomaly grid sweep to certify military training range safety boundaries.',
-    lon: -77.30, lat: 45.90,
+    desc: 'Detailed subsurface UXO footprint detection with sub-meter spatial accuracy.',
+    lon: -77.29, lat: 45.90,
     color: '#ef4444',
+  },
+  {
+    id: 8, category: 'mining',
+    title: 'Val-d’Or Lithium Anomaly Scan',
+    location: 'Val-d’Or, QC, Canada',
+    method: 'UAV Radiometrics + Mag',
+    desc: 'Pegmatite intrusion mapping using combined radiometric potassium-thorium ratios and magnetic contours.',
+    lon: -77.78, lat: 48.10,
+    color: '#eab308',
+  },
+  {
+    id: 9, category: 'collab',
+    title: 'NRC Flight Dynamics Benchmark',
+    location: 'Ottawa, ON, Canada',
+    method: 'Sensor R&D',
+    desc: 'Joint validation with the National Research Council for sub-nanotesla sensor stability in turbulent wind profiles.',
+    lon: -75.62, lat: 45.46,
+    color: '#0a84ff',
+  },
+  {
+    id: 10, category: 'env',
+    title: 'Algonquin Park Peatland Carbon Survey',
+    location: 'Whitney, ON, Canada',
+    method: 'LiDAR + Multispectral',
+    desc: 'Carbon biomass indexing and water table profiling across sensitive wetland corridors.',
+    lon: -78.22, lat: 45.55,
+    color: '#22c55e',
   },
 ];
 
@@ -144,14 +171,8 @@ export default function OLInteractiveMap() {
 
     const vectorLayer = new VectorLayer({ source: vectorSource, zIndex: 10 });
 
-    // Dark map tile layer using CartoDB dark matter
-    const tileLayer = new TileLayer({
-      source: new XYZ({
-        url: 'https://{a-d}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-        attributions: '© OpenStreetMap contributors, © CARTO',
-        maxZoom: 18,
-      }),
-    });
+    // Watermark-free Dark map tile layer using verified CartoDB dark matter subdomain array
+    const tileLayer = createTechnicalDarkTileLayer();
 
     const map = new Map({
       target: mapRef.current,
@@ -282,8 +303,8 @@ export default function OLInteractiveMap() {
             </button>
             <div className="map-panel-badge">{CATEGORY_LABELS[selectedProject.category]}</div>
             <div className="map-panel-title">{selectedProject.title}</div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', fontWeight: 500 }}>
-              📍 {selectedProject.location}
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <MapPin size={12} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} /> {selectedProject.location}
             </div>
             <div style={{
               display: 'inline-block',
