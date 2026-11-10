@@ -1,399 +1,1426 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import './DroneModel3D.css';
 
-const MODEL_VIEWS = [
-  {
-    title: 'Aircraft Overview',
-    description: 'A complete three-quarter perspective highlighting the autonomous stealth composite airframe.',
-    position: [9, 4.5, 10.5],
-    target: [0, -0.04, -0.66],
-  },
-  {
-    title: 'Side Profile',
-    description: 'A lateral profile showcasing aerodynamic surface lines and sensor boom mounts.',
-    position: [16, 2.5, -0.66],
-    target: [0, -0.04, -0.66],
-  },
-  {
-    title: 'Top Overview',
-    description: 'Elevated vertical view displaying wingspan geometry and solar-assisted surface panels.',
-    position: [0, 18, -0.5],
-    target: [0, -0.04, -0.66],
-  },
-  {
-    title: 'Forward Sensor Array',
-    description: 'Close-up on forward optical, thermal, and obstacle-avoidance LiDAR sensors.',
-    position: [5.5, 2.2, 10],
-    target: [0, 0, 1.8],
-  },
-  {
-    title: 'Payload Bay',
-    description: 'Specialized modular bay housing triaxial magnetometer array and telemetry electronics.',
-    position: [3.2, -0.42, 3.15],
-    target: [2.7, -0.45, 1.75],
-  },
-  {
-    title: 'Rear Propulsion',
-    description: 'Low-noise vector propulsion units designed for minimum acoustic and EMI emission.',
-    position: [-4.5, 2.5, -11],
-    target: [0, 0, -3],
-  },
-  {
-    title: 'Air Thermal Vents',
-    description: 'Passive heat dissipation channels isolating onboard processing units during long sweeps.',
-    position: [-6.2, 0.9, 2.6],
-    target: [-4.2, 0.35, 1.15],
-  },
+// Pre-computed flight points along line north_m = -14 from synthetic_survey.csv
+const FLIGHT_POINTS = [
+  [-44, 18.489, -0.531], [-42, 18.727, -0.413], [-40, 18.976, -0.262], [-38, 19.218, -0.074],
+  [-36, 19.437, 0.157], [-34, 19.617, 0.434], [-32, 19.732, 0.762], [-30, 19.679, 1.137],
+  [-28, 19.271, 1.542], [-26, 18.842, 2.042], [-24, 18.989, 2.742], [-22, 19.235, 3.579],
+  [-20, 19.148, 4.523], [-18, 18.895, 5.632], [-16, 18.611, 6.951], [-14, 18.329, 8.51],
+  [-12, 18.067, 10.329], [-10, 17.837, 12.412], [-8, 17.652, 14.735], [-6, 17.518, 17.24],
+  [-4, 17.438, 19.826], [-2, 17.41, 22.357], [0, 17.43, 24.668], [2, 17.488, 26.596],
+  [4, 17.574, 28.006], [6, 17.675, 28.811], [8, 17.778, 28.986], [10, 17.872, 28.568],
+  [12, 17.946, 27.633], [14, 17.991, 26.285], [16, 18.002, 24.633], [18, 17.978, 22.781],
+  [20, 17.919, 20.821], [22, 17.829, 18.826], [24, 17.717, 16.857], [26, 17.591, 14.958],
+  [28, 17.461, 13.161], [30, 17.34, 11.487], [32, 17.236, 9.946], [34, 17.161, 8.543],
+  [36, 17.121, 7.276], [38, 17.12, 6.143], [40, 17.162, 5.138], [42, 17.243, 4.253],
+  [44, 17.359, 3.48]
 ];
 
-const getResponsiveCameraPosition = (position, target, isMobile) => {
-  if (!isMobile) {
-    return position;
-  }
-
-  const distanceMultiplier = 1.4;
-
-  const x = target[0] + (position[0] - target[0]) * distanceMultiplier;
-  const y = target[1] + (position[1] - target[1]) * distanceMultiplier;
-  const z = target[2] + (position[2] - target[2]) * distanceMultiplier;
-
-  return [x, y, z];
+// Simulated flight playback duration (seconds) and time formatter
+const TOTAL_FLIGHT_DURATION = 16;
+const formatTime = (timeInSeconds) => {
+  const clamped = Math.max(0, Math.min(TOTAL_FLIGHT_DURATION, Number(timeInSeconds) || 0));
+  const mins = Math.floor(clamped / 60);
+  const secs = Math.floor(clamped % 60);
+  return mins + ':' + secs.toString().padStart(2, '0');
 };
+
+const LAYER_CONFIG = {
+  terrain: ['Terrain', 'Topography', 'Surface_Assets', 'Context'],
+  survey: ['Survey_Lines', 'Survey_Profile', 'UAV', 'Reference_Station'],
+  magnetic: ['Magnetic_Data'],
+  targets: ['Interpreted_Targets'],
+  geology: ['Geology', 'Structural_Framework']
+};
+
+const STEPS = [
+  {
+    id: 'overview',
+    name: 'Overview',
+    eyebrow: 'THE COMPLETE PICTURE',
+    title: 'Read what lies<br><em>beneath.</em>',
+    description: 'Follow a magnetic survey from the terrain above to the geological possibilities below.',
+    metrics: [
+      { value: '100 × 84', label: 'metres of terrain' },
+      { value: '3D', label: 'survey to subsurface' }
+    ],
+    insight: 'Explore the relationship between land, measurements and interpretation. Every stage reveals a different part of the same synthetic scene.',
+    nextText: 'Explore the terrain',
+    pos: [148, 111, 178],
+    target: [0, -4, 0],
+    layers: { terrain: true, survey: true, magnetic: true, targets: true, geology: true },
+    hotspot: null,
+    hotspotLabel: '',
+    viewLabel: '100 × 84 m · Synthetic site',
+    fallbackImage: '/models/fallback_hero.png'
+  },
+  {
+    id: 'terrain',
+    name: 'Terrain',
+    eyebrow: 'UNDERSTAND THE SITE',
+    title: 'Start with<br><em>the land.</em>',
+    description: 'Topography sets the context for flight planning. Surface outcrops and terrain relief help frame the subsurface questions.',
+    metrics: [
+      { value: '100 × 84', label: 'metres · local frame' },
+      { value: '1 m', label: 'minor contour interval' }
+    ],
+    insight: 'This is a fictional terrain with real photogrammetry rock assets. The surface gives context; it does not establish what lies beneath.',
+    nextText: 'Follow the survey',
+    pos: [-105, 87, 113],
+    target: [-16, 2, 0],
+    layers: { terrain: true, survey: false, magnetic: false, targets: false, geology: true },
+    hotspot: [-32, 7, -18],
+    hotspotLabel: 'SCANNED ROCK OUTCROP',
+    viewLabel: '100 × 84 m · Synthetic site',
+    fallbackImage: '/models/fallback_surface.png'
+  },
+  {
+    id: 'acquisition',
+    name: 'Acquire',
+    eyebrow: 'COLLECT THE MEASUREMENTS',
+    title: 'Fly the grid.<br><em>Measure the field.</em>',
+    description: 'A suspended magnetometer follows planned survey lines. Repeated passes turn individual observations into spatial coverage.',
+    metrics: [
+      { value: '15 m', label: 'modeled sensor AGL' },
+      { value: 'P01', label: 'selected survey line' }
+    ],
+    insight: 'The flight replay follows the synthetic terrain-clearance profile. The aircraft and payload are schematic representations.',
+    nextText: 'Reveal the response',
+    pos: [-43, 37, 42],
+    target: [-24, 21, 14],
+    layers: { terrain: true, survey: true, magnetic: false, targets: false, geology: false },
+    hotspot: [-24, 19, 14],
+    hotspotLabel: 'SUSPENDED MAGNETOMETER',
+    viewLabel: 'Sensor +15 m AGL · P01',
+    fallbackImage: '/models/fallback_payload.png'
+  },
+  {
+    id: 'response',
+    name: 'Response',
+    eyebrow: 'SEE THE MAGNETIC RESPONSE',
+    title: 'A pattern<br><em>in the field.</em>',
+    description: 'Magnetic contrasts produce spatial anomalies. Here, a forward calculation links the assumed subsurface bodies to a total-field response.',
+    metrics: [
+      { value: '−4.3 to +29.2', label: 'calculated ΔT · nT' },
+      { value: '2 m', label: 'map sample spacing' }
+    ],
+    insight: 'The response is calculated at 15 m above terrain and draped near the surface for display. Colour shows a magnetic anomaly, not ore grade.',
+    nextText: 'Look below the surface',
+    pos: [81, 157, 105],
+    target: [12, -1, -3],
+    layers: { terrain: true, survey: false, magnetic: true, targets: false, geology: true },
+    hotspot: [20, 6, -18],
+    hotspotLabel: 'CALCULATED MAGNETIC RESPONSE',
+    viewLabel: 'Total-field anomaly · nT',
+    fallbackImage: '/models/fallback_hero.png'
+  },
+  {
+    id: 'targets',
+    name: 'Targets',
+    eyebrow: 'EXAMINE A SOURCE HYPOTHESIS',
+    title: 'Below the<br><em>surface.</em>',
+    description: 'Two assumed susceptibility contrasts generate this example. Explore their geometry and the geological context around them.',
+    metrics: [
+      { value: '0.025', label: 'T01 susceptibility · SI' },
+      { value: '0.050', label: 'T02 susceptibility · SI' }
+    ],
+    insight: 'Magnetic data constrain possible source models. These textured envelopes are illustrative; they are not confirmed mineral bodies.',
+    nextText: 'Connect the evidence',
+    pos: [62, 13, 94],
+    target: [8, -13, 12],
+    layers: { terrain: true, survey: false, magnetic: false, targets: true, geology: true },
+    hotspot: [8, -8, 25],
+    hotspotLabel: 'T01 / EXTENDED SOURCE',
+    viewLabel: 'Illustrative source envelopes',
+    fallbackImage: '/models/fallback_hero.png'
+  },
+  {
+    id: 'interpretation',
+    name: 'Interpret',
+    eyebrow: 'CONNECT THE EVIDENCE',
+    title: 'From a signal<br><em>to a better question.</em>',
+    description: 'Survey geometry, anomaly patterns and geological context work together to guide the next investigation.',
+    metrics: [
+      { value: '911', label: 'source cells modeled' },
+      { value: '2 m', label: 'computational cell size' }
+    ],
+    insight: 'A field interpretation needs validation: local geology, complementary geophysics and, where appropriate, direct investigation. An anomaly alone does not identify a mineral.',
+    nextText: 'Restart the journey',
+    pos: [148, 111, 178],
+    target: [0, -4, 0],
+    layers: { terrain: true, survey: true, magnetic: true, targets: true, geology: true },
+    hotspot: null,
+    hotspotLabel: '',
+    viewLabel: '100 × 84 m · Synthetic site',
+    fallbackImage: '/models/fallback_hero.png'
+  }
+];
 
 export default function DroneModel3D() {
   const containerRef = useRef(null);
-  const [currentViewIndex, setCurrentViewIndex] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const wrapperRef = useRef(null);
 
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  // Experience state
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isActivated, setIsActivated] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [isReady, setIsReady] = useState(false);
+  const [isFallback, setIsFallback] = useState(false);
+  const [viewStatusText, setViewStatusText] = useState('3D PREVIEW / READY TO ACTIVATE');
 
+  // Layers and controls
+  const [layers, setLayers] = useState({
+    terrain: true,
+    survey: true,
+    magnetic: true,
+    targets: true,
+    geology: true
+  });
+  const [shellOpacity, setShellOpacity] = useState(1.0);
+  const [layersPanelOpen, setLayersPanelOpen] = useState(false);
+
+  // Hotspot overlay
+  const [hotspotVisible, setHotspotVisible] = useState(false);
+  const [hotspotLabel, setHotspotLabel] = useState('');
+  const [hotspotScreenPos, setHotspotScreenPos] = useState({ x: 0, y: 0, flipped: false });
+
+  // Step 5 specific state
+  const [selectedTarget, setSelectedTarget] = useState('T01');
+
+  // Step 3 flight replay state
+  const [isFlightReplaying, setIsFlightReplaying] = useState(false);
+  const [flightProgress, setFlightProgress] = useState(0);
+
+  // Modal and fullscreen
+  const [notesModalOpen, setNotesModalOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Three.js internal references
   const sceneRef = useRef(null);
   const cameraRef = useRef(null);
-  const controlsTargetRef = useRef(new THREE.Vector3());
-  const destPosRef = useRef(new THREE.Vector3());
-  const destTargetRef = useRef(new THREE.Vector3());
+  const rendererRef = useRef(null);
+  const controlsRef = useRef(null);
+  const modelRef = useRef(null);
+  const uavMeshRef = useRef(null);
+  const origMaterialsRef = useRef(new WeakMap());
+  const layerGroupsRef = useRef({});
+  const cameraTweenRef = useRef(null);
+  const hotspotWorldPosRef = useRef(null);
+  const flightAnimRef = useRef({ active: false, progress: 0, lastTime: 0 });
+  const isScrubbingRef = useRef(false);
+  const userInteractedRef = useRef(false);
+  const stepIndexRef = useRef(0);
 
-  const currentView = MODEL_VIEWS[currentViewIndex];
+  const currentStep = STEPS[stepIndex];
 
-  // Update camera target destinations when view index changes
+  // Helper to sync layer visibility to 3D objects
+  const applyLayerVisibility = useCallback((currentLayers) => {
+    if (!layerGroupsRef.current) return;
+    for (const [layerName, objects] of Object.entries(layerGroupsRef.current)) {
+      const isVisible = Boolean(currentLayers[layerName]);
+      for (const obj of objects) {
+        obj.visible = isVisible;
+      }
+    }
+    // Also toggle Target label objects
+    if (modelRef.current) {
+      for (const name of ['Target_01_Label', 'Target_02_Label']) {
+        const obj = modelRef.current.getObjectByName(name);
+        if (obj) obj.visible = Boolean(currentLayers.targets);
+      }
+    }
+  }, []);
+
+  // Helper to adjust shell opacity
+  const applyShellOpacity = useCallback((opacity) => {
+    if (!modelRef.current) return;
+    modelRef.current.traverse((child) => {
+      if (child.isMesh && /Geology|Interpreted_Geological/.test(child.name)) {
+        const orig = origMaterialsRef.current.get(child.material);
+        if (orig) {
+          child.material.opacity = orig.opacity * opacity;
+          child.material.transparent = true;
+          child.material.depthWrite = false;
+        }
+      }
+    });
+  }, []);
+
+  // Camera smooth tweening trigger
+  const setCameraDestination = useCallback((posArr, targetArr, instant = false) => {
+    if (!cameraRef.current || !controlsRef.current) return;
+
+    const toPos = new THREE.Vector3(...posArr);
+    const toTarget = new THREE.Vector3(...targetArr);
+
+    // Responsive aspect ratio compensation: widen distance on narrower viewports
+    const aspect = cameraRef.current.aspect || 1;
+    toPos.sub(toTarget).multiplyScalar(Math.max(1, 1.25 / aspect)).add(toTarget);
+
+    if (instant) {
+      cameraRef.current.position.copy(toPos);
+      controlsRef.current.target.copy(toTarget);
+      controlsRef.current.update();
+      cameraTweenRef.current = null;
+    } else {
+      cameraTweenRef.current = {
+        from: cameraRef.current.position.clone(),
+        to: toPos,
+        fromTarget: controlsRef.current.target.clone(),
+        toTarget: toTarget,
+        start: performance.now(),
+        duration: 1400
+      };
+    }
+  }, []);
+
+  // Update aircraft position and hotspot coordinates based on timeline progress (0 to 1)
+  const updateFlightPosition = useCallback((t) => {
+    if (!uavMeshRef.current || !FLIGHT_POINTS.length) return;
+    const clampedT = Math.max(0, Math.min(1, t));
+    const u = clampedT * (FLIGHT_POINTS.length - 1);
+    const baseIdx = Math.min(Math.floor(u), FLIGHT_POINTS.length - 2);
+    const frac = u - baseIdx;
+    const p1 = FLIGHT_POINTS[baseIdx];
+    const p2 = FLIGHT_POINTS[baseIdx + 1];
+
+    const x = p1[0] + (p2[0] - p1[0]) * frac;
+    const y = p1[1] + (p2[1] - p1[1]) * frac;
+
+    const refPt = FLIGHT_POINTS.find((pt) => pt[0] === -24) || FLIGHT_POINTS[10];
+    const offsetVec = new THREE.Vector3(x + 24, y - refPt[1], 0);
+
+    if (uavMeshRef.current.parent) {
+      const parentQuat = new THREE.Quaternion();
+      uavMeshRef.current.parent.getWorldQuaternion(parentQuat);
+      offsetVec.applyQuaternion(parentQuat.invert());
+    }
+    uavMeshRef.current.position.copy(offsetVec);
+
+    hotspotWorldPosRef.current = new THREE.Vector3(x, y, 14);
+  }, []);
+
+  // Pause simulated flight (preserves progress and aircraft position without resetting)
+  const pauseFlight = useCallback(() => {
+    flightAnimRef.current.active = false;
+    setIsFlightReplaying(false);
+  }, []);
+
+  // Reset simulated flight to original starting state
+  const resetFlight = useCallback(() => {
+    flightAnimRef.current.active = false;
+    flightAnimRef.current.progress = 0;
+    flightAnimRef.current.lastTime = 0;
+    isScrubbingRef.current = false;
+    setIsFlightReplaying(false);
+    setFlightProgress(0);
+    if (uavMeshRef.current) {
+      uavMeshRef.current.position.set(0, 0, 0);
+      uavMeshRef.current.rotation.set(0, 0, 0);
+    }
+    const acquireStep = STEPS[2];
+    if (acquireStep && acquireStep.hotspot) {
+      hotspotWorldPosRef.current = new THREE.Vector3(...acquireStep.hotspot);
+      setHotspotLabel(acquireStep.hotspotLabel);
+    }
+  }, []);
+
+  // Explicit restart action (resets playback only, preserving user camera position)
+  const handleRestartFlight = useCallback(() => {
+    resetFlight();
+    userInteractedRef.current = true;
+  }, [resetFlight]);
+
+  // Go to specific step
+  const goToStep = useCallback((newIdx, instant = false) => {
+    if (newIdx < 0 || newIdx >= STEPS.length) return;
+
+    // Whenever leaving the Acquire view, automatically reset the simulated flight to its original starting state
+    if (newIdx !== 2) {
+      resetFlight();
+    }
+
+    userInteractedRef.current = false;
+    setStepIndex(newIdx);
+    stepIndexRef.current = newIdx;
+    const step = STEPS[newIdx];
+
+    // Reset layers for this step
+    const nextLayers = { ...step.layers };
+    setLayers(nextLayers);
+    applyLayerVisibility(nextLayers);
+
+    // Reset shell opacity
+    setShellOpacity(1.0);
+    applyShellOpacity(1.0);
+
+    // If entering overview step, ensure UAV is at reference position
+    if (newIdx === 0 && uavMeshRef.current) {
+      uavMeshRef.current.position.set(0, 0, 0);
+      uavMeshRef.current.rotation.set(0, 0, 0);
+    }
+
+    // Set hotspot position
+    if (step.hotspot) {
+      hotspotWorldPosRef.current = new THREE.Vector3(...step.hotspot);
+      setHotspotLabel(step.hotspotLabel);
+    } else {
+      hotspotWorldPosRef.current = null;
+      setHotspotLabel('');
+    }
+
+    // Tween camera
+    setCameraDestination(step.pos, step.target, instant);
+
+    // Reset step 5 target
+    if (newIdx === 4) {
+      setSelectedTarget('T01');
+    }
+  }, [applyLayerVisibility, applyShellOpacity, resetFlight, setCameraDestination]);
+
+  // Main Three.js setup effect
   useEffect(() => {
-  const position = getResponsiveCameraPosition(
-      currentView.position,
-      currentView.target,
-      isMobile
-    );
-
-    destPosRef.current.set(...position);
-    destTargetRef.current.set(...currentView.target);
-  }, [currentViewIndex, currentView, isMobile]);
-
-  useEffect(() => {
+    if (!isActivated) return;
     if (!containerRef.current) return;
 
-    const width = containerRef.current.clientWidth;
-    const height =  containerRef.current.clientHeight;
+    setIsLoading(true);
+    setViewStatusText('LOADING 3D SCENE');
 
-    // Scene
+    // Check WebGL availability
+    const checkWebGL = () => {
+      try {
+        const testCanvas = document.createElement('canvas');
+        return Boolean(window.WebGLRenderingContext && (testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl')));
+      } catch {
+        return false;
+      }
+    };
+
+    if (!checkWebGL()) {
+      setIsFallback(true);
+      setIsLoading(false);
+      setViewStatusText('STATIC VIEW / 3D UNAVAILABLE');
+      return;
+    }
+
+    const width = containerRef.current.clientWidth || 800;
+    const height = containerRef.current.clientHeight || 560;
+
+    // 1. Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050505);
     sceneRef.current = scene;
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 200);
-    const initialPosition = getResponsiveCameraPosition(
-      MODEL_VIEWS[0].position,
-      MODEL_VIEWS[0].target,
-      window.innerWidth <= 768
-    );
-    camera.position.set(...initialPosition);
+    // 2. Camera
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 1500);
+    camera.position.set(...STEPS[0].pos);
     cameraRef.current = camera;
-    controlsTargetRef.current.set(...MODEL_VIEWS[0].target);
 
-    // Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    // 3. Renderer
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+    } catch (e) {
+      console.error('WebGLRenderer initialization failed:', e);
+      setIsFallback(true);
+      setIsLoading(false);
+      setViewStatusText('STATIC VIEW / 3D UNAVAILABLE');
+      return;
+    }
+
+    const isMobile = window.innerWidth <= 768;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setClearColor(0x0b1318, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    rendererRef.current = renderer;
+
     containerRef.current.replaceChildren(renderer.domElement);
 
-    // Studio Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-    scene.add(ambientLight);
+    // 4. Controls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(...STEPS[0].target);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 18;
+    controls.maxDistance = 400;
+    controls.maxPolarAngle = Math.PI * 0.87;
+    controls.addEventListener('start', () => {
+      cameraTweenRef.current = null;
+      userInteractedRef.current = true;
+    });
+    controlsRef.current = controls;
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-    keyLight.position.set(7, 8, 8);
-    keyLight.castShadow = true;
-    scene.add(keyLight);
+    // 5. Environment & Lights
+    try {
+      const pmremGen = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      scene.environment = pmremGen.fromScene(roomEnv, 0.04).texture;
+      roomEnv.dispose();
+      pmremGen.dispose();
+      scene.environmentIntensity = 0.55;
+    } catch (envErr) {
+      console.warn('RoomEnvironment setup warning:', envErr);
+    }
 
-    const fillLight = new THREE.DirectionalLight(0xe8efff, 1.5);
-    fillLight.position.set(-7, 4, 5);
-    scene.add(fillLight);
+    const hemiLight = new THREE.HemisphereLight(0xc8e6ff, 0x243138, 1.6);
+    scene.add(hemiLight);
 
-    const rearLight = new THREE.DirectionalLight(0xdce8ff, 1.2);
-    rearLight.position.set(0, 4, -9);
-    scene.add(rearLight);
+    const dirLight1 = new THREE.DirectionalLight(0xfff1fa, 3.1);
+    dirLight1.position.set(-50, 100, 80);
+    scene.add(dirLight1);
 
-    // Load Model
+    const dirLight2 = new THREE.DirectionalLight(0x8acb6e, 2.1);
+    dirLight2.position.set(80, 65, -60);
+    scene.add(dirLight2);
+
+    const dirLight3 = new THREE.DirectionalLight(0xffd5a1, 0.8);
+    dirLight3.position.set(50, -5, 65);
+    scene.add(dirLight3);
+
+    // 6. GLTF Model Loading
     const loader = new GLTFLoader();
     loader.load(
-      '/models/AirCraft.glb',
+      '/models/3XMAG_Magnetic_Survey.glb',
       (gltf) => {
         const model = gltf.scene;
+        modelRef.current = model;
+        scene.add(model);
+
+        // Process materials and anisotropy
         model.traverse((child) => {
           if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
+            child.material = child.material.clone();
+            const mat = child.material;
+            origMaterialsRef.current.set(mat, {
+              opacity: mat.opacity,
+              transparent: mat.transparent
+            });
+            if (mat.transparent) {
+              mat.depthWrite = false;
+            }
+            if (mat.map) {
+              const maxAniso = renderer.capabilities.getMaxAnisotropy();
+              mat.map.anisotropy = Math.min(isMobile ? 4 : 8, maxAniso);
+            }
           }
         });
-        scene.add(model);
+
+        // Map layer group objects
+        const groups = {};
+        for (const [layerName, names] of Object.entries(LAYER_CONFIG)) {
+          groups[layerName] = names
+            .map((name) => model.getObjectByName(name))
+            .filter(Boolean);
+        }
+        layerGroupsRef.current = groups;
+
+        // Find UAV mesh
+        uavMeshRef.current = model.getObjectByName('UAV');
+
         setIsLoading(false);
+        setIsReady(true);
+        setViewStatusText('INTERACTIVE 3D / READY');
+
+        // Apply initial view for current step
+        goToStep(stepIndexRef.current, true);
       },
-      undefined,
+      (xhr) => {
+        if (xhr.total && xhr.total > 0) {
+          setLoadProgress(Math.min(100, Math.round((xhr.loaded / xhr.total) * 100)));
+        }
+      },
       (err) => {
-        console.error('Error loading 3D model:', err);
-        setLoadError('Failed to load 3D model.');
+        console.error('Error loading 3D survey model:', err);
+        setIsFallback(true);
         setIsLoading(false);
+        setViewStatusText('STATIC VIEW / 3D UNAVAILABLE');
       }
     );
 
-    // Ground plane for shadow
-    const groundGeo = new THREE.PlaneGeometry(40, 40);
-    const groundMat = new THREE.ShadowMaterial({ opacity: 0.3 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -1.7;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    // WebGL context lost handler
+    const canvasDom = renderer.domElement;
+    const handleContextLost = (e) => {
+      e.preventDefault();
+      console.warn('WebGL context lost');
+      setIsFallback(true);
+      setViewStatusText('STATIC VIEW / CONTEXT LOST');
+    };
+    canvasDom.addEventListener('webglcontextlost', handleContextLost);
 
-    // Animation Loop (smooth dampening)
-    let animationFrameId;
-    const clock = new THREE.Clock();
-
+    // 7. Animation Loop
+    let animId;
     const animate = () => {
-      animationFrameId = requestAnimationFrame(animate);
-      const delta = clock.getDelta();
+      animId = requestAnimationFrame(animate);
 
-      // Smooth camera position dampening
-      camera.position.x += (destPosRef.current.x - camera.position.x) * 4 * delta;
-      camera.position.y += (destPosRef.current.y - camera.position.y) * 4 * delta;
-      camera.position.z += (destPosRef.current.z - camera.position.z) * 4 * delta;
+      // Camera tween
+      if (cameraTweenRef.current) {
+        const tween = cameraTweenRef.current;
+        const elapsed = performance.now() - tween.start;
+        const t = Math.min(elapsed / tween.duration, 1);
+        const ease = t * t * (3 - 2 * t);
+        camera.position.lerpVectors(tween.from, tween.to, ease);
+        controls.target.lerpVectors(tween.fromTarget, tween.toTarget, ease);
+        if (t >= 1) {
+          cameraTweenRef.current = null;
+        }
+      }
 
-      // Smooth lookAt target dampening
-      controlsTargetRef.current.x += (destTargetRef.current.x - controlsTargetRef.current.x) * 4 * delta;
-      controlsTargetRef.current.y += (destTargetRef.current.y - controlsTargetRef.current.y) * 4 * delta;
-      controlsTargetRef.current.z += (destTargetRef.current.z - controlsTargetRef.current.z) * 4 * delta;
+      // UAV Flight replay animation (timeline-based, frame-rate independent)
+      if (flightAnimRef.current.active && uavMeshRef.current && FLIGHT_POINTS.length) {
+        const now = performance.now();
+        if (!isScrubbingRef.current) {
+          const dt = Math.min((now - flightAnimRef.current.lastTime) / 1000, 0.1);
+          const nextProgress = Math.min(1, flightAnimRef.current.progress + (dt / TOTAL_FLIGHT_DURATION));
+          flightAnimRef.current.progress = nextProgress;
+          updateFlightPosition(nextProgress);
+          setFlightProgress(nextProgress * 100);
 
-      camera.lookAt(controlsTargetRef.current);
+          if (nextProgress >= 1) {
+            flightAnimRef.current.active = false;
+            setIsFlightReplaying(false);
+          }
+        }
+        flightAnimRef.current.lastTime = now;
+      }
+
+      controls.update();
+
+      // Hotspot screen projection
+      if (hotspotWorldPosRef.current && containerRef.current) {
+        const screenCoord = hotspotWorldPosRef.current.clone().project(camera);
+        const w = containerRef.current.clientWidth;
+        const h = containerRef.current.clientHeight;
+        const sx = (screenCoord.x * 0.5 + 0.5) * w;
+        const sy = (-screenCoord.y * 0.5 + 0.5) * h;
+
+        const isMobile = w < 768;
+        const totalWidth = isMobile ? (w < 360 ? 125 : 150) : 195;
+        const shouldFlip = sx + totalWidth > w - 10;
+
+        const inBounds =
+          screenCoord.z >= -1 &&
+          screenCoord.z <= 1 &&
+          sx >= 8 &&
+          sx <= w - 8 &&
+          sy >= (isMobile ? 32 : 40) &&
+          sy <= (isMobile ? h - 30 : h - 40);
+
+        if (inBounds) {
+          setHotspotVisible(true);
+          setHotspotScreenPos({
+            x: sx,
+            y: Math.max(isMobile ? 36 : 42, Math.min(sy, isMobile ? h - 34 : h - 42)),
+            flipped: shouldFlip
+          });
+        } else {
+          setHotspotVisible(false);
+        }
+      } else {
+        setHotspotVisible(false);
+      }
+
       renderer.render(scene, camera);
     };
 
     animate();
 
-    // Handle Resize
+    // 8. ResizeObserver
     const handleResize = () => {
-      if (!containerRef.current) return;
+      if (!containerRef.current || !renderer || !camera) return;
+      const w = containerRef.current.clientWidth;
+      const h = containerRef.current.clientHeight;
+      if (w === 0 || h === 0) return;
 
-      const width = containerRef.current.clientWidth;
-      const height = containerRef.current.clientHeight;
-
-      camera.aspect = width / height;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-
-      renderer.setSize(width, height);
-
-      setIsMobile(window.innerWidth <= 768);
+      renderer.setSize(w, h);
     };
 
-    window.addEventListener('resize', handleResize);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(containerRef.current);
+
+    // Fullscreen change listener
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      setTimeout(handleResize, 100);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', handleResize);
+      cancelAnimationFrame(animId);
+      resizeObserver.disconnect();
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      canvasDom.removeEventListener('webglcontextlost', handleContextLost);
+      controls.dispose();
+
+      // Dispose scene meshes
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
       renderer.dispose();
     };
-  }, []);
+  }, [isActivated, goToStep]);
 
-  const handleNext = () => {
-    setCurrentViewIndex((prev) => (prev === MODEL_VIEWS.length - 1 ? 0 : prev + 1));
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (notesModalOpen) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (!isActivated) setIsActivated(true);
+        goToStep(Math.min(stepIndex + 1, STEPS.length - 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToStep(Math.max(stepIndex - 1, 0));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [stepIndex, notesModalOpen, isActivated, goToStep]);
+
+  // Viewer activation handlers
+  const handleActivatePreview = () => {
+    if (!isActivated) {
+      setIsActivated(true);
+    }
   };
 
-  const handlePrev = () => {
-    setCurrentViewIndex((prev) => (prev === 0 ? MODEL_VIEWS.length - 1 : prev - 1));
+  const handleNavNext = () => {
+    if (!isActivated) {
+      setIsActivated(true);
+    }
+    goToStep((stepIndex + 1) % STEPS.length);
+  };
+
+  // Step 5 target switch
+  const handleSelectTarget = (targetId) => {
+    setSelectedTarget(targetId);
+    if (targetId === 'T01') {
+      setCameraDestination([62, 13, 94], [8, -13, 12]);
+      hotspotWorldPosRef.current = new THREE.Vector3(8, -8, 25);
+      setHotspotLabel('T01 / EXTENDED SOURCE');
+    } else {
+      setCameraDestination([39, 0, 31], [30, -7, -14]);
+      hotspotWorldPosRef.current = new THREE.Vector3(30, -7, -14);
+      setHotspotLabel('T02 / COMPACT SOURCE');
+    }
+  };
+
+  // Step 3 flight replay toggle (Play / Pause / Resume / Replay)
+  const handleToggleFlight = () => {
+    if (isFlightReplaying) {
+      pauseFlight();
+    } else {
+      let currentP = flightAnimRef.current.progress;
+      if (currentP >= 1) {
+        currentP = 0;
+        flightAnimRef.current.progress = 0;
+        setFlightProgress(0);
+        updateFlightPosition(0);
+      }
+      flightAnimRef.current.lastTime = performance.now();
+      flightAnimRef.current.active = true;
+      setIsFlightReplaying(true);
+
+      if (currentP === 0) {
+        updateFlightPosition(0);
+        if (!userInteractedRef.current) {
+          setCameraDestination([68, 78, 100], [0, 10, 14]);
+        }
+      }
+    }
+  };
+
+  // Timeline slider scrubbing handlers
+  const handleSliderChange = (e) => {
+    const val = parseFloat(e.target.value);
+    const clamped = Math.max(0, Math.min(100, isNaN(val) ? 0 : val));
+    const t = clamped / 100;
+    setFlightProgress(clamped);
+    flightAnimRef.current.progress = t;
+    updateFlightPosition(t);
+    if (isFlightReplaying) {
+      flightAnimRef.current.lastTime = performance.now();
+      if (t >= 1) {
+        flightAnimRef.current.active = false;
+        setIsFlightReplaying(false);
+      }
+    }
+  };
+
+  const handleSliderPointerDown = () => {
+    isScrubbingRef.current = true;
+    const handleRelease = () => {
+      isScrubbingRef.current = false;
+      flightAnimRef.current.lastTime = performance.now();
+      window.removeEventListener('pointerup', handleRelease);
+      window.removeEventListener('touchend', handleRelease);
+      window.removeEventListener('mouseup', handleRelease);
+    };
+    window.addEventListener('pointerup', handleRelease);
+    window.addEventListener('touchend', handleRelease);
+    window.addEventListener('mouseup', handleRelease);
+  };
+
+  // Layer toggle handler
+  const handleToggleLayer = (layerKey) => {
+    setLayers((prev) => {
+      const next = { ...prev, [layerKey]: !prev[layerKey] };
+      applyLayerVisibility(next);
+      return next;
+    });
+  };
+
+  // Shell opacity slider handler
+  const handleOpacityChange = (e) => {
+    const val = parseFloat(e.target.value) / 100;
+    setShellOpacity(val);
+    applyShellOpacity(val);
+  };
+
+  // Restore step layers
+  const handleRestoreLayers = () => {
+    const step = STEPS[stepIndex];
+    setLayers({ ...step.layers });
+    applyLayerVisibility(step.layers);
+    setShellOpacity(1.0);
+    applyShellOpacity(1.0);
+  };
+
+  // Reset view button handler
+  const handleResetView = () => {
+    userInteractedRef.current = false;
+    pauseFlight();
+    if (stepIndex === 4) {
+      handleSelectTarget(selectedTarget);
+      return;
+    }
+    const step = STEPS[stepIndex];
+    setCameraDestination(step.pos, step.target);
+    if (stepIndex === 2) {
+      if (flightAnimRef.current.progress > 0) {
+        updateFlightPosition(flightAnimRef.current.progress);
+      } else if (step.hotspot) {
+        hotspotWorldPosRef.current = new THREE.Vector3(...step.hotspot);
+        setHotspotLabel(step.hotspotLabel);
+      }
+    } else if (step.hotspot) {
+      hotspotWorldPosRef.current = new THREE.Vector3(...step.hotspot);
+      setHotspotLabel(step.hotspotLabel);
+    }
+  };
+
+  // Fullscreen toggle
+  const handleToggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        if (wrapperRef.current?.requestFullscreen) {
+          await wrapperRef.current.requestFullscreen();
+        }
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      console.warn('Fullscreen request rejected:', err);
+    }
   };
 
   return (
-    <div className="drone-model-layout">
-      
-      {/* 3D Canvas Area */}
-      <div className="drone-viewer">
-        {isLoading && (
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--text-tertiary)',
-            fontFamily: 'var(--font-body)',
-            fontSize: '0.85rem',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            zIndex: 5,
-          }}>
-            Loading 3D Aircraft Model...
+    <div ref={wrapperRef} className="drone-experience">
+      {/* Top Experience Masthead */}
+      <div className="drone-masthead">
+        <div className="drone-masthead-title">
+          <span>FIELD ATLAS /</span>
+          <b>SUBSURFACE INTELLIGENCE</b>
+        </div>
+        <div className="drone-masthead-actions">
+          <button
+            type="button"
+            className="drone-masthead-btn"
+            onClick={() => setNotesModalOpen(true)}
+            aria-label="Open model notes"
+          >
+            Model notes
+          </button>
+          <button
+            type="button"
+            className="drone-masthead-btn"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+          >
+            {isFullscreen ? 'Exit full screen ↙' : 'Full screen ↗'}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Responsive Grid Layout */}
+      <div className="drone-model-layout">
+        {/* Left Column: Story & Narrative Panels */}
+        <div className="drone-story drone-info-panel">
+          <div className="drone-story-content">
+            <div className="drone-story-body">
+              <div className="drone-eyebrow">
+                {String(stepIndex + 1).padStart(2, '0')} / {currentStep.eyebrow}
+              </div>
+
+              <h3
+                className="drone-title"
+                dangerouslySetInnerHTML={{ __html: currentStep.title }}
+              />
+
+              <p className="drone-description">{currentStep.description}</p>
+
+              <div className="drone-metrics">
+                {currentStep.metrics.map((m, idx) => (
+                  <div key={idx} className="drone-metric">
+                    <strong>{m.value}</strong>
+                    <small>{m.label}</small>
+                  </div>
+                ))}
+              </div>
+
+              {/* Dynamic Step Extra Controls */}
+              {[2, 4, 5].includes(stepIndex) && (
+                <div className="drone-step-extra">
+                  {/* Step 3: Flight Replay */}
+                  {stepIndex === 2 && (
+                    <div className="drone-flight-controls">
+                      <div className="drone-flight-actions">
+                        <button
+                          type="button"
+                          className="drone-flight-btn drone-flight-toggle-btn"
+                          onClick={handleToggleFlight}
+                          disabled={isFallback || isLoading || !isActivated || !isReady}
+                          aria-pressed={isFlightReplaying}
+                          aria-label={
+                            isFlightReplaying
+                              ? 'Pause flight replay animation'
+                              : flightProgress >= 100
+                              ? 'Replay simulated flight animation'
+                              : flightProgress > 0
+                              ? 'Resume simulated flight animation'
+                              : 'Play simulated flight animation'
+                          }
+                        >
+                          {isFlightReplaying
+                            ? '⏸ Pause Animation'
+                            : flightProgress >= 100
+                            ? '↺ Replay Flight'
+                            : flightProgress > 0
+                            ? '▶ Resume Flight'
+                            : '▶ Play Simulated Flight'}
+                        </button>
+                        <button
+                          type="button"
+                          className="drone-flight-restart-btn"
+                          onClick={handleRestartFlight}
+                          disabled={
+                            isFallback ||
+                            isLoading ||
+                            !isActivated ||
+                            !isReady ||
+                            (flightProgress === 0 && !isFlightReplaying)
+                          }
+                          title="Restart flight to beginning"
+                          aria-label="Restart flight to beginning"
+                        >
+                          ↺ Restart
+                        </button>
+                      </div>
+
+                      <div className="drone-flight-timeline-wrap">
+                        <div className="drone-flight-slider-container">
+                          <input
+                            type="range"
+                            className="drone-flight-slider"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            value={flightProgress}
+                            onChange={handleSliderChange}
+                            onInput={handleSliderChange}
+                            onPointerDown={handleSliderPointerDown}
+                            disabled={isFallback || isLoading || !isActivated || !isReady}
+                            aria-label="Flight replay timeline"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow={Math.round(flightProgress)}
+                            aria-valuetext={formatTime((flightProgress / 100) * TOTAL_FLIGHT_DURATION) + ' of ' + formatTime(TOTAL_FLIGHT_DURATION)}
+                            style={{
+                              background: 'linear-gradient(to right, #d5e29a ' + flightProgress + '%, #1b2930 ' + flightProgress + '%)'
+                            }}
+                          />
+                        </div>
+                        <div className="drone-flight-time-row">
+                          <span className="drone-flight-time-label">REPLAY</span>
+                          <div className="drone-flight-time-values">
+                            <span className="drone-flight-time-curr">
+                              {formatTime(
+                                (flightProgress / 100) * TOTAL_FLIGHT_DURATION
+                              )}
+                            </span>
+                            <span className="drone-flight-time-sep">/</span>
+                            <span className="drone-flight-time-total">
+                              {formatTime(TOTAL_FLIGHT_DURATION)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 5: Source Options */}
+                  {stepIndex === 4 && (
+                    <div>
+                      <div className="drone-source-options">
+                        <button
+                          type="button"
+                          className={`drone-source-btn ${selectedTarget === 'T01' ? 'active' : ''}`}
+                          onClick={() => handleSelectTarget('T01')}
+                        >
+                          T01 · Extended
+                        </button>
+                        <button
+                          type="button"
+                          className={`drone-source-btn ${selectedTarget === 'T02' ? 'active' : ''}`}
+                          onClick={() => handleSelectTarget('T02')}
+                        >
+                          T02 · Compact
+                        </button>
+                      </div>
+                      <div className="drone-target-note">
+                        {selectedTarget === 'T01'
+                          ? 'ASSUMED VOLUME / 6,744 m³'
+                          : 'ASSUMED VOLUME / 544 m³'}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 6: Reading List */}
+                  {stepIndex === 5 && (
+                    <div className="drone-reading-list">
+                      <span>Geological context</span>
+                      <span>Complementary methods</span>
+                      <span>Ground validation</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Story Footer with Rule and Insight Description Text */}
+            <div className="drone-story-footer">
+              <div className="drone-rule" />
+              <p className="drone-insight">{currentStep.insight}</p>
+            </div>
           </div>
-        )}
 
-        {loadError && (
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--danger)',
-            fontSize: '0.85rem',
-            zIndex: 5,
-          }}>
-            {loadError}
-          </div>
-        )}
-
-        <div ref={containerRef} className="drone-canvas"/>
-
-        {/* View Nav Arrows */}
-        <button
-          onClick={handlePrev}
-          aria-label="Previous view"
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '20px',
-            transform: 'translateY(-50%)',
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            border: '1px solid var(--border-strong)',
-            background: 'rgba(0, 0, 0, 0.7)',
-            color: '#ffffff',
-            fontSize: '1.2rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 10,
-            transition: 'all 0.15s ease',
-          }}
-        >
-          ←
-        </button>
-
-        <button
-          onClick={handleNext}
-          aria-label="Next view"
-          style={{
-            position: 'absolute',
-            top: '50%',
-            right: '20px',
-            transform: 'translateY(-50%)',
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            border: '1px solid var(--border-strong)',
-            background: 'rgba(0, 0, 0, 0.7)',
-            color: '#ffffff',
-            fontSize: '1.2rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 10,
-            transition: 'all 0.15s ease',
-          }}
-        >
-          →
-        </button>
-
-        {/* Progress Dots */}
-        <div style={{
-          position: 'absolute',
-          bottom: '20px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          gap: '8px',
-          zIndex: 10,
-        }}>
-          {MODEL_VIEWS.map((v, i) => (
+          {/* Stationary Horizontally-Aligned Navigation Buttons */}
+          <div className="drone-story-nav">
             <button
-              key={v.title}
-              onClick={() => setCurrentViewIndex(i)}
+              type="button"
+              className="drone-nav-circle"
+              onClick={() => goToStep(stepIndex - 1)}
+              disabled={stepIndex === 0}
+              aria-label="Previous step"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="drone-nav-next"
+              onClick={handleNavNext}
+              aria-label={stepIndex === 0 && !isActivated ? 'Start Journey' : 'Next step'}
+            >
+              <span>{stepIndex === 0 && !isActivated ? 'Start Journey' : currentStep.nextText}</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Right Column: 3D Interactive Canvas */}
+        <div
+          className={`drone-viewer ${isActivated && isReady ? 'ready' : ''} ${isFallback ? 'fallback-active' : ''} ${!isActivated ? 'drone-preview-mode' : ''}`}
+        >
+          {/* Fallback image */}
+          <img
+            className="drone-fallback"
+            src={currentStep.fallbackImage}
+            alt={currentStep.name}
+          />
+
+          {/* Interactive 3D Activation Overlay Button */}
+          {!isActivated && !isFallback && (
+            <button
+              type="button"
+              className="drone-preview-overlay"
+              onClick={handleActivatePreview}
+              aria-label="Activate interactive 3D model viewer"
+              title="Click or tap to activate interactive 3D model"
+            >
+              <div className="drone-preview-card">
+                <div className="drone-preview-icon-wrap">
+                  <svg
+                    className="drone-preview-icon"
+                    viewBox="0 0 24 24"
+                    width="26"
+                    height="26"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                  </svg>
+                </div>
+                <div className="drone-preview-text-wrap">
+                  <span className="drone-preview-title">ACTIVATE 3D VIEWER</span>
+                  <span className="drone-preview-subtitle">Click or tap to inspect model in 3D</span>
+                </div>
+              </div>
+            </button>
+          )}
+
+          {/* 3D Canvas Container */}
+          <div ref={containerRef} className="drone-canvas" />
+
+          {/* Viewer Top Toolbar */}
+          <div className="drone-viewer-top">
+            <div className="drone-status">
+              <span className={`drone-status-dot ${isFallback ? 'error' : ''}`} />
+              <span>{viewStatusText}</span>
+            </div>
+
+            <div className="drone-viewer-top-actions">
+              <button
+                type="button"
+                className="drone-tool-btn"
+                onClick={() => setLayersPanelOpen(!layersPanelOpen)}
+                aria-expanded={layersPanelOpen}
+                disabled={isFallback || !isActivated || !isReady}
+              >
+                Layers <span>≡</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Layers Popover Panel */}
+          {layersPanelOpen && !isFallback && (
+            <div className="drone-layers-panel">
+              <div className="drone-panel-header">
+                <span>SCENE LAYERS</span>
+                <button
+                  type="button"
+                  className="drone-close-btn"
+                  onClick={() => setLayersPanelOpen(false)}
+                  aria-label="Close layers"
+                >
+                  ×
+                </button>
+              </div>
+
+              <label className="drone-layer-label">
+                <span>Terrain & contours</span>
+                <input
+                  type="checkbox"
+                  checked={layers.terrain}
+                  onChange={() => handleToggleLayer('terrain')}
+                />
+              </label>
+
+              <label className="drone-layer-label">
+                <span>Survey & UAV</span>
+                <input
+                  type="checkbox"
+                  checked={layers.survey}
+                  onChange={() => handleToggleLayer('survey')}
+                />
+              </label>
+
+              <label className="drone-layer-label">
+                <span>Magnetic response</span>
+                <input
+                  type="checkbox"
+                  checked={layers.magnetic}
+                  onChange={() => handleToggleLayer('magnetic')}
+                />
+              </label>
+
+              <label className="drone-layer-label">
+                <span>Subsurface targets</span>
+                <input
+                  type="checkbox"
+                  checked={layers.targets}
+                  onChange={() => handleToggleLayer('targets')}
+                />
+              </label>
+
+              <label className="drone-layer-label">
+                <span>Geological shell</span>
+                <input
+                  type="checkbox"
+                  checked={layers.geology}
+                  onChange={() => handleToggleLayer('geology')}
+                />
+              </label>
+
+              <div className="drone-opacity-control">
+                <div className="drone-opacity-label">
+                  <span>Shell opacity</span>
+                  <span>{Math.round(shellOpacity * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={Math.round(shellOpacity * 100)}
+                  onChange={handleOpacityChange}
+                  aria-label="Geological shell opacity"
+                />
+              </div>
+
+              <button
+                type="button"
+                className="drone-restore-btn"
+                onClick={handleRestoreLayers}
+              >
+                Restore step layers
+              </button>
+            </div>
+          )}
+
+          {/* Floating Projected Hotspot */}
+          {hotspotVisible && isActivated && !isFallback && (
+            <div
+              className={`drone-hotspot ${hotspotScreenPos.flipped ? 'drone-hotspot-flipped' : ''}`}
               style={{
-                width: '28px',
-                height: '3px',
-                border: 'none',
-                background: currentViewIndex === i ? '#ffffff' : '#333333',
-                cursor: 'pointer',
-                padding: 0,
-                transition: 'background 0.15s ease',
+                left: `${hotspotScreenPos.x}px`,
+                top: `${hotspotScreenPos.y}px`
               }}
-            />
+            >
+              <div className="drone-hotspot-anchor">
+                <span className="drone-hotspot-halo" />
+                <span className="drone-hotspot-dot" />
+              </div>
+              <div className="drone-hotspot-line" />
+              <div className="drone-hotspot-card">
+                <span className="drone-hotspot-text">{hotspotLabel}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Map Anomaly Legend (visible when magnetic layer is on) */}
+          {layers.magnetic && isActivated && !isFallback && (
+            <div className="drone-map-legend">
+              <span>CALCULATED ΔT / nT</span>
+              <div className="drone-legend-bar" />
+              <div className="drone-legend-ticks">
+                <span>−4.3</span>
+                <span>0</span>
+                <span>+29.2</span>
+              </div>
+            </div>
+          )}
+
+          {/* Loading Indicator */}
+          {isLoading && isActivated && !isFallback && (
+            <div className="drone-loading">
+              <span>Preparing the field atlas</span>
+              <progress max="100" value={loadProgress} />
+            </div>
+          )}
+
+          {/* Viewer Bottom Status & Navigation */}
+          <div className="drone-viewer-bottom">
+            <div className="drone-coord-label">
+              <span>LOCAL ENU</span>
+              <b>{currentStep.viewLabel}</b>
+            </div>
+
+            <div className="drone-view-tools">
+              <button
+                type="button"
+                className="drone-tool-btn"
+                onClick={handleResetView}
+                disabled={isFallback || !isActivated || !isReady}
+                title="Reset to this step's camera"
+              >
+                Reset view
+              </button>
+            </div>
+          </div>
+
+          {/* Interaction Hint */}
+          <div className={`drone-interaction-hint ${!isActivated ? 'preview-mode' : ''}`}>
+            {isFallback
+              ? 'SLIDE NAVIGATION REMAINS AVAILABLE'
+              : !isActivated
+              ? 'CLICK PREVIEW OR START JOURNEY TO ACTIVATE 3D'
+              : !isReady
+              ? 'LOADING 3D MODEL...'
+              : 'DRAG TO ORBIT · SCROLL / PINCH TO ZOOM'}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Timeline Bar */}
+      <footer className="drone-timeline">
+        <div className="drone-timeline-top">
+          <span>FROM MEASUREMENT TO INTERPRETATION</span>
+          <span className="synthetic">SYNTHETIC DEMONSTRATION</span>
+        </div>
+
+        <nav className="drone-timeline-steps" aria-label="Presentation steps">
+          {STEPS.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`drone-step-btn ${stepIndex === idx ? 'active' : ''}`}
+              onClick={() => {
+                if (!isActivated) setIsActivated(true);
+                goToStep(idx);
+              }}
+              aria-label={`Step ${idx + 1}: ${s.name}`}
+            >
+              <span>0{idx + 1}</span>
+              {s.name}
+            </button>
           ))}
+        </nav>
+
+        <div className="drone-timeline-bottom">
+          <span>
+            {String(stepIndex + 1).padStart(2, '0')} / {String(STEPS.length).padStart(2, '0')}
+          </span>
+          <span>Use ← → keys to move through the story</span>
+          <span>3XMAG TECHNOLOGIES INC.</span>
         </div>
-      </div>
+      </footer>
 
-      {/* Side Information Panel */}
-      <div className="drone-info-panel">
-        
-        <div style={{
-          fontFamily: 'var(--font-body)',
-          fontSize: '0.68rem',
-          fontWeight: 600,
-          letterSpacing: '0.14em',
-          textTransform: 'uppercase',
-          color: 'var(--text--secondary)',
-          marginBottom: '1rem',
-        }}>
-          MODEL VIEW {currentViewIndex + 1}
+      {/* Model Notes Modal */}
+      {notesModalOpen && (
+        <div
+          className="drone-modal-backdrop"
+          onClick={() => setNotesModalOpen(false)}
+        >
+          <div
+            className="drone-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="drone-modal-header">
+              <span className="drone-modal-eyebrow">MODEL NOTES</span>
+              <button
+                type="button"
+                className="drone-close-btn"
+                onClick={() => setNotesModalOpen(false)}
+                aria-label="Close dialog"
+              >
+                ×
+              </button>
+            </div>
+
+            <h2>
+              A scientific illustration.
+              <br />A transparent set of assumptions.
+            </h2>
+            <p>
+              This scene demonstrates the logic of UAV magnetometry using a synthetic local
+              site. It contains no measured survey data or confirmed mineral deposit.
+            </p>
+
+            <div className="drone-modal-grid">
+              <div>
+                <h3>The calculation</h3>
+                <p>
+                  911 uniformly magnetized, 2 m cells. Geoana’s analytic rectangular-prism
+                  solver sums the secondary field vectors. The displayed anomaly is the exact
+                  scalar difference |B₀ + Bₛ| − |B₀|.
+                </p>
+                <dl>
+                  <dt>Background field</dt>
+                  <dd>50,000 nT</dd>
+                  <dt>Inclination / declination</dt>
+                  <dd>65° down / 0°</dd>
+                  <dt>Sensor clearance</dt>
+                  <dd>15 m above terrain</dd>
+                  <dt>Map sampling</dt>
+                  <dd>2 m</dd>
+                </dl>
+              </div>
+
+              <div>
+                <h3>The representation</h3>
+                <p>
+                  The anomaly is draped near the surface for readability; it was calculated at
+                  sensor height. Textured target envelopes illustrate assumed susceptibility
+                  contrasts, not mineral identity or exact cell boundaries.
+                </p>
+                <p>
+                  The UAV is schematic. Terrain is fictional. Rock scans and materials are CC0
+                  assets from Poly Haven; brand artwork was supplied by 3XMAG.
+                </p>
+              </div>
+            </div>
+
+            <h3>Limits</h3>
+            <p>
+              No remanence, self-demagnetization, interactions, noise, instrument drift or
+              survey-error model. This is a forward model, not an inversion. Ground validation
+              and complementary evidence are needed to interpret a field anomaly.
+            </p>
+
+            <div className="drone-modal-links">
+              <a
+                href="/models/SCIENTIFIC_MODEL.md"
+                download="SCIENTIFIC_MODEL.md"
+                className="drone-modal-link"
+              >
+                Scientific model notes ↓
+              </a>
+              <a
+                href="/models/synthetic_survey.csv"
+                download="synthetic_survey.csv"
+                className="drone-modal-link"
+              >
+                Synthetic data CSV ↓
+              </a>
+              <a
+                href="/models/ASSET_CREDITS.md"
+                download="ASSET_CREDITS.md"
+                className="drone-modal-link"
+              >
+                Asset credits ↓
+              </a>
+            </div>
+          </div>
         </div>
-
-        <h3 style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: '1.8rem',
-          fontWeight: 800,
-          color: '#ffffff',
-          textTransform: 'uppercase',
-          lineHeight: 1.05,
-          marginBottom: '1rem',
-        }}>
-          {currentView.title}
-        </h3>
-
-        <p style={{
-          fontFamily: 'var(--font-body)',
-          fontSize: '0.88rem',
-          color: 'var(--text-secondary)',
-          lineHeight: 1.6,
-          margin: 0,
-        }}>
-          {currentView.description}
-        </p>
-
-        <div style={{
-          marginTop: '2.5rem',
-          fontFamily: 'var(--font-display)',
-          fontSize: '1.4rem',
-          fontWeight: 700,
-          color: '#ffffff',
-        }}>
-          {String(currentViewIndex + 1).padStart(2, '0')}
-          <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-          {String(MODEL_VIEWS.length).padStart(2, '0')}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

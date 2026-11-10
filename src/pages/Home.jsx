@@ -240,7 +240,7 @@ export default function Home() {
       <section className="drone-3d-section" id="drone">
         <div className="container">
           <div className="section-header text-center" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">Autonomous Hardware</span>
+            <span className="section-badge">Subsurface Intelligence</span>
             <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
               {getField('hardware', 'drone.model_name', '3XMAG-X6 Survey Drone')}
             </h2>
@@ -248,7 +248,7 @@ export default function Home() {
               {getField('hardware', 'drone.description', 'Interactive hardware inspector — custom composite hexacopter with active blue-gimbal magnetometer array.')}
             </p>
           </div>
-          <div style={{ maxWidth: '960px', margin: '3rem auto 0' }}>
+          <div style={{ maxWidth: '1280px', margin: '3rem auto 0', width: '100%' }}>
             <DroneModel3D />
           </div>
         </div>

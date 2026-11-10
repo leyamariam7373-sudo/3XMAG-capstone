@@ -1,0 +1,16 @@
+{
+  "revision": 6,
+  "size_bytes": 6929432,
+  "size_MB": 6.929,
+  "triangles": 93843,
+  "mesh_objects": 57,
+  "units": "metres",
+  "up_axis": "+Y",
+  "max_texture_px": 1024,
+  "embedded_images": 21,
+  "validator_errors": 0,
+  "validator_warnings": 0,
+  "validator_infos": 9,
+  "blender_version": "4.5.3 LTS",
+  "source_display": "Textured presentation envelopes; exact computational source cells are supplied separately."
+}
