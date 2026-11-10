@@ -1104,6 +1104,11 @@
   color: #59737c;
 }
 
+.drone-interaction-hint.preview-mode,
+.drone-viewer.drone-preview-mode .drone-interaction-hint {
+  color: #ffd700;
+}
+
 /* Loading overlay */
 .drone-loading {
   position: absolute;
@@ -1542,10 +1547,6 @@
   .drone-preview-card {
     display: none;
   }
-  .drone-interaction-hint.preview-mode,
-  .drone-viewer.drone-preview-mode .drone-interaction-hint {
-    color: #ffd700;
-  }
 }
 
 @media (width < 640px) {
@@ -1554,10 +1555,6 @@
   }
   .drone-preview-card {
     display: none;
-  }
-  .drone-interaction-hint.preview-mode,
-  .drone-viewer.drone-preview-mode .drone-interaction-hint {
-    color: #ffd700;
   }
 }
 
