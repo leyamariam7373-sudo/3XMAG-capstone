@@ -1,0 +1,9 @@
+{
+  "Blender": "4.5.3 LTS",
+  "Python": "3.11.17",
+  "package": "Official bpy",
+  "render_engine": "Cycles CPU",
+  "color_management": "AgX / Medium High Contrast",
+  "native_file": "3XMAG_Studio.blend",
+  "textures_packed": true
+}

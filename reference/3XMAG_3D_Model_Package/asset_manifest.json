@@ -1,0 +1,74 @@
+{
+  "revision": 6,
+  "retrieved_on": "2026-10-19",
+  "license": "CC0-1.0",
+  "georeferenced": false,
+  "source_links": [
+    "https://polyhaven.com/a/boulder_01",
+    "https://polyhaven.com/a/rock_face_01",
+    "https://polyhaven.com/a/aerial_grass_rock",
+    "https://polyhaven.com/a/rock_boulder_cracked"
+  ],
+  "files": [
+    {
+      "file": "assets/aerial_grass_rock_diff_1k.jpg",
+      "bytes": 666655,
+      "sha256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d"
+    },
+    {
+      "file": "assets/aerial_grass_rock_nor_gl_1k.jpg",
+      "bytes": 904956,
+      "sha256": "1aa3e23bff453f152e089b9f83aa36b4901651e019f7e2ca01d5331a9bbbda78"
+    },
+    {
+      "file": "assets/aerial_grass_rock_arm_1k.jpg",
+      "bytes": 216829,
+      "sha256": "95d8f5180bafaab3f76c394cee3dca9b4f8ca6531281c00c4a06e4485d0ab956"
+    },
+    {
+      "file": "assets/terrain_graphite_1k.jpg",
+      "bytes": 221945,
+      "sha256": "373729a2ed24bcc71074f3cb2528362cca9e243e942a2134dacc7456ec9e95e1"
+    },
+    {
+      "file": "assets/rock_face_01_original.glb",
+      "bytes": 1125628,
+      "sha256": "67c1d28c52ba64c74553cea4204c709eadc3349b81775bc19c951402083da3d1"
+    },
+    {
+      "file": "assets/rock_face_01_low.glb",
+      "bytes": 620324,
+      "sha256": "234dac90da3342ecab598c6874f6bcac00f477fc5699f0e65822d12cd8a7593d"
+    },
+    {
+      "file": "assets/boulder_01_high.glb",
+      "bytes": 811444,
+      "sha256": "639f743ee44e15a8306bcda00baf37455894e3be9b274f4e87fd469894ede869"
+    },
+    {
+      "file": "assets/boulder_01_low.glb",
+      "bytes": 646524,
+      "sha256": "06a3b3ad042e35e58002c7ea37e03d824c0873f21dbc0f5839ab5e7fe38dcc3e"
+    },
+    {
+      "file": "assets/rock_boulder_cracked_diff_1k.jpg",
+      "bytes": 336497,
+      "sha256": "13ed00e734f2b2958cce54a209b14b033fb4968bdf15dd9e218f529a05d41550"
+    },
+    {
+      "file": "assets/rock_boulder_cracked_nor_gl_1k.jpg",
+      "bytes": 346996,
+      "sha256": "72c97229a01cd127d2e703ad31ea56a72fabd7242a0219cae3beee8a4786e9e1"
+    },
+    {
+      "file": "assets/rock_boulder_cracked_arm_1k.jpg",
+      "bytes": 98516,
+      "sha256": "822e211e4638fcd14c8ea90f5e377775d4315023bc615b081a1173c4ca0b736e"
+    },
+    {
+      "file": "assets/source_graphite_1k.jpg",
+      "bytes": 269268,
+      "sha256": "1c752632fdc50eb552665012bf5f8179c0b01e7ea5521acd2913e7683e78d284"
+    }
+  ]
+}

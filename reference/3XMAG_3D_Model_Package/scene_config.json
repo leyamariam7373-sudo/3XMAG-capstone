@@ -1,0 +1,137 @@
+{
+  "title": "3XMAG / Field Intelligence",
+  "revision": 6,
+  "units": "metres",
+  "up_axis": "+Y",
+  "origin": "Terrain footprint centre, elevation datum 0 m",
+  "terrain_footprint_m": [
+    100,
+    84
+  ],
+  "camera": {
+    "position": [
+      128.0,
+      113.0,
+      175.0
+    ],
+    "target": [
+      0.0,
+      -2.0,
+      -2.0
+    ],
+    "vertical_fov_degrees": 35,
+    "near": 0.1,
+    "far": 1200
+  },
+  "groups": [
+    "Terrain",
+    "Geology",
+    "Interpreted_Targets",
+    "Magnetic_Data",
+    "Survey_Lines",
+    "UAV",
+    "Context",
+    "Presentation",
+    "Topography",
+    "Structural_Framework",
+    "Survey_Profile",
+    "Annotations",
+    "Reference_Station",
+    "Surface_Assets"
+  ],
+  "hotspots": [
+    {
+      "id": "acquisition",
+      "label": "UAV magnetometer",
+      "position": [
+        -24.0,
+        23.18901539265933,
+        14.0
+      ],
+      "description": "Schematic aircraft with a suspended magnetic sensor; not proprietary product CAD."
+    },
+    {
+      "id": "map",
+      "label": "Magnetic anomaly map",
+      "position": [
+        20.0,
+        6.055190782386223,
+        -18.0
+      ],
+      "description": "Calculated total-field anomaly in nT at sensor height +15 m AGL, draped near terrain only for display."
+    },
+    {
+      "id": "body",
+      "label": "Assumed extended magnetic source",
+      "position": [
+        8.0,
+        -8.0,
+        25.0
+      ],
+      "description": "Assumed extended susceptibility contrast: 0.025 SI. Smoothed parametric envelope for presentation; the exact computational cells are supplied in the analysis model and CSV."
+    },
+    {
+      "id": "compact",
+      "label": "Compact magnetic source",
+      "position": [
+        30.0,
+        -7.0,
+        -14.0
+      ],
+      "description": "Assumed 0.050 SI susceptibility contrast. Mineral identity is not established."
+    },
+    {
+      "id": "profile",
+      "label": "Survey profile",
+      "position": [
+        0.0,
+        17.4298863801962,
+        14.0
+      ],
+      "description": "Calculated profile along N=-14 m at sensor height +15 m AGL; quantitative chart supplied in the preview."
+    },
+    {
+      "id": "reference",
+      "label": "Ground reference station",
+      "position": [
+        -43.0,
+        4.251977840095535,
+        31.0
+      ],
+      "description": "Schematic reference station included to communicate the acquisition workflow."
+    }
+  ],
+  "layer_presets": {
+    "overview": {
+      "hide": []
+    },
+    "geology": {
+      "hide": [
+        "Magnetic_Data",
+        "Survey_Lines",
+        "Survey_Profile",
+        "UAV"
+      ]
+    },
+    "acquisition": {
+      "hide": [
+        "Magnetic_Data",
+        "Interpreted_Targets",
+        "Survey_Profile"
+      ]
+    },
+    "data": {
+      "hide": [
+        "UAV",
+        "Survey_Lines",
+        "Annotations",
+        "Reference_Station"
+      ]
+    }
+  },
+  "notes": [
+    "Semi-transparent RGBA textures use glTF alphaMode BLEND.",
+    "No animation, camera, lights or interactive controls embedded.",
+    "Synthetic forward model, not field measurements or an inversion result."
+  ]
+}

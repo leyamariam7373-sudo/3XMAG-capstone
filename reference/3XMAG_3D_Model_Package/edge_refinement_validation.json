@@ -1,0 +1,18 @@
+{
+  "Datum_Base": {
+    "base_faces": 12,
+    "refined_faces": 104
+  },
+  "UAV_Avionics_Enclosure": {
+    "base_faces": 12,
+    "refined_faces": 104
+  },
+  "UAV_Lower_Frame_Plate": {
+    "base_faces": 12,
+    "refined_faces": 104
+  },
+  "UAV_Battery_Module": {
+    "base_faces": 12,
+    "refined_faces": 104
+  }
+}
