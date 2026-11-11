@@ -8,6 +8,7 @@ import WebsiteContentView from './WebsiteContentView';
 import ClientsView from './ClientsView';
 import UsersRolesView from './UsersRolesView';
 import AuditLogView from './AuditLogView';
+import AnalyticsDashboard from '../../pages/admin/AnalyticsDashboard';
 
 export default function AdminPortal({ onNavigateHome }) {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -28,6 +29,8 @@ export default function AdminPortal({ onNavigateHome }) {
     switch (currentTab) {
       case 'dashboard':
         return <AdminDashboard onSelectTab={setCurrentTab} />;
+      case 'analytics':
+        return <AnalyticsDashboard />;
       case 'inquiries':
         return (
           <InquiriesView 
