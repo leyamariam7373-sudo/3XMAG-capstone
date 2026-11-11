@@ -275,13 +275,16 @@ export default function AdminDashboard({ onSelectTab }) {
               Aurora Critical Minerals and Laurentian Forestry scopes pending formal survey quotes.
             </p>
           </div>
-          <button 
-            type="button"
-            onClick={() => onSelectTab('inquiries')} 
-            className="mt-3 text-xs font-medium text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer bg-transparent border-none p-0 text-left"
-          >
-            Review &amp; Quote &rarr;
-          </button>
+          <div className="pt-3 border-t border-amber-100/80 mt-3">
+            <button 
+              type="button"
+              onClick={() => onSelectTab('inquiries')} 
+              className="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-transparent p-0 flex items-center gap-1 transition-colors cursor-pointer border-none"
+              style={{ background: 'transparent', border: 'none', padding: 0 }}
+            >
+              Review &amp; Quote &rarr;
+            </button>
+          </div>
         </div>
 
         {/* Card 2: Overdue Delivery */}
@@ -299,13 +302,16 @@ export default function AdminDashboard({ onSelectTab }) {
               Mer Bleue Ordnance Mapping target delivery was Apr 15. Final QA sign-off pending.
             </p>
           </div>
-          <button 
-            type="button"
-            onClick={() => onSelectTab('projects')} 
-            className="mt-3 text-xs font-medium text-rose-700 hover:text-rose-800 flex items-center gap-1 cursor-pointer bg-transparent border-none p-0 text-left"
-          >
-            View Timeline &rarr;
-          </button>
+          <div className="pt-3 border-t border-rose-100/80 mt-3">
+            <button 
+              type="button"
+              onClick={() => onSelectTab('projects')} 
+              className="text-xs font-semibold text-rose-800 hover:text-rose-900 bg-transparent p-0 flex items-center gap-1 transition-colors cursor-pointer border-none"
+              style={{ background: 'transparent', border: 'none', padding: 0 }}
+            >
+              View Timeline &rarr;
+            </button>
+          </div>
         </div>
 
         {/* Card 3: Call Request */}
@@ -322,13 +328,16 @@ export default function AdminDashboard({ onSelectTab }) {
               Markus Tremblay requested video call regarding Algonquin LiDAR canopy penetration.
             </p>
           </div>
-          <button 
-            type="button"
-            onClick={() => onSelectTab('inquiries')} 
-            className="mt-3 text-xs font-medium text-blue-700 hover:text-blue-800 flex items-center gap-1 cursor-pointer bg-transparent border-none p-0 text-left"
-          >
-            Schedule Call &rarr;
-          </button>
+          <div className="pt-3 border-t border-blue-100/80 mt-3">
+            <button 
+              type="button"
+              onClick={() => onSelectTab('inquiries')} 
+              className="text-xs font-semibold text-blue-800 hover:text-blue-900 bg-transparent p-0 flex items-center gap-1 transition-colors cursor-pointer border-none"
+              style={{ background: 'transparent', border: 'none', padding: 0 }}
+            >
+              Schedule Call &rarr;
+            </button>
+          </div>
         </div>
       </div>
 

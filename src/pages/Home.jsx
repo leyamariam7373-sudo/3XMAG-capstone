@@ -220,22 +220,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── INTERACTIVE MAP ── */}
-      <section className="map-section" id="map">
-        <div className="container">
-          <div className="section-header" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">Field Operations</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-              {getField('map', 'map.headline', 'Survey Operations Map')}
-            </h2>
-            <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
-              {getField('map', 'map.subhead', 'Explore field deployments across Canada and North America. Click any pin to view project details.')}
-            </p>
-          </div>
-          <OLInteractiveMap />
-        </div>
-      </section>
-
       {/* ── 3D DRONE MODEL ── */}
       <section className="drone-3d-section" id="drone">
         <div className="container">
@@ -251,6 +235,22 @@ export default function Home() {
           <div style={{ maxWidth: '1280px', margin: '3rem auto 0', width: '100%' }}>
             <DroneModel3D />
           </div>
+        </div>
+      </section>
+
+      {/* ── INTERACTIVE MAP ── */}
+      <section className="map-section" id="map">
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <span className="section-badge">Field Operations</span>
+            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+              {getField('map', 'map.headline', 'Survey Operations Map')}
+            </h2>
+            <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
+              {getField('map', 'map.subhead', 'Explore field deployments across Canada and North America. Click any pin to view project details.')}
+            </p>
+          </div>
+          <OLInteractiveMap />
         </div>
       </section>
 

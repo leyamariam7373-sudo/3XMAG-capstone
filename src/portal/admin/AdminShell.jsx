@@ -13,7 +13,8 @@ import {
   Menu,
   X,
   UserCheck,
-  ChevronRight
+  ChevronRight,
+  ChartNoAxesCombined
 } from 'lucide-react';
 import '../portalStyles.css';
 
@@ -23,6 +24,7 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, ch
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['super_admin', 'project_manager', 'editor'] },
+    { id: 'analytics', label: 'Analytics', icon: ChartNoAxesCombined, roles: ['super_admin', 'project_manager', 'editor'] },
     { id: 'inquiries', label: 'Inquiries', icon: Inbox, roles: ['super_admin', 'project_manager'], badge: inquiries.filter(i => i.status === 'New').length },
     { id: 'projects', label: 'Projects', icon: FolderKanban, roles: ['super_admin', 'project_manager'], badge: projects.filter(p => p.status === 'active').length },
     { id: 'map', label: 'Map Operations', icon: MapIcon, roles: ['super_admin', 'project_manager'] },
@@ -132,9 +134,14 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, ch
                       onSelectTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`portal-nav-item ${isActive ? 'active' : ''}`}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors portal-nav-item ${
+                      isActive
+                        ? 'active bg-zinc-900 text-white shadow-xs'
+                        : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+                    }`}
+                    title={item.id === 'analytics' ? 'Open Operations Analytics' : undefined}
                   >
-                    <Icon size={15} />
+                    <Icon size={16} className="flex-shrink-0" />
                     <span>{item.label}</span>
                     {item.badge !== undefined && item.badge > 0 && (
                       <span className={`p-badge ${isActive ? 'p-badge-quoted' : 'p-badge-green'}`} style={{ marginLeft: 'auto', padding: '1px 5px', fontSize: '0.64rem' }}>
