@@ -1,3 +1,4 @@
+
 import './ClientPortalNav.css';
 import React, { useState, useContext } from 'react';
 import { AppContext } from '../context/AppContext';
@@ -15,6 +16,7 @@ import {
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
 
@@ -83,6 +85,7 @@ export default function Navbar() {
           onClick={() => handleNavigate('home')}
         >
           <span className="logo-mark">3X</span>
+
           <span className="logo-name">
             MAG
             <span className="logo-sub"> technologies</span>
@@ -160,12 +163,11 @@ export default function Navbar() {
         {/* Right Navigation Actions */}
         <div className="nav-actions">
 
+          {/* Emma's Client Portal */}
           <button
             type="button"
-            onClick={() => handleNavigate('project-files')}
-            className={`client-portal-nav ${
-              isActive('project-files')
-            }`}
+            onClick={() => handleNavigate('portal')}
+            className={`client-portal-nav ${isActive('portal')}`}
           >
             CLIENT PORTAL
             <span aria-hidden="true">↗</span>
@@ -247,8 +249,8 @@ export default function Navbar() {
 
             <button
               type="button"
-              onClick={() => handleNavigate('project-files')}
-              className={`mobile-nav-sublink ${isActive('project-files')}`}
+              onClick={() => handleNavigate('portal')}
+              className={`mobile-nav-sublink ${isActive('portal')}`}
             >
               <FolderOpen size={15} />
               <span>Client Portal</span>
@@ -257,6 +259,7 @@ export default function Navbar() {
             <button
               onClick={() => handleNavigate('contact')}
               className="btn btn-primary mobile-cta-btn"
+              style={{ marginTop: '0.75rem' }}
             >
               Contact Us →
             </button>

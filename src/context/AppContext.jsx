@@ -4,18 +4,107 @@ import {
   addInquiry          as repoAddInquiry,
   updateInquiryStatus as repoUpdateStatus,
 } from '../lib/inquiryRepository';
+import { fetchSiteContentFromSupabase } from '../lib/supabaseService';
 
 export const AppContext = createContext();
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 
+const getInitialRoute = () => {
+  const path = window.location.pathname.toLowerCase();
+  // Legacy CRM redirect: gracefully redirect to new React portals
+  if (path === '/crm' || path.startsWith('/crm/')) {
+    const targetRoute = path.includes('admin') ? 'admin' : 'portal';
+    window.history.replaceState(null, '', `/${targetRoute}`);
+    return targetRoute;
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    return 'admin';
+  }
+  if (path === '/portal' || path.startsWith('/portal/')) {
+    return 'portal';
+  }
+  const routeMap = {
+    '/about': 'about',
+    '/procedures': 'procedures',
+    '/methods': 'methods',
+    '/methods/uav-aeromagnetics': 'method-uav-mag',
+    '/methods/lidar': 'method-lidar',
+    '/methods/radiometrics': 'method-radiometrics',
+    '/industries/mining-critical-minerals': 'client-mining',
+    '/industries/defense-government': 'client-defense',
+    '/industries/environmental-infrastructure': 'client-env',
+    '/industries/research-collaboration': 'client-collab',
+    '/contact': 'contact',
+    '/admin/inquiries': 'admin',
+  };
+
+  return routeMap[path] || 'home';
+};
+
 export const AppProvider = ({ children }) => {
-  const [currentRoute,      setCurrentRoute]      = useState('home');
+  const [currentRoute,      setCurrentRoute]      = useState(getInitialRoute);
   const [inquiries,         setInquiries]         = useState([]);
   const [inquiriesLoading,  setInquiriesLoading]  = useState(true);
   const [inquiriesError,    setInquiriesError]    = useState(null);
   const [mapCategoryFilter, setMapCategoryFilter] = useState('all');
   const [selectedMethod,    setSelectedMethod]    = useState('method-uav-mag');
+
+  // ── Real-Time Live Website Content for CMS Preview ───────────────────────
+  const [liveSiteContent, setLiveSiteContent] = useState(() => {
+    try {
+      const saved = localStorage.getItem('3xmag_site_content_drafts');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return null;
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteContentFromSupabase().then(dbContent => {
+      if (active && dbContent && Object.keys(dbContent).length > 0) {
+        setLiveSiteContent(prev => ({ ...(prev || {}), ...dbContent }));
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const handleMessage = (e) => {
+      if (e.data?.type === '3XMAG_CMS_PREVIEW_UPDATE') {
+        setLiveSiteContent(e.data.payload);
+      }
+      if (e.data?.type === '3XMAG_CMS_NAVIGATE') {
+        if (e.data.route) {
+          setCurrentRoute(e.data.route);
+        }
+        if (e.data.sectionId) {
+          setTimeout(() => {
+            const el = document.getElementById(e.data.sectionId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 100);
+        }
+      }
+      if (e.data?.type === '3XMAG_CMS_SCROLL_TO') {
+        const targetId = e.data.sectionId;
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+
+    // If loaded inside an iframe (like CMS preview), signal ready to parent CMS
+    try {
+      if (window.self !== window.top) {
+        window.parent.postMessage({ type: '3XMAG_PREVIEW_READY' }, '*');
+      }
+    } catch (err) {}
+
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   // ── Load inquiries on mount ─────────────────────────────────────────────
   const loadInquiries = useCallback(async () => {
@@ -103,6 +192,8 @@ export const AppProvider = ({ children }) => {
       setMapCategoryFilter,
       selectedMethod,
       setSelectedMethod,
+      liveSiteContent,
+      setLiveSiteContent,
     }}>
       {children}
     </AppContext.Provider>

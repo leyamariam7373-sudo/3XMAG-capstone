@@ -1,0 +1,36 @@
+{
+  "far_field_prism_vs_dipole_relative_error": 8.314718742861972e-10,
+  "magnetization_linearity_max_error_T": 0.0,
+  "source_grid_refinement_2m_vs_1m": {
+    "probe_points_ENU_m": [
+      [
+        10.0,
+        -14.0,
+        17.872333345052613
+      ],
+      [
+        30.0,
+        14.0,
+        19.283438574787436
+      ],
+      [
+        -30.0,
+        20.0,
+        25.82396480916462
+      ]
+    ],
+    "coarse_tmi_nT": [
+      28.567738459957205,
+      10.284003139929233,
+      -1.2356803723217253
+    ],
+    "fine_tmi_nT": [
+      28.757613018517752,
+      11.292236067305664,
+      -1.2720790287223926
+    ],
+    "max_absolute_difference_nT": 1.0082329273764312
+  },
+  "finite_grid_values": true,
+  "not_field_validation": true
+}

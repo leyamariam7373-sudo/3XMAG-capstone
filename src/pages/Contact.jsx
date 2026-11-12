@@ -23,7 +23,7 @@ const STEPS = [
 const TOTAL_STEPS = STEPS.length;
 
 export default function Contact() {
-  const { addInquiry } = useContext(AppContext);
+  const { addInquiry, navigateTo } = useContext(AppContext);
   const fileInputRef = useRef(null);
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -170,6 +170,22 @@ export default function Contact() {
           <p className="page-hero-subtitle" style={{ margin: '0 auto' }}>
             Submit your project requirements in 4 steps. Your progress is saved as you navigate between steps.
           </p>
+
+          {/* Already have a login link for existing clients */}
+          <div className="flex items-center justify-center gap-1.5 text-xs text-zinc-400 mt-3 mb-6" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.375rem', fontSize: '0.8rem', color: '#a1a1aa', marginTop: '0.85rem', marginBottom: '1rem' }}>
+            <span>Already have a login?</span>
+            <a
+              href="/portal"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('portal');
+              }}
+              className="text-white hover:text-zinc-200 font-medium underline underline-offset-4 transition-colors"
+              style={{ color: '#ffffff', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '4px', cursor: 'pointer' }}
+            >
+              Sign in &rarr;
+            </a>
+          </div>
         </div>
       </section>
 
@@ -481,6 +497,15 @@ export default function Contact() {
                       ) : (
                         <div
                           onClick={() => fileInputRef.current?.click()}
+                          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const files = e.dataTransfer?.files;
+                            if (files && files[0]) {
+                              handleFileChange({ target: { files: [files[0]] } });
+                            }
+                          }}
                           style={{
                             border: '1px dashed var(--border-color)',
                             padding: '2rem',

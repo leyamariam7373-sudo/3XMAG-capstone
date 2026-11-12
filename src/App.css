@@ -173,6 +173,57 @@
   flex-shrink: 0;
 }
 
+.nav-signin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  padding: 0.4rem 0.85rem;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.nav-signin-link:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  text-decoration: none;
+}
+.nav-signin-icon {
+  opacity: 0.75;
+  transition: opacity 0.2s ease;
+}
+.nav-signin-link:hover .nav-signin-icon {
+  opacity: 1;
+}
+
+.mobile-signin-link {
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-color);
+  margin-top: 0.5rem;
+}
+.mobile-signin-link:hover {
+  color: var(--text-primary);
+}
+
 .nav-contact-link {
   display: flex;
   align-items: center;
@@ -565,7 +616,8 @@
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.08em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
+
   padding-top: 0.35rem;
   transition: color var(--transition-fast);
 }
@@ -747,14 +799,6 @@
   flex-shrink: 0;
 }
 
-/* ============================
-   3D DRONE SECTION
-   ============================ */
-.drone-3d-section {
-  padding: 7rem 0;
-  background: var(--bg-void);
-  border-top: 1px solid var(--border-color);
-}
 
 /* ============================
    CASE STUDIES — 2-col image tiles
@@ -939,7 +983,7 @@
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   background: none;
   border: none;
   cursor: pointer;
@@ -951,7 +995,7 @@
 .footer-copy {
   font-family: var(--font-body);
   font-size: 0.72rem;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   letter-spacing: 0.04em;
 }
 
@@ -970,7 +1014,7 @@
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   margin-bottom: 1rem;
   display: block;
 }
@@ -1024,7 +1068,7 @@
   font-family: var(--font-body);
   font-size: 0.65rem;
   letter-spacing: 0.12em;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   margin-bottom: 1rem;
   text-transform: uppercase;
 }
@@ -1227,7 +1271,6 @@
   .service-cta { display: none; }
   .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
   .content-grid-2 { grid-template-columns: 1fr; gap: 2rem; }
-  .content-grid-3 { grid-template-columns: 1fr 1fr; }
   .stats-strip { grid-template-columns: repeat(2, 1fr); }
   .stat-item:nth-child(2) { border-right: none; }
 }

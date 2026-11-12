@@ -2,8 +2,8 @@
 
 :root {
   /* === Core Palette — Black/White/Gray only === */
-  --bg-void:    #000000;
-  --bg-dark:    #0a0a0a;
+  --bg-void:    #111111 ;
+  --bg-dark:    #101010;
   --bg-surface: #111111;
   --bg-raised:  #181818;
   --bg-muted:   #222222;
@@ -218,7 +218,7 @@ img {
   font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 500;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   margin-bottom: 1rem;

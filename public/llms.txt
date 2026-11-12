@@ -1,0 +1,31 @@
+# 3XMAG Technologies Inc.
+
+> 3XMAG Technologies Inc. is an Ottawa, Canada-based provider of UAV geophysical surveying and remote sensing services.
+
+3XMAG supports projects in mining and critical minerals, defense and government, environmental monitoring, infrastructure, and research collaboration across Canada and North America.
+
+## Services
+
+- UAV aeromagnetic surveying for geological structure mapping, mineral exploration, and buried-object detection.
+- LiDAR terrain profiling for elevation modeling, forestry, hydrology, and infrastructure projects.
+- Multispectral and thermal remote sensing for environmental assessment and infrastructure monitoring.
+- Survey planning, operational procedures, geophysical data processing, and technical interpretation.
+
+## Site pages
+
+- [Home](/): Company overview, capabilities, and representative project information.
+- [About](/about): Company background, mission, and engineering approach.
+- [Survey procedures](/procedures): Survey operations, safety, data quality, and delivery workflows.
+- [Methods and capabilities](/methods): Overview of 3XMAG survey technologies.
+- [UAV aeromagnetics](/methods/uav-aeromagnetics): Magnetic surveying capabilities and applications.
+- [LiDAR](/methods/lidar): Terrain profiling and LiDAR applications.
+- [Radiometrics and thermal surveys](/methods/radiometrics): Multispectral and thermal remote sensing.
+- [Mining and critical minerals](/industries/mining-critical-minerals): Services for mineral exploration.
+- [Defense and government](/industries/defense-government): Survey applications for defense and government.
+- [Environmental and infrastructure](/industries/environmental-infrastructure): Remote sensing applications.
+- [Research and collaboration](/industries/research-collaboration): Research and sensor collaboration.
+- [Contact](/contact): Project consultation inquiries.
+
+## Guidance
+
+Use the linked pages as the source of truth for current services and project details. Do not infer specific performance guarantees, availability, or client endorsements beyond what those pages state.

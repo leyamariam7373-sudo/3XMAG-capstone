@@ -1,0 +1,18 @@
+3D Model
+	• Preferred format: GLB (.glb)
+	• Target file size: 10–15 MB maximum, ideally under 10 MB for mobile performance
+	• Target geometry: approximately 100,000 triangles or fewer for the web-optimized version
+	• Scale: real-world scale using meters
+	• Origin: centred around a logical reference point on the model
+	• Orientation: model should be provided upright and in a consistent orientation
+Textures
+	• Preferred formats: PNG or JPEG
+	• Maximum recommended resolution: 2048 × 2048 (2K)
+	• Lower-resolution textures can be used for smaller or less visible components to improve performance
+Animations / Movable Components
+	• Animations or movable parts are not required unless there are specific components you would like users to interact with or demonstrate.
+	• If animations are desired, please let us know which components should move or what functionality should be demonstrated.
+Website Interaction
+	• We can configure the default camera position and viewing angle within the website.
+	• If desired, we can also add interactive hotspots or labels to identify important components of the model.
+	• For mobile devices where the full 3D model may not perform well, we can use an optimized static image as a backup.
