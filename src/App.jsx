@@ -1,3 +1,4 @@
+
 import React, { useContext } from 'react';
 import { AppContext } from './context/AppContext';
 import Navbar from './components/Navbar';
@@ -9,6 +10,7 @@ import Methods from './pages/Methods';
 import Procedures from './pages/Procedures';
 import Contact from './pages/Contact';
 import AdminInquiries from './pages/AdminInquiries';
+import ProjectFiles from './components/ProjectFiles';
 import './App.css';
 
 export default function App() {
@@ -36,6 +38,8 @@ export default function App() {
         return <Contact />;
       case 'admin-inquiries':
         return <AdminInquiries />;
+      case 'project-files':
+        return <ProjectFiles />;
       default:
         return <Home />;
     }

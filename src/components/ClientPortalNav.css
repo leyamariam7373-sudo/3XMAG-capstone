@@ -1,0 +1,48 @@
+
+.client-portal-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 11px 16px;
+
+  background: transparent;
+  color: #fff;
+
+  border: 1px solid #555;
+  border-radius: 0;
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1.2;
+  text-transform: uppercase;
+
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.client-portal-nav:hover,
+.client-portal-nav.active {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+
+.client-portal-nav:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .client-portal-nav {
+    display: none;
+  }
+}

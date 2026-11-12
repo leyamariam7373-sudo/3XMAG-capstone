@@ -1,0 +1,490 @@
+
+.pf-page {
+  min-height: 100vh;
+  background: #080808;
+  color: #fff;
+  padding: 100px 24px 90px;
+  font-family: inherit;
+}
+
+.pf-container {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.pf-heading {
+  margin-bottom: 36px;
+}
+
+.pf-eyebrow,
+.pf-section-label,
+.pf-field-label,
+.pf-detail-label {
+  display: block;
+  color: #929292;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.pf-heading h1 {
+  margin: 14px 0 16px;
+  color: #fff;
+  font-size: clamp(30px, 5vw, 54px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.pf-heading p {
+  max-width: 690px;
+  color: #aaa;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.pf-demo-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding: 16px 18px;
+  border: 1px solid #393939;
+  background: #141414;
+  color: #bbb;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.pf-demo-warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pf-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  align-items: stretch;
+}
+
+.pf-panel {
+  padding: 30px;
+  background: #111;
+  border: 1px solid #292929;
+}
+
+.pf-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 28px;
+}
+
+.pf-panel-header h2 {
+  margin: 9px 0 0;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.pf-panel-header > svg {
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+.pf-project-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.pf-project-tabs button {
+  padding: 11px 16px;
+  border: 1px solid #333;
+  background: transparent;
+  color: #aaa;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pf-project-tabs button.active {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+}
+
+.pf-field-label {
+  margin-bottom: 12px;
+}
+
+.pf-select,
+.pf-input,
+.pf-textarea {
+  display: block;
+  width: 100%;
+  padding: 14px 15px;
+  border: 1px solid #444;
+  border-radius: 0;
+  background: #191919;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.pf-select:focus,
+.pf-input:focus,
+.pf-textarea:focus {
+  border-color: #fff;
+}
+
+.pf-select:disabled {
+  opacity: 0.55;
+}
+
+.pf-textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.pf-project-details {
+  margin: 20px 0 24px;
+  padding: 20px;
+  background: #191919;
+  border: 1px solid #292929;
+}
+
+.pf-project-details p {
+  margin: 10px 0 18px;
+  color: #c1c1c1;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.pf-detail-label {
+  font-size: 10px;
+}
+
+.pf-project-status {
+  display: inline-block;
+  padding: 7px 10px;
+  background: #292929;
+  color: #ddd;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.pf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.pf-button-primary {
+  border: 1px solid #fff;
+  background: #fff;
+  color: #000;
+}
+
+.pf-button-primary:hover:not(:disabled) {
+  background: #d8d8d8;
+  border-color: #d8d8d8;
+}
+
+.pf-button-outline {
+  border: 1px solid #555;
+  background: transparent;
+  color: #fff;
+}
+
+.pf-button-outline:hover:not(:disabled) {
+  background: #262626;
+}
+
+.pf-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pf-project-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.pf-current-project {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #333;
+  background: #191919;
+}
+
+.pf-current-project span {
+  color: #888;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+.pf-current-project strong {
+  color: #fff;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.pf-upload-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  min-height: 245px;
+  padding: 28px 18px;
+  border: 1px dashed #555;
+  background: #161616;
+  text-align: center;
+}
+
+.pf-upload-area > svg {
+  color: #bbb;
+}
+
+.pf-upload-area h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 17px;
+}
+
+.pf-upload-area p {
+  margin: 0;
+  color: #999;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.pf-muted {
+  color: #999;
+  font-size: 12px;
+}
+
+.pf-files-panel {
+  margin-top: 22px;
+}
+
+.pf-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 170px;
+  color: #888;
+  text-align: center;
+}
+
+.pf-empty-state p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.pf-file-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-file-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid #292929;
+}
+
+.pf-file-item:last-child {
+  border-bottom: none;
+}
+
+.pf-file-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pf-file-info > svg {
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+.pf-file-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pf-file-info strong {
+  color: #eee;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pf-file-info span {
+  color: #888;
+  font-size: 12px;
+}
+
+.pf-file-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pf-file-actions button,
+.pf-modal-header button,
+.pf-notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  border: 1px solid #444;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.pf-file-actions button:hover,
+.pf-modal-header button:hover,
+.pf-notice button:hover {
+  background: #303030;
+}
+
+.pf-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 15px 18px;
+  border: 1px solid #444;
+  background: #171717;
+  color: #ddd;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pf-notice span {
+  flex: 1;
+}
+
+.pf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.pf-modal {
+  width: 100%;
+  max-width: 510px;
+  padding: 30px;
+  border: 1px solid #444;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6);
+}
+
+.pf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.pf-modal-header h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.pf-modal .pf-field-label:not(:first-child) {
+  margin-top: 22px;
+}
+
+.pf-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 800px) {
+  .pf-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-page {
+    padding: 85px 16px 60px;
+  }
+
+  .pf-panel {
+    padding: 22px;
+  }
+
+  .pf-heading h1 {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pf-file-item {
+    align-items: flex-start;
+  }
+
+  .pf-file-actions {
+    gap: 4px;
+  }
+
+  .pf-project-actions {
+    flex-direction: column;
+  }
+
+  .pf-project-actions .pf-button {
+    width: 100%;
+  }
+
+  .pf-modal {
+    padding: 22px;
+  }
+
+  .pf-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pf-modal-actions .pf-button {
+    width: 100%;
+  }
+}
