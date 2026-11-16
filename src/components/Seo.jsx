@@ -79,6 +79,13 @@ const ROUTE_META = {
     keywords: 'contact 3XMAG, UAV survey consultation, geophysical project inquiry, environmental remote sensing',
     type: 'website',
   },
+  'admin-inquiries': {
+    title: 'Inquiry Dashboard | 3XMAG',
+    description: 'Internal project inquiry dashboard for 3XMAG.',
+    keywords: '',
+    type: 'website',
+    robots: 'noindex, nofollow',
+  },
 };
 
 function updateMetaTag(selector, attributes) {
@@ -120,7 +127,7 @@ function buildJsonLd(route, pathname) {
     },
   };
 
-  const servicePage = ROUTE_META[route];
+  const servicePage = ROUTE_META[route] || ROUTE_META.home;
 
   return {
     '@context': 'https://schema.org',
@@ -159,7 +166,7 @@ export default function Seo({ route, pathname = '/' }) {
     });
     updateMetaTag('meta[name="robots"]', {
       name: 'robots',
-      content: 'index, follow, max-image-preview:large, max-snippet:-1',
+      content: meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1',
     });
 
     updateMetaTag('meta[property="og:type"]', { property: 'og:type', content: meta.type });

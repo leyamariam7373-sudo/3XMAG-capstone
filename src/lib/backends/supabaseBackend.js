@@ -15,6 +15,27 @@ import { supabase } from '../supabase';
 
 const TABLE = 'inquiries';
 
+const getInsertErrorMessage = (error) => {
+  switch (error.code) {
+    case '42501':
+      return 'Supabase denied the insert. Check that the public.inquiries table grants INSERT to anon and has an INSERT row-level security policy for anon.';
+    case '42P01':
+    case 'PGRST205':
+      return 'The public.inquiries table was not found. Run supabase-schema.sql in the Supabase project configured for this app.';
+    case 'PGRST204':
+      return 'The inquiries table does not match the app schema. Check the table columns against supabase-schema.sql.';
+    case '23502':
+    case '22P02':
+    case '23514':
+      return 'Supabase rejected an inquiry field value. Check the table column types and required fields against supabase-schema.sql.';
+    case '401':
+    case 'PGRST301':
+      return 'Supabase rejected the API credentials. Verify the project URL and publishable key in .env, then restart the dev server.';
+    default:
+      return `Supabase could not save the inquiry${error.code ? ` (${error.code})` : ''}. Check the browser console for details.`;
+  }
+};
+
 // ─── Field mappers ────────────────────────────────────────────────────────────
 
 /**
@@ -88,13 +109,20 @@ export const getAll = async () => {
  * Returns `{ success, inquiry }` on success or `{ success: false, error }` on failure.
  */
 export const add = async (entry) => {
+  if (!supabase) {
+    return {
+      success: false,
+      error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env, then restart the dev server.',
+    };
+  }
+
   const { error } = await supabase
     .from(TABLE)
     .insert([toRow(entry)]);
 
   if (error) {
-    console.error('[supabaseBackend] add error:', error.message);
-    return { success: false, error: 'Failed to save your inquiry. Please try again.' };
+    console.error('[supabaseBackend] add error:', error);
+    return { success: false, error: getInsertErrorMessage(error) };
   }
 
   return { success: true, inquiry: entry };

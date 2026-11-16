@@ -5,6 +5,7 @@ import {
   updateInquiryStatus as repoUpdateStatus,
 } from '../lib/inquiryRepository';
 import { fetchSiteContentFromSupabase } from '../lib/supabaseService';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 export const AppContext = createContext();
 
@@ -185,6 +186,7 @@ export const AppProvider = ({ children }) => {
       inquiries,
       inquiriesLoading,
       inquiriesError,
+      isSupabaseConfigured,
       addInquiry,
       updateInquiryStatus,
       loadInquiries,

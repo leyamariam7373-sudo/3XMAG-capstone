@@ -1,0 +1,65 @@
+3XMAG DOMAIN AND SEARCH DISCOVERY SETUP
+
+When your production domain is ready, replace https://YOUR-DOMAIN with your
+actual HTTPS domain (for example, https://3xmag.ca) and complete these steps.
+
+1. Set the production site URL
+
+In your hosting provider's production environment settings, set:
+
+VITE_SITE_URL=https://YOUR-DOMAIN
+
+Do not include a trailing slash. Rebuild and redeploy after changing this
+variable. The SEO component uses it for canonical URLs and absolute social
+sharing metadata.
+
+2. Update the sitemap
+
+Edit public/sitemap.xml. Replace every localhost URL with its matching
+production URL:
+
+http://localhost:5173/        -> https://YOUR-DOMAIN/
+http://localhost:5173/about   -> https://YOUR-DOMAIN/about
+
+Update every other listed URL the same way. Only list pages that are publicly
+available and should appear in search results.
+
+3. Allow crawlers when ready
+
+public/robots.txt currently blocks all crawlers for local development. When
+the production site is ready to be indexed, replace its contents with:
+
+User-agent: *
+Allow: /
+
+Sitemap: https://YOUR-DOMAIN/sitemap.xml
+
+Do not enable crawling before the site is public and ready for indexing.
+
+4. Update AI discovery links
+
+Edit public/llms.txt. Replace relative page links such as /about with absolute
+URLs such as https://YOUR-DOMAIN/about. Ensure each linked page exists.
+
+5. Configure website hosting
+
+Configure the host to serve the React application for application routes such
+as /about, /methods/lidar, and /contact. Direct visits and browser refreshes
+on these routes should return the app's index.html instead of a 404.
+
+6. Build and verify
+
+Run:
+
+npm run build
+
+After deployment, verify that these URLs load:
+
+https://YOUR-DOMAIN/robots.txt
+https://YOUR-DOMAIN/sitemap.xml
+https://YOUR-DOMAIN/llms.txt
+https://YOUR-DOMAIN/about
+
+Also inspect the deployed page source or browser developer tools to confirm
+canonical URLs use the production domain. Submit the sitemap to search
+engines only after confirming its URLs and crawl settings are correct.

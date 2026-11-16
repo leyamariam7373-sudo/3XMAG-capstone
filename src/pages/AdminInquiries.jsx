@@ -6,7 +6,14 @@ import {
 } from 'lucide-react';
 
 export default function AdminInquiries() {
-  const { inquiries, inquiriesLoading, updateInquiryStatus, loadInquiries, isSupabaseConfigured } = useContext(AppContext);
+  const {
+    inquiries,
+    inquiriesLoading,
+    inquiriesError,
+    isSupabaseConfigured,
+    updateInquiryStatus,
+    loadInquiries,
+  } = useContext(AppContext);
   
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState('');
@@ -165,6 +172,14 @@ export default function AdminInquiries() {
               <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)', fontFamily: 'var(--font-body)', fontSize: '0.88rem' }}>
                 <RefreshCw size={22} style={{ animation: 'spin 1s linear infinite', marginBottom: '1rem', display: 'block', margin: '0 auto 1rem' }} />
                 Loading inquiries…
+              </div>
+            ) : inquiriesError ? (
+              <div role="alert" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-primary)', fontFamily: 'var(--font-body)' }}>
+                <h3>Could not load inquiries</h3>
+                <p>{inquiriesError}</p>
+                {isSupabaseConfigured && (
+                  <p>Check the Supabase project URL, the inquiries table, and its read-access policy.</p>
+                )}
               </div>
             ) : filteredInquiries.length > 0 ? (
               <table className="inquiry-table">

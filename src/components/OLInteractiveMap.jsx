@@ -4,8 +4,10 @@ import { X, MapPin } from 'lucide-react';
 // OpenLayers imports
 import Map from 'ol/Map';
 import View from 'ol/View';
+import TileLayer from 'ol/layer/Tile';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
+import XYZ from 'ol/source/XYZ';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import { fromLonLat } from 'ol/proj';
@@ -14,8 +16,6 @@ import { defaults as defaultInteractions } from 'ol/interaction/defaults';
 import DragPan from 'ol/interaction/DragPan';
 import { primaryAction, noModifierKeys } from 'ol/events/condition';
 import 'ol/ol.css';
-
-import { createTechnicalDarkTileLayer } from '../utils/mapTileProvider';
 
 // Project data
 const PROJECTS = [
@@ -171,8 +171,15 @@ export default function OLInteractiveMap() {
 
     const vectorLayer = new VectorLayer({ source: vectorSource, zIndex: 10 });
 
-    // Watermark-free Dark map tile layer using verified CartoDB dark matter subdomain array
-    const tileLayer = createTechnicalDarkTileLayer();
+    // No API key required: use a public OpenStreetMap tile source.
+    const tileLayer = new TileLayer({
+      source: new XYZ({
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        crossOrigin: 'anonymous',
+        attributions: '© OpenStreetMap contributors',
+        maxZoom: 19,
+      }),
+    });
 
     const map = new Map({
       target: mapRef.current,
