@@ -4,6 +4,7 @@ import { useCategories } from '../../context/CategoryContext';
 import { createTechnicalDarkTileLayer } from '../../utils/mapTileProvider';
 import PinPlacementModal from './PinPlacementModal';
 import CategoryManagerModal from './CategoryManagerModal';
+import MapEntryModal from './MapEntryModal';
 import { 
   ArrowLeft,
   EyeOff, 
@@ -15,7 +16,9 @@ import {
   Save, 
   Crosshair,
   Layers,
-  Settings
+  Settings,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 
 // OpenLayers imports
@@ -30,10 +33,11 @@ import { Style, Circle, Fill, Stroke } from 'ol/style';
 import { Translate } from 'ol/interaction';
 import 'ol/ol.css';
 
-export default function MapManagementView() {
+export default function MapManagementView({ startNewPin, onClearStartNewPin }) {
   const { 
     projects, 
     saveProject,
+    deleteProject,
     toggleProjectMapVisibility, 
     updateProjectCoords 
   } = usePortalMockState();
@@ -53,6 +57,8 @@ export default function MapManagementView() {
   const [editPublicSummary, setEditPublicSummary] = useState('');
   const [editPrivateDetails, setEditPrivateDetails] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+  const [entryModal, setEntryModal] = useState(null); // null | { project } (project = null for a new entry)
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [showPrivateNotes, setShowPrivateNotes] = useState(false);
   const [locationSearchQuery, setLocationSearchQuery] = useState('');
@@ -305,6 +311,30 @@ export default function MapManagementView() {
     }
   }, [mappedProjects, selectedPinProject, editSector, editLat, editLng, categories]);
 
+  useEffect(() => {
+    if (startNewPin) {
+      setEntryModal({ project: null });
+      if (onClearStartNewPin) onClearStartNewPin();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startNewPin]);
+
+  const handleSaveEntry = (entry) => {
+    const isNew = !projects.some((p) => p.id === entry.id);
+    saveProject(entry);
+    setEntryModal(null);
+    if (selectedPinProject && selectedPinProject.id === entry.id) setSelectedPinProject(entry);
+    showToast(isNew ? `Created map entry "${entry.title}".` : `Saved "${entry.title}".`);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteProject(deleteTarget.id);
+    showToast(`Deleted "${deleteTarget.title}".`);
+    if (selectedPinProject?.id === deleteTarget.id) setSelectedPinProject(null);
+    setDeleteTarget(null);
+  };
+
   // Select a project to inspect and edit in the left panel
   const handleSelectPin = (p) => {
     setSelectedPinProject(p);
@@ -426,13 +456,21 @@ export default function MapManagementView() {
       {/* Page Header */}
       <div className="portal-page-header">
         <div>
-          <h1>Map Operations &amp; Pin Customization</h1>
+          <h1>Map Management</h1>
           <p className="portal-page-subtitle">
             Curate active public map pins, drag coordinates in real time, and audit public vs. private popup text
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => setEntryModal({ project: null })}
+            className="p-btn p-btn-primary"
+            style={{ fontSize: '0.74rem', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Plus size={13} /> New Map Entry
+          </button>
           <button
             type="button"
             onClick={() => setIsCategoryModalOpen(true)}
@@ -709,6 +747,15 @@ export default function MapManagementView() {
 
               {/* Bottom Action Buttons */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '10px', borderTop: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <button type="button" onClick={() => setEntryModal({ project: selectedPinProject })} className="p-btn p-btn-secondary" style={{ fontSize: '0.76rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                    <Pencil size={11} /> Edit Details
+                  </button>
+                  <button type="button" onClick={() => setDeleteTarget(selectedPinProject)} className="p-btn p-btn-secondary" style={{ fontSize: '0.76rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: '#B91C1C' }}>
+                    <Trash2 size={11} /> Delete
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleSavePinInfo}
@@ -1074,6 +1121,26 @@ export default function MapManagementView() {
           onClose={() => setIsCategoryModalOpen(false)}
           projects={projects}
         />
+      )}
+
+      {entryModal && (
+        <MapEntryModal project={entryModal.project} onSave={handleSaveEntry} onClose={() => setEntryModal(null)} />
+      )}
+
+      {deleteTarget && (
+        <div className="p-modal-backdrop" onClick={() => setDeleteTarget(null)}>
+          <div className="p-modal" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="p-modal-header"><h3 style={{ fontSize: '1rem', fontWeight: 700 }}>Delete map entry?</h3></div>
+            <div className="p-modal-body" style={{ fontSize: '0.84rem', color: '#52525B' }}>
+              &ldquo;{deleteTarget.title}&rdquo; will be removed from the map and the database. This cannot be undone.
+              To keep it but remove it from the public map, use <strong>Hide from Map</strong> instead.
+            </div>
+            <div className="p-modal-footer">
+              <button type="button" onClick={() => setDeleteTarget(null)} className="p-btn p-btn-secondary">Cancel</button>
+              <button type="button" onClick={handleConfirmDelete} className="p-btn p-btn-primary" style={{ background: '#B91C1C', borderColor: '#B91C1C' }}>Delete</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

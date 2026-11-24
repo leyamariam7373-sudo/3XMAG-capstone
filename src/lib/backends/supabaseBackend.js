@@ -1,113 +1,92 @@
 /**
  * supabaseBackend.js
  *
- * Supabase-based backend for inquiry data.
+ * Supabase-based backend for website inquiry capture.
  * Owns all field mapping between camelCase (React) and snake_case (Supabase),
- * as well as all Supabase SDK calls.
+ * as well as the Supabase SDK calls.
+ *
+ * The website only CAPTURES inquiries. Reading, triaging and following up on
+ * them happens in HubSpot; this module deliberately has no list/update API.
  *
  * Interface:
- *   getAll()                       → Promise<Inquiry[]>
- *   add(entry)                     → Promise<{ success: boolean, inquiry?, error? }>
- *   updateStatus(id, newStatus)    → Promise<void>
+ *   add(entry) → Promise<{ success: boolean, inquiry?, error? }>
  */
 
 import { supabase } from '../supabase';
 
 const TABLE = 'inquiries';
 
-// ─── Field mappers ────────────────────────────────────────────────────────────
+// Columns introduced by 20261123_hubspot_sync.sql. If that migration has not been
+// applied yet we retry without them so a lead is never lost.
+const INTEGRATION_COLUMNS = [
+  'submission_id', 'job_title', 'company_domain', 'page_path', 'referrer',
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+  'marketing_consent', 'consent_text', 'consent_timestamp', 'attachments',
+];
 
 /**
  * Convert a camelCase entry (as built by AppContext) to a Supabase snake_case row.
+ * Timestamps and status are left to database defaults (created_at / submission_date, sync_status).
  */
 const toRow = (entry) => ({
   id:                       entry.id,
+  submission_id:            entry.submissionId,
   full_name:                entry.name,
-  name:                     entry.name,
   email:                    entry.email,
-  phone:                    entry.phone ?? null,
-  preferred_contact:        entry.preferredContactMethod ?? 'Email',
-  preferred_contact_method: entry.preferredContactMethod ?? 'Email',
-  organization:             entry.organization ?? null,
-  sector:                   entry.industry ?? null,
+  phone:                    entry.phone || null,
+  job_title:                entry.jobTitle || null,
+  organization:             entry.organization || null,
+  company_domain:           entry.companyDomain || null,
   industry:                 entry.industry ?? null,
-  method:                   entry.projectType ?? 'UAV Survey',
   project_type:             entry.projectType ?? 'UAV Survey',
-  location:                 entry.projectLocation ?? 'Canada',
   project_location:         entry.projectLocation ?? 'Canada',
   scope_size:               entry.surveySize ?? (Array.isArray(entry.servicesOfInterest) ? entry.servicesOfInterest.join(', ') : null),
   timeline:                 entry.timeline,
   budget_range:             entry.budgetRange,
   services_of_interest:     entry.servicesOfInterest || [],
-  existing_datasets:        entry.existingDatasetsAvailable ?? null,
+  existing_datasets:        entry.existingDatasetsAvailable || null,
+  comments:                 entry.comments || null,
   aoi_file_name:            entry.areaOfInterestFileName ?? null,
-  comments:                 entry.comments ?? null,
-  status:                   (entry.status || 'new').toLowerCase().replace(/\s+/g, '_'),
-  submission_date:          entry.submissionDate || new Date().toISOString(),
-  created_at:               entry.submissionDate || new Date().toISOString(),
+  attachments:              entry.attachments ?? [],
+  preferred_contact_method: entry.preferredContactMethod ?? 'Email',
+  page_path:                entry.pagePath || null,
+  referrer:                 entry.referrer || null,
+  utm_source:               entry.utm?.source ?? null,
+  utm_medium:               entry.utm?.medium ?? null,
+  utm_campaign:             entry.utm?.campaign ?? null,
+  utm_term:                 entry.utm?.term ?? null,
+  utm_content:              entry.utm?.content ?? null,
+  marketing_consent:        Boolean(entry.marketingConsent),
+  consent_text:             entry.consentText ?? null,
+  consent_timestamp:        entry.consentTimestamp ?? null,
 });
 
 /**
- * Add camelCase aliases to a snake_case Supabase row so both the admin table
- * and legacy UI properties work without changes.
- */
-const normalize = (row) => ({
-  ...row,
-  name:                      row.full_name || row.name || 'Anonymous Client',
-  submissionDate:            row.created_at || row.submission_date,
-  projectLocation:           row.location || row.project_location,
-  projectType:               row.method || row.project_type,
-  industry:                  row.sector || row.industry || 'Mining & Minerals',
-  budgetRange:               row.budget_range,
-  servicesOfInterest:        row.services_of_interest || [],
-  existingDatasetsAvailable: row.existing_datasets,
-  areaOfInterestFileName:    row.aoi_file_name,
-  preferredContactMethod:    row.preferred_contact || row.preferred_contact_method,
-});
-
-// ─── Backend implementation ───────────────────────────────────────────────────
-
-/** Fetch all inquiries ordered newest-first. */
-export const getAll = async () => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('*')
-    .order('submission_date', { ascending: false });
-
-  if (error) {
-    console.error('[supabaseBackend] getAll error:', error.message);
-    throw error;
-  }
-
-  return (data ?? []).map(normalize);
-};
-
-/**
- * Insert a new inquiry.
- * `entry` is the fully-formed camelCase object assembled by AppContext.
- * Returns `{ success, inquiry }` on success or `{ success: false, error }` on failure.
+ * Insert a new inquiry. Idempotent on `submission_id`: re-sending the same
+ * submission (double click, network retry) is reported as success, never as a second row.
  */
 export const add = async (entry) => {
-  const { error } = await supabase
-    .from(TABLE)
-    .insert([toRow(entry)]);
+  if (!supabase) {
+    return { success: false, error: 'The inquiry service is not configured. Please email us directly.' };
+  }
+
+  const row = toRow(entry);
+  let { error } = await supabase.from(TABLE).insert([row]);
+
+  // PGRST204 = a column in the payload is missing from the table (migration not applied yet).
+  if (error && (error.code === 'PGRST204' || /column .* does not exist|schema cache/i.test(error.message))) {
+    console.warn('[supabaseBackend] add: integration columns missing; apply 20261123_hubspot_sync.sql. Retrying without them.');
+    const legacyRow = Object.fromEntries(Object.entries(row).filter(([k]) => !INTEGRATION_COLUMNS.includes(k)));
+    ({ error } = await supabase.from(TABLE).insert([legacyRow]));
+  }
+
+  // 23505 = unique violation on submission_id (or id): this exact submission is already stored.
+  if (error && error.code === '23505') return { success: true, inquiry: entry, duplicate: true };
 
   if (error) {
-    console.error('[supabaseBackend] add error:', error.message);
+    console.error('[supabaseBackend] add error:', error.code || '', error.message);
     return { success: false, error: 'Failed to save your inquiry. Please try again.' };
   }
 
   return { success: true, inquiry: entry };
-};
-
-/** Update the status column of a single row. */
-export const updateStatus = async (id, newStatus) => {
-  const { error } = await supabase
-    .from(TABLE)
-    .update({ status: newStatus })
-    .eq('id', id);
-
-  if (error) {
-    console.error('[supabaseBackend] updateStatus error:', error.message);
-  }
 };

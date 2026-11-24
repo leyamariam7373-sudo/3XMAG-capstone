@@ -1,10 +1,7 @@
-import React, { createContext, useState, useEffect, useCallback } from 'react';
-import {
-  getInquiries,
-  addInquiry          as repoAddInquiry,
-  updateInquiryStatus as repoUpdateStatus,
-} from '../lib/inquiryRepository';
-import { fetchSiteContentFromSupabase } from '../lib/supabaseService';
+import React, { createContext, useState, useEffect } from 'react';
+import { addInquiry as repoAddInquiry } from '../lib/inquiryRepository';
+import { fetchSiteContentFromSupabase, uploadStorageFile, STORAGE_BUCKETS } from '../lib/supabaseService';
+import { requestInquirySync } from '../lib/hubspotSync';
 
 export const AppContext = createContext();
 
@@ -12,17 +9,19 @@ export const AppContext = createContext();
 
 const getInitialRoute = () => {
   const path = window.location.pathname.toLowerCase();
-  // Legacy CRM redirect: gracefully redirect to new React portals
+  // Legacy CRM / client-portal URLs: the client portal no longer exists.
+  // Send admin-looking legacy URLs to /admin and everything else to the home page.
   if (path === '/crm' || path.startsWith('/crm/')) {
-    const targetRoute = path.includes('admin') ? 'admin' : 'portal';
-    window.history.replaceState(null, '', `/${targetRoute}`);
+    const targetRoute = path.includes('admin') ? 'admin' : 'home';
+    window.history.replaceState(null, '', targetRoute === 'admin' ? '/admin' : '/');
     return targetRoute;
+  }
+  if (path === '/portal' || path.startsWith('/portal/')) {
+    window.history.replaceState(null, '', '/');
+    return 'home';
   }
   if (path === '/admin' || path.startsWith('/admin/')) {
     return 'admin';
-  }
-  if (path === '/portal' || path.startsWith('/portal/')) {
-    return 'portal';
   }
   const routeMap = {
     '/about': 'about',
@@ -36,7 +35,6 @@ const getInitialRoute = () => {
     '/industries/environmental-infrastructure': 'client-env',
     '/industries/research-collaboration': 'client-collab',
     '/contact': 'contact',
-    '/admin/inquiries': 'admin',
   };
 
   return routeMap[path] || 'home';
@@ -44,9 +42,6 @@ const getInitialRoute = () => {
 
 export const AppProvider = ({ children }) => {
   const [currentRoute,      setCurrentRoute]      = useState(getInitialRoute);
-  const [inquiries,         setInquiries]         = useState([]);
-  const [inquiriesLoading,  setInquiriesLoading]  = useState(true);
-  const [inquiriesError,    setInquiriesError]    = useState(null);
   const [mapCategoryFilter, setMapCategoryFilter] = useState('all');
   const [selectedMethod,    setSelectedMethod]    = useState('method-uav-mag');
 
@@ -106,24 +101,6 @@ export const AppProvider = ({ children }) => {
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  // ── Load inquiries on mount ─────────────────────────────────────────────
-  const loadInquiries = useCallback(async () => {
-    setInquiriesLoading(true);
-    setInquiriesError(null);
-    try {
-      const data = await getInquiries();
-      setInquiries(data);
-    } catch (err) {
-      console.error('Failed to load inquiries:', err);
-      setInquiriesError('Could not connect to the database. Check that Supabase is configured in .env.');
-      setInquiries([]);
-    } finally {
-      setInquiriesLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadInquiries(); }, [loadInquiries]);
-
   // ── Navigation ──────────────────────────────────────────────────────────
   const navigateTo = (route) => {
     if (['method-uav-mag', 'method-lidar', 'method-radiometrics'].includes(route)) {
@@ -135,59 +112,75 @@ export const AppProvider = ({ children }) => {
   };
 
   // ── Add inquiry ─────────────────────────────────────────────────────────
+  // 1. Validate/save the inquiry in Supabase FIRST (with a unique submission id).
+  // 2. Only then ask the server to sync it to HubSpot. A CRM outage never loses a lead
+  //    or fails the visitor's submission; the server retries failed syncs.
   const addInquiry = async (newInquiry) => {
-    // Duplicate check (business logic — stays in context)
-    const isDuplicate = inquiries.some(
-      (inq) =>
-        inq.email.toLowerCase()                                           === newInquiry.email.toLowerCase() &&
-        inq.name.toLowerCase()                                            === newInquiry.name.toLowerCase() &&
-        (inq.project_location || inq.projectLocation || '').toLowerCase() === newInquiry.projectLocation.toLowerCase()
-    );
-    if (isDuplicate) {
-      return {
-        success: false,
-        error: 'A matching inquiry for this project location has already been submitted by this contact.',
-      };
+    const { areaOfInterestFile, marketingConsent, ...rest } = newInquiry;
+
+    const submissionId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
+    const id = `INQ-${new Date().getFullYear()}-${submissionId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+
+    // Upload the boundary file (.kmz / .kml / .pdf / ...) alongside the inquiry.
+    let attachments = [];
+    if (areaOfInterestFile) {
+      const safeName = areaOfInterestFile.name.replace(/[^A-Za-z0-9._-]+/g, '_');
+      const uploaded = await uploadStorageFile(
+        STORAGE_BUCKETS.INQUIRY_ATTACHMENTS,
+        `${id}/${safeName}`,
+        areaOfInterestFile,
+        { contentType: areaOfInterestFile.type || undefined },
+      );
+      attachments = [{
+        name: areaOfInterestFile.name,
+        size: areaOfInterestFile.size,
+        path: uploaded?.path ?? null,
+        url:  uploaded?.publicUrl ?? null,
+      }];
     }
 
-    const { areaOfInterestFile, ...rest } = newInquiry;
+    // Page / campaign context captured at submission time
+    const params = new URLSearchParams(window.location.search);
+    const utm = {
+      source:   params.get('utm_source'),
+      medium:   params.get('utm_medium'),
+      campaign: params.get('utm_campaign'),
+      term:     params.get('utm_term'),
+      content:  params.get('utm_content'),
+    };
+    const submittedAt = new Date().toISOString();
+
     const entry = {
       ...rest,
+      id,
+      submissionId,
+      attachments,
       areaOfInterestFileName: areaOfInterestFile ? areaOfInterestFile.name : null,
-      id:             `INQ-${new Date().getFullYear()}-${String(inquiries.length + 1).padStart(3, '0')}`,
-      submissionDate: new Date().toISOString(),
-      status:         'New',
+      pagePath:  window.location.pathname,
+      referrer:  document.referrer || null,
+      utm,
+      // Consent is evidence only: it is stored, never inferred from submitting the form.
+      marketingConsent:  Boolean(marketingConsent),
+      consentText:       newInquiry.consentText || null,
+      consentTimestamp:  submittedAt,
+      submissionDate:    submittedAt,
     };
 
     const result = await repoAddInquiry(entry);
     if (!result.success) return result;
 
-    // Refresh from DB so the admin view is always in sync
-    await loadInquiries();
+    requestInquirySync(entry.id); // intentionally not awaited
 
     return { success: true, inquiry: entry };
-  };
-
-  // ── Update inquiry status ───────────────────────────────────────────────
-  const updateInquiryStatus = async (id, newStatus) => {
-    await repoUpdateStatus(id, newStatus);
-
-    // Optimistic local update for instant UI feedback
-    setInquiries((prev) =>
-      prev.map((inq) => (inq.id === id ? { ...inq, status: newStatus } : inq))
-    );
   };
 
   return (
     <AppContext.Provider value={{
       currentRoute,
       navigateTo,
-      inquiries,
-      inquiriesLoading,
-      inquiriesError,
       addInquiry,
-      updateInquiryStatus,
-      loadInquiries,
       mapCategoryFilter,
       setMapCategoryFilter,
       selectedMethod,

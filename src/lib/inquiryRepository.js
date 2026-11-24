@@ -1,13 +1,11 @@
 /**
  * inquiryRepository.js — Facade / Repository
  *
- * Single entry point for all inquiry data access.
- * Currently delegates to the Supabase backend. To swap backends,
- * create a new src/lib/backends/yourBackend.js and update the import below.
+ * Single entry point for inquiry persistence. The website only captures
+ * inquiries (stored in Supabase before any CRM sync is attempted).
+ * To swap backends, create src/lib/backends/yourBackend.js and change the import below.
  */
 
 import * as supabaseBackend from './backends/supabaseBackend';
 
-export const getInquiries        = ()              => supabaseBackend.getAll();
-export const addInquiry          = (entry)         => supabaseBackend.add(entry);
-export const updateInquiryStatus = (id, newStatus) => supabaseBackend.updateStatus(id, newStatus);
+export const addInquiry = (entry) => supabaseBackend.add(entry);

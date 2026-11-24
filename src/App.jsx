@@ -9,7 +9,6 @@ import ClientPage from './pages/ClientPage';
 import Methods from './pages/Methods';
 import Procedures from './pages/Procedures';
 import Contact from './pages/Contact';
-import AdminInquiries from './pages/AdminInquiries';
 import PortalContainer from './portal/PortalContainer';
 import './App.css';
 
@@ -26,9 +25,7 @@ const ROUTE_PATHS = {
   'client-env': '/industries/environmental-infrastructure',
   'client-collab': '/industries/research-collaboration',
   contact: '/contact',
-  'admin-inquiries': '/admin/inquiries',
   admin: '/admin',
-  portal: '/portal',
 };
 
 export default function App() {
@@ -40,12 +37,9 @@ export default function App() {
     window.history.replaceState({}, '', url);
   }, [currentRoute]);
 
-  // Clean isolation: render the new portals directly without the public navbar/footer
+  // Clean isolation: render the admin console directly without the public navbar/footer
   if (currentRoute === 'admin') {
-    return <PortalContainer mode="admin" onNavigateHome={() => navigateTo('home')} />;
-  }
-  if (currentRoute === 'portal') {
-    return <PortalContainer mode="client" onNavigateHome={() => navigateTo('home')} />;
+    return <PortalContainer onNavigateHome={() => navigateTo('home')} />;
   }
 
   const renderPage = () => {
@@ -68,8 +62,6 @@ export default function App() {
         return <Methods />;
       case 'contact':
         return <Contact />;
-      case 'admin-inquiries':
-        return <AdminInquiries />;
       default:
         return <Home />;
     }

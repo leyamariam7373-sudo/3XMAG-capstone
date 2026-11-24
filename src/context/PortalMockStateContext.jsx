@@ -1,16 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
-  fetchInquiriesFromSupabase,
-  updateInquiryStatusInSupabase,
-  addInquiryNoteInSupabase,
   fetchProjectsFromSupabase,
   saveProjectInSupabase,
   toggleMapDisplayInSupabase,
   deleteProjectFromSupabase,
-  fetchClientsFromSupabase,
-  toggleClientStatusInSupabase,
-  saveClientInSupabase,
-  deleteClientFromSupabase,
   fetchSiteContentFromSupabase,
   publishContentToSupabase
 } from '../lib/supabaseService';
@@ -46,7 +39,6 @@ export const INITIAL_PROJECTS = [
     budget: '$50,000 – $100,000',
     public_summary: 'Mapped a 1.2km anomaly zone identifying two drill-ready nickel-copper targets under 40m of glacial till.',
     private_details: 'Client confidential: drill assay targets #SN-04 and #SN-09 confirmed. Flight waiver TC-ONT-8832 approved.',
-    client_ids: ['c1'],
   },
   {
     id: 'p2',
@@ -68,7 +60,6 @@ export const INITIAL_PROJECTS = [
     budget: '$100,000+',
     public_summary: 'Scanned Ottawa wetlands using triaxial magnetometer array to map legacy ordnance anomalies with zero ground footprint.',
     private_details: 'DND Liaison: Major R. Vance. Range safety sign-off pending final QA audit.',
-    client_ids: ['c2'],
   },
   {
     id: 'p3',
@@ -90,7 +81,6 @@ export const INITIAL_PROJECTS = [
     budget: '$25,000 – $50,000',
     public_summary: 'Deployed multi-return LiDAR arrays over 450ha of commercial forestry grids mapping canopy metrics and biomass indices.',
     private_details: 'Forestry harvest planning unit B-12. Canopy penetration 96.4%.',
-    client_ids: ['c3'],
   },
   {
     id: 'p4',
@@ -112,7 +102,6 @@ export const INITIAL_PROJECTS = [
     budget: '$50,000 – $100,000',
     public_summary: 'Calibrated active compensation filters for atomic magnetometers, reducing noise floor below 0.3 nT under full motor load.',
     private_details: 'Joint Carleton NSERC Grant #8841. Payload bracket revision 4B.',
-    client_ids: ['c1'],
   },
   {
     id: 'p5',
@@ -134,7 +123,6 @@ export const INITIAL_PROJECTS = [
     budget: '$50,000 – $100,000',
     public_summary: 'High-resolution aeromagnetic survey to delineate gold-bearing shear zones in the Abitibi Greenstone Belt.',
     private_details: 'Pending regional permit approvals for northern zone flyover.',
-    client_ids: [],
   },
   {
     id: 'p6',
@@ -156,7 +144,6 @@ export const INITIAL_PROJECTS = [
     budget: '$25,000 – $50,000',
     public_summary: 'Generated 10cm contour DTMs over densely forested runoff basins, pinpointing active erosion pathways.',
     private_details: 'Cross-border flight authorizations coordinated with FAA.',
-    client_ids: [],
   },
   {
     id: 'p7',
@@ -178,252 +165,6 @@ export const INITIAL_PROJECTS = [
     budget: '$100,000+',
     public_summary: 'Systematic magnetic anomaly grid sweep to certify military training range safety boundaries.',
     private_details: 'Archived project. Deliverables accepted by base operations in October 2025.',
-    client_ids: [],
-  }
-];
-
-export const INITIAL_INQUIRIES = [
-  {
-    id: 'INQ-2026-001',
-    name: 'Dr. Sarah Chen',
-    organization: 'Aurora Critical Minerals Inc.',
-    email: 's.chen@auroraminerals.ca',
-    phone: '+1 (705) 555-0144',
-    preferredContact: 'Email',
-    website: 'https://auroraminerals.ca',
-    industry: 'Mining & Critical Minerals',
-    projectType: 'High-resolution aeromagnetic survey over glacial overburden',
-    location: 'Val-d\'Or, QC',
-    lat: 48.10,
-    lng: -77.78,
-    surveySize: '350 Line-km (approx. 17.5 sq km)',
-    timeline: '1-3 Months',
-    budget: '$50,000 – $100,000',
-    services: ['UAV Aeromagnetics', 'Geological Analytics'],
-    file: 'boundary_val_dor.kmz',
-    fileSize: '4.2 MB',
-    existingDatasets: 'Historical 1980s regional airborne magnetic grid available in Geosoft .grd format.',
-    comments: 'Targeting prospective copper-nickel shear zones under 15-25m overburden. Need low-altitude drone clearance and high line density.',
-    assignee: 'Pablo Arzate',
-    status: 'New',
-    submissionDate: '2026-04-12T14:32:00Z',
-    notes: [
-      { id: 'n1', author: 'Pablo Arzate', role: 'Project Manager', date: '2026-04-12 16:10', text: 'Initial intake complete. Coordinates overlap with Abitibi Greenstone region.' },
-      { id: 'n2', author: 'Pablo Arzate', role: 'Project Manager', date: '2026-04-13 09:30', text: 'Sent scoping request for base station locations.' }
-    ]
-  },
-  {
-    id: 'INQ-2026-002',
-    name: 'Markus Tremblay',
-    organization: 'Laurentian Forestry Cooperative',
-    email: 'm.tremblay@laurentianforest.org',
-    phone: '+1 (613) 555-0198',
-    preferredContact: 'Video Call',
-    website: 'https://laurentianforest.org',
-    industry: 'Environmental & Infrastructure',
-    projectType: 'LiDAR canopy penetration & biomass estimation',
-    location: 'Algonquin Park, ON',
-    lat: 45.84,
-    lng: -78.38,
-    surveySize: '520 Line-km (approx. 26 sq km)',
-    timeline: '3-6 Months',
-    budget: '$25,000 – $50,000',
-    services: ['Forestry LiDAR', 'Environmental Monitoring'],
-    file: 'forest_stands_grid.kml',
-    fileSize: '1.8 MB',
-    existingDatasets: 'Historical satellite multi-spectral NDVI imagery from 2024.',
-    comments: 'Requires 8+ returns/m² point density to accurately delineate deciduous understory beneath dense coniferous canopy.',
-    assignee: 'Elena Rostova',
-    status: 'In Review',
-    submissionDate: '2026-04-10T11:20:00Z',
-    notes: [
-      { id: 'n3', author: 'Elena Rostova', role: 'Lead Geophysicist', date: '2026-04-11 13:45', text: 'Multi-return system will achieve ~94% canopy strip here. Stand map looks straightforward.' }
-    ]
-  },
-  {
-    id: 'INQ-2026-003',
-    name: 'Major David Wright',
-    organization: 'Canadian Defense Engineering Ltd.',
-    email: 'd.wright@defense-eng.ca',
-    phone: '+1 (613) 555-0812',
-    preferredContact: 'Phone',
-    website: 'https://defense-eng.ca',
-    industry: 'Defense / Military / Government',
-    projectType: 'UXO magnetic dipole anomaly detection sweep',
-    location: 'Kingston Range, ON',
-    lat: 44.23,
-    lng: -76.49,
-    surveySize: '180 Line-km (approx. 9 sq km)',
-    timeline: 'Immediate (Within 1 Month)',
-    budget: '$100,000+',
-    services: ['UAV Aeromagnetics', 'Anomaly Detection'],
-    file: 'impact_zone_perimeter.kmz',
-    fileSize: '3.1 MB',
-    existingDatasets: 'Military grid boundary demarcation and legacy 1970 ordnance burial coordinates.',
-    comments: 'Strict flight corridor authorization required. High sensitivity sensor calibration needed for small ferrometallic dipole detection.',
-    assignee: 'Dr. Marcus Vance',
-    status: 'Quoted',
-    submissionDate: '2026-04-05T09:15:00Z',
-    notes: [
-      { id: 'n4', author: 'Pablo Arzate', role: 'Project Manager', date: '2026-04-06 10:00', text: 'Quote sent for triaxial array with 50m line spacing.' }
-    ]
-  },
-  {
-    id: 'INQ-2026-004',
-    name: 'Claire Beauchamp',
-    organization: 'Hydro-Québec Research Labs',
-    email: 'c.beauchamp@hydro.qc.ca',
-    phone: '+1 (514) 555-0433',
-    preferredContact: 'Email',
-    website: 'https://hydroquebec.com',
-    industry: 'Special Collaboration Cases',
-    projectType: 'Substation electromagnetic field mapping & thermal leakage',
-    location: 'Gatineau, QC',
-    lat: 45.47,
-    lng: -75.70,
-    surveySize: '95 Line-km (approx. 4.8 sq km)',
-    timeline: '6-12 Months',
-    budget: '$50,000 – $100,000',
-    services: ['Radiometrics & Thermal', 'Academic Collaborations'],
-    file: 'substation_grid.geojson',
-    fileSize: '850 KB',
-    existingDatasets: 'High-voltage corridor GIS centerline vectors and structural CAD models.',
-    comments: 'Collaborative initiative between university robotics lab and utility engineers. EM baseline calibration required.',
-    assignee: 'Pablo Arzate',
-    status: 'Won',
-    submissionDate: '2026-03-28T16:00:00Z',
-    notes: [
-      { id: 'n5', author: 'Pablo Arzate', role: 'Project Manager', date: '2026-04-02 11:00', text: 'Contract signed. Converted to project setup.' }
-    ]
-  },
-  {
-    id: 'INQ-2026-005',
-    name: 'Robert Langford',
-    organization: 'Northern Shield Explorations',
-    email: 'rlangford@northshield.com',
-    phone: '+1 (807) 555-0321',
-    preferredContact: 'Phone',
-    website: 'https://northshield.com',
-    industry: 'Mining & Critical Minerals',
-    projectType: 'Regional airborne magnetic survey',
-    location: 'Red Lake, ON',
-    lat: 51.02,
-    lng: -93.83,
-    surveySize: '120 Line-km (approx. 6 sq km)',
-    timeline: 'Flexible / Scoping',
-    budget: 'Under $25,000',
-    services: ['UAV Aeromagnetics'],
-    file: null,
-    fileSize: null,
-    existingDatasets: null,
-    comments: 'Preliminary scouting to determine if claim blocks warrant deeper drilling before annual assessment report deadline.',
-    assignee: 'Claire Beauchamp',
-    status: 'Lost',
-    submissionDate: '2026-03-15T10:00:00Z',
-    notes: [
-      { id: 'n6', author: 'Pablo Arzate', role: 'Project Manager', date: '2026-03-20 14:00', text: 'Budget constraint too tight for distance to mobilization site.' }
-    ]
-  }
-];
-
-export const INITIAL_CLIENT_FILES = [
-  {
-    id: 'f1',
-    projectId: 'p1',
-    name: '3XMAG_Sudbury_Raw_Aeromag_L1-L45.dat',
-    category: 'raw_data',
-    categoryLabel: 'Raw Survey Data',
-    version: 'v1.0',
-    size: '142.8 MB',
-    format: 'DAT',
-    date: '2026-04-05',
-    isReady: true,
-  },
-  {
-    id: 'f2',
-    projectId: 'p1',
-    name: 'Sudbury_Total_Magnetic_Intensity_Grid.grd',
-    category: 'processed_grids',
-    categoryLabel: 'Processed Grids & Magnetics',
-    version: 'v2.1',
-    size: '34.2 MB',
-    format: 'GRD',
-    date: '2026-04-18',
-    isReady: true,
-  },
-  {
-    id: 'f3',
-    projectId: 'p1',
-    name: 'Sudbury_Target_Anomalies_Residual.csv',
-    category: 'processed_grids',
-    categoryLabel: 'Processed Grids & Magnetics',
-    version: 'v2.0',
-    size: '1.4 MB',
-    format: 'CSV',
-    date: '2026-04-18',
-    isReady: true,
-  },
-  {
-    id: 'f4',
-    projectId: 'p1',
-    name: 'Flight_Lines_Planned_vs_Actual.kmz',
-    category: 'kmz_kml',
-    categoryLabel: 'KMZ / KML Boundaries & Flight Lines',
-    version: 'v1.2',
-    size: '8.6 MB',
-    format: 'KMZ',
-    date: '2026-04-06',
-    isReady: true,
-  },
-  {
-    id: 'f5',
-    projectId: 'p1',
-    name: '3XMAG_Sudbury_Interim_Technical_Report.pdf',
-    category: 'reports',
-    categoryLabel: 'Survey Reports & Technical Summaries',
-    version: 'v1.0',
-    size: '12.4 MB',
-    format: 'PDF',
-    date: '2026-04-20',
-    isReady: true,
-  },
-  {
-    id: 'f6',
-    projectId: 'p1',
-    name: 'Orthomosaic_Terrain_Composite_10cm.tif',
-    category: 'imagery',
-    categoryLabel: 'Imagery & Visuals',
-    version: 'v1.0',
-    size: '310.5 MB',
-    format: 'TIFF',
-    date: '2026-04-15',
-    isReady: false, // Processing
-  },
-  {
-    id: 'f7',
-    projectId: 'p2',
-    name: 'Mer_Bleue_UXO_Dipole_Catalog.pdf',
-    category: 'reports',
-    categoryLabel: 'Survey Reports & Technical Summaries',
-    version: 'v2.0',
-    size: '18.2 MB',
-    format: 'PDF',
-    date: '2026-04-12',
-    isReady: true,
-  },
-  {
-    id: 'f8',
-    projectId: 'p1',
-    name: 'Sudbury_North_Claim_Access_Permit_2026.pdf',
-    category: 'client_inputs',
-    categoryLabel: 'Land Access & Mineral Rights Permit',
-    version: 'v1.0',
-    size: '2.4 MB',
-    format: 'PDF',
-    date: '2026-04-10',
-    isReady: true,
-    notes: 'Approved Ontario MNDM exploration permit and surface rights agreement.',
-    uploadedBy: 'Client (Dr. Sarah Chen)',
   }
 ];
 
@@ -1097,123 +838,9 @@ export const INITIAL_SEO = {
   }
 };
 
-export const INITIAL_AUDIT_LOGS = [
-  {
-    id: 101,
-    actor: 'pablo@3xmag.ca (Super Admin)',
-    action: 'UPDATE',
-    section: 'Inquiries',
-    recordId: 'INQ-2026-003',
-    diff: "status: 'In Review' → 'Quoted'",
-    timestamp: '2026-04-18 10:14:22',
-  },
-  {
-    id: 102,
-    actor: 'pablo@3xmag.ca (Super Admin)',
-    action: 'UPDATE',
-    section: 'Projects',
-    recordId: 'p1',
-    diff: "stage: 'data_collection' → 'processing'",
-    timestamp: '2026-04-17 15:30:10',
-  },
-  {
-    id: 103,
-    actor: 'editor@3xmag.ca (Editor)',
-    action: 'PUBLISH',
-    section: 'Website Content',
-    recordId: 'home.hero.title',
-    diff: 'Published new hero headline draft to live site',
-    timestamp: '2026-04-16 09:22:45',
-  },
-  {
-    id: 104,
-    actor: 'pablo@3xmag.ca (Super Admin)',
-    action: 'CREATE',
-    section: 'Projects',
-    recordId: 'p5',
-    diff: "Created project 'Timmins Gold Target Survey'",
-    timestamp: '2026-04-15 14:05:00',
-  }
-];
-
-export const INITIAL_CLIENTS = [
-  {
-    id: 'c1',
-    name: 'Dr. Sarah Chen',
-    email: 's.chen@auroraminerals.ca',
-    phone: '+1 (705) 555-0144',
-    jobTitle: 'VP Exploration & Resource Geology',
-    organization: 'Aurora Critical Minerals Inc.',
-    sector: 'Mining & Critical Minerals',
-    address: '144 Exploration Way, Suite 400, Sudbury, ON P3E 2C6',
-    assignedProjectIds: ['p1', 'p4'],
-    status: 'active', // 'active' | 'disabled'
-    lastLogin: '2026-04-18 09:40',
-  },
-  {
-    id: 'c2',
-    name: 'Major David Wright',
-    email: 'd.wright@defense-eng.ca',
-    phone: '+1 (613) 555-0812',
-    jobTitle: 'Senior UXO Safety Coordinator',
-    organization: 'Canadian Defense Engineering Ltd.',
-    sector: 'Defense & Government',
-    address: '88 Enterprise Blvd, Building C, Ottawa, ON K1A 0K2',
-    assignedProjectIds: ['p2'],
-    status: 'active',
-    lastLogin: '2026-04-15 14:10',
-  },
-  {
-    id: 'c3',
-    name: 'Markus Tremblay',
-    email: 'm.tremblay@laurentianforest.org',
-    phone: '+1 (613) 555-0198',
-    jobTitle: 'Chief Forestry Analyst & GIS Director',
-    organization: 'Laurentian Forestry Cooperative',
-    sector: 'Environmental & Forestry',
-    address: '320 Timberline Road, Whitney, ON K0J 2M0',
-    assignedProjectIds: ['p3'],
-    status: 'active',
-    lastLogin: '2026-04-12 11:25',
-  }
-];
-
-export const INITIAL_ADMIN_USERS = [
-  {
-    id: 'u1',
-    name: 'Pablo Arzate',
-    email: 'pablo@3xmag.ca',
-    role: 'super_admin',
-    active: true,
-    lastLogin: '2026-04-18 10:30',
-  },
-  {
-    id: 'u2',
-    name: 'Marcus Vance',
-    email: 'pm@3xmag.ca',
-    role: 'project_manager',
-    active: true,
-    lastLogin: '2026-04-17 16:15',
-  },
-  {
-    id: 'u3',
-    name: 'Claire Beauchamp',
-    email: 'editor@3xmag.ca',
-    role: 'editor',
-    active: true,
-    lastLogin: '2026-04-16 11:20',
-  }
-];
-
 export function PortalMockStateProvider({ children }) {
-  // Current active role for testing UI switcher: 'super_admin' | 'project_manager' | 'editor'
-  const [activeAdminRole, setActiveAdminRole] = useState('super_admin');
-  
   // Data states
   const [projects, setProjects] = useState(INITIAL_PROJECTS);
-  const [inquiries, setInquiries] = useState(INITIAL_INQUIRIES);
-  const [clients, setClients] = useState(INITIAL_CLIENTS);
-  const [clientFiles, setClientFiles] = useState(INITIAL_CLIENT_FILES);
   const [siteContent, setSiteContent] = useState(() => {
     try {
       const saved = localStorage.getItem('3xmag_site_content_drafts');
@@ -1241,36 +868,16 @@ export function PortalMockStateProvider({ children }) {
   });
   const [caseStudies, setCaseStudies] = useState(INITIAL_CASE_STUDIES);
   const [seoSettings, setSeoSettings] = useState(INITIAL_SEO);
-  const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
-  const [adminUsers, setAdminUsers] = useState(INITIAL_ADMIN_USERS);
 
-  // Client Portal State
-  const [activeClientId, setActiveClientId] = useState('c1');
-  const [activeClientProjectId, setActiveClientProjectId] = useState('p1');
-  const [isClientLoggedIn, setIsClientLoggedIn] = useState(false);
 
   // ── Real-Time Sync with Supabase on Mount & Channel Listener ─────────────────
   useEffect(() => {
     let active = true;
 
-    // Load Inquiries
-    fetchInquiriesFromSupabase().then(dbInquiries => {
-      if (active && dbInquiries && dbInquiries.length > 0) {
-        setInquiries(dbInquiries);
-      }
-    });
-
     // Load Projects
     fetchProjectsFromSupabase().then(dbProjects => {
       if (active && dbProjects && dbProjects.length > 0) {
         setProjects(dbProjects);
-      }
-    });
-
-    // Load Clients
-    fetchClientsFromSupabase().then(dbClients => {
-      if (active && dbClients && dbClients.length > 0) {
-        setClients(dbClients);
       }
     });
 
@@ -1284,14 +891,8 @@ export function PortalMockStateProvider({ children }) {
     // Subscribe to Supabase Postgres Realtime Changes
     if (isSupabaseConfigured && supabase) {
       const channel = supabase.channel('3xmag-realtime-portal')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, () => {
-          fetchInquiriesFromSupabase().then(res => { if (res) setInquiries(res); });
-        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
           fetchProjectsFromSupabase().then(res => { if (res) setProjects(res); });
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, () => {
-          fetchClientsFromSupabase().then(res => { if (res) setClients(res); });
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'site_content' }, () => {
           fetchSiteContentFromSupabase().then(res => { if (res) setSiteContent(prev => ({ ...prev, ...res })); });
@@ -1307,109 +908,15 @@ export function PortalMockStateProvider({ children }) {
     return () => { active = false; };
   }, []);
 
-  // Log audit helper
-  const addAudit = (action, section, recordId, diff) => {
-    const actorEmail = activeAdminRole === 'super_admin' ? 'pablo@3xmag.ca' : 
-                       activeAdminRole === 'project_manager' ? 'pm@3xmag.ca' : 'editor@3xmag.ca';
-    const roleLabel = activeAdminRole === 'super_admin' ? 'Super Admin' :
-                      activeAdminRole === 'project_manager' ? 'Project Manager' : 'Editor';
-    const newEntry = {
-      id: Date.now(),
-      actor: `${actorEmail} (${roleLabel})`,
-      action,
-      section,
-      recordId,
-      diff,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-    };
-    setAuditLogs(prev => [newEntry, ...prev]);
-  };
-
-  // Inquiry Actions
-  const updateInquiryStatus = (id, newStatus) => {
-    const old = inquiries.find(i => i.id === id);
-    setInquiries(prev => prev.map(inq => inq.id === id ? { ...inq, status: newStatus } : inq));
-    addAudit('UPDATE', 'Inquiries', id, `status: '${old?.status || 'Unknown'}' → '${newStatus}'`);
-    updateInquiryStatusInSupabase(id, newStatus);
-  };
-
-  const updateInquiryAssignee = (id, newAssignee) => {
-    const old = inquiries.find(i => i.id === id);
-    setInquiries(prev => prev.map(inq => inq.id === id ? { ...inq, assignee: newAssignee } : inq));
-    addAudit('UPDATE', 'Inquiries', id, `assignee: '${old?.assignee || 'Unassigned'}' → '${newAssignee}'`);
-  };
-
-  const addInquiryNote = (inquiryId, noteText) => {
-    const authorName = activeAdminRole === 'super_admin' ? 'Pablo Arzate' : 
-                       activeAdminRole === 'project_manager' ? 'Marcus Vance' : 'Editor Staff';
-    const authorEmail = activeAdminRole === 'super_admin' ? 'pablo@3xmag.ca' : 'pm@3xmag.ca';
-    const newNote = {
-      id: 'n_' + Date.now(),
-      author: authorName,
-      role: activeAdminRole === 'super_admin' ? 'Super Admin' : 'Staff',
-      date: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      text: noteText,
-    };
-
-    setInquiries(prev => prev.map(inq => {
-      if (inq.id === inquiryId) {
-        return { ...inq, notes: [...(inq.notes || []), newNote] };
-      }
-      return inq;
-    }));
-    addAudit('UPDATE', 'Inquiries', inquiryId, `Added internal note: "${noteText.substring(0, 30)}..."`);
-    addInquiryNoteInSupabase(inquiryId, authorName, authorEmail, noteText);
-  };
-
-  const convertInquiryToProject = (inquiry, projectOverrides = {}) => {
-    const newProjectId = 'p_' + Date.now();
-    const newProject = {
-      id: newProjectId,
-      inquiryId: inquiry.id, // Store two-way relationship
-      title: projectOverrides.title || `${inquiry.organization || inquiry.name} Survey`,
-      sector: projectOverrides.sector || (inquiry.industry.toLowerCase().includes('mining') ? 'mining' :
-              inquiry.industry.toLowerCase().includes('defense') ? 'defense' :
-              inquiry.industry.toLowerCase().includes('collab') ? 'collab' : 'env'),
-      method: projectOverrides.method || inquiry.services?.[0] || 'UAV Aeromagnetics',
-      location: inquiry.location,
-      lat: inquiry.lat || 45.42,
-      lng: inquiry.lng || -75.70,
-      show_on_map: false,
-      pin_color: '#2563eb',
-      status: 'active',
-      stage: 'planning',
-      start_date: new Date().toISOString().substring(0, 10),
-      expected_delivery: '2026-08-30',
-      project_lead: 'Pablo Arzate',
-      contact_email: inquiry.email,
-      timeline: inquiry.timeline,
-      budget: inquiry.budget,
-      public_summary: inquiry.projectType || 'Geophysical UAV survey deployment.',
-      private_details: `Converted from Inquiry #${inquiry.id}. Contact: ${inquiry.name} (${inquiry.email})`,
-      client_ids: [],
-    };
-
-    setProjects(prev => [newProject, ...prev]);
-    // Store two-way relationship on inquiry record
-    setInquiries(prev => prev.map(inq => inq.id === inquiry.id ? { ...inq, status: 'Won', projectId: newProjectId } : inq));
-    addAudit('CREATE', 'Projects', newProjectId, `Converted from Inquiry #${inquiry.id}`);
-    addAudit('UPDATE', 'Inquiries', inquiry.id, `Linked to Project ${newProjectId} (Won)`);
-    saveProjectInSupabase(newProject);
-    updateInquiryStatusInSupabase(inquiry.id, 'won');
-    return newProject;
-  };
-
   // Project Actions
   const saveProject = (projectData) => {
     if (projectData.id && projects.some(p => p.id === projectData.id)) {
       setProjects(prev => prev.map(p => p.id === projectData.id ? { ...p, ...projectData } : p));
-      addAudit('UPDATE', 'Projects', projectData.id, `Saved project edits`);
       saveProjectInSupabase(projectData);
     } else {
       const newId = projectData.id || 'p_' + Date.now();
       const created = { ...projectData, id: newId };
       setProjects(prev => [created, ...prev]);
-      addAudit('CREATE', 'Projects', newId, `Created project '${projectData.title}'`);
       saveProjectInSupabase(created);
     }
   };
@@ -1417,7 +924,6 @@ export function PortalMockStateProvider({ children }) {
   const deleteProject = (id) => {
     const p = projects.find(x => x.id === id);
     setProjects(prev => prev.filter(x => x.id !== id));
-    addAudit('DELETE', 'Projects', id, `Deleted project '${p?.title || id}'`);
     deleteProjectFromSupabase(id);
   };
 
@@ -1425,7 +931,6 @@ export function PortalMockStateProvider({ children }) {
     setProjects(prev => prev.map(p => {
       if (p.id === id) {
         const nextState = !p.show_on_map;
-        addAudit('UPDATE', 'Map', id, `show_on_map: ${p.show_on_map} → ${nextState}`);
         toggleMapDisplayInSupabase(id, nextState);
         return { ...p, show_on_map: nextState };
       }
@@ -1436,7 +941,6 @@ export function PortalMockStateProvider({ children }) {
   const updateProjectPinColor = (id, color) => {
     setProjects(prev => prev.map(p => {
       if (p.id === id) {
-        addAudit('UPDATE', 'Map', id, `pin_color: ${p.pin_color} → ${color}`);
         return { ...p, pin_color: color };
       }
       return p;
@@ -1446,7 +950,6 @@ export function PortalMockStateProvider({ children }) {
   const updateProjectCoords = (id, lat, lng) => {
     setProjects(prev => prev.map(p => {
       if (p.id === id) {
-        addAudit('UPDATE', 'Map', id, `coords: (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}) → (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
         return { ...p, lat, lng };
       }
       return p;
@@ -1516,9 +1019,7 @@ export function PortalMockStateProvider({ children }) {
       const summaryKeys = modifiedKeys.length <= 3 
         ? modifiedKeys.join(', ') 
         : `${modifiedKeys.slice(0, 3).join(', ')} +${modifiedKeys.length - 3} more`;
-      addAudit('PUBLISH', 'Website Content', 'All', `Published ${count} content revisions (${summaryKeys})`);
     } else {
-      addAudit('PUBLISH', 'Website Content', 'All', `Published 0 content revisions (all drafts up to date)`);
     }
 
     return count;
@@ -1526,18 +1027,15 @@ export function PortalMockStateProvider({ children }) {
 
   const restoreContentVersion = (section, key, val) => {
     updateContentDraft(section, key, val);
-    addAudit('RESTORE', 'Website Content', key, `Restored draft to previous version`);
   };
 
   // Case Studies
   const saveCaseStudy = (study) => {
     if (study.id && caseStudies.some(c => c.id === study.id)) {
       setCaseStudies(prev => prev.map(c => c.id === study.id ? study : c));
-      addAudit('UPDATE', 'Case Studies', study.id, `Updated case study '${study.title}'`);
     } else {
       const newStudy = { ...study, id: 'cs_' + Date.now() };
       setCaseStudies(prev => [newStudy, ...prev]);
-      addAudit('CREATE', 'Case Studies', newStudy.id, `Created case study '${study.title}'`);
     }
   };
 
@@ -1547,126 +1045,15 @@ export function PortalMockStateProvider({ children }) {
       ...prev,
       [pageKey]: { ...prev[pageKey], title, description }
     }));
-    addAudit('UPDATE', 'SEO', pageKey, `Updated metadata for ${pageKey}`);
-  };
-
-  // Users & Roles
-  const updateAdminUserRole = (userId, newRole) => {
-    setAdminUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
-    addAudit('UPDATE', 'Users & Roles', userId, `Changed role to ${newRole}`);
-  };
-
-  const toggleAdminUserActive = (userId) => {
-    setAdminUsers(prev => prev.map(u => {
-      if (u.id === userId) {
-        const next = !u.active;
-        addAudit('UPDATE', 'Users & Roles', userId, `active: ${u.active} → ${next}`);
-        return { ...u, active: next };
-      }
-      return u;
-    }));
-  };
-
-  const addClientFile = (fileData) => {
-    const newFile = {
-      id: 'f_' + Date.now(),
-      date: new Date().toISOString().substring(0, 10),
-      isReady: fileData.isReady !== undefined ? fileData.isReady : true,
-      ...fileData
-    };
-    setClientFiles(prev => [newFile, ...prev]);
-    addAudit('CREATE', 'Client Files', newFile.id, `Uploaded deliverable '${newFile.name}'`);
-    return newFile;
-  };
-
-  const updateClientFile = (fileId, updates) => {
-    setClientFiles(prev => prev.map(f => {
-      if (f.id === fileId) {
-        const next = { ...f, ...updates };
-        addAudit('UPDATE', 'Client Files', fileId, `Updated file properties`);
-        return next;
-      }
-      return f;
-    }));
-  };
-
-  const deleteClientFile = (fileId) => {
-    const f = clientFiles.find(x => x.id === fileId);
-    setClientFiles(prev => prev.filter(x => x.id !== fileId));
-    addAudit('DELETE', 'Client Files', fileId, `Deleted deliverable '${f?.name || fileId}'`);
-  };
-
-  // Client Actions
-  const updateClient = (clientId, updates) => {
-    setClients(prev => prev.map(c => {
-      if (c.id === clientId) {
-        const next = { ...c, ...updates };
-        if (updates.status && updates.status !== c.status) {
-          const actionText = (updates.status === 'deactivated' || updates.status === 'disabled') ? 'Deactivated' : 'Reactivated';
-          addAudit('UPDATE', 'Clients', clientId, `${actionText} client portal access for '${next.name}'`);
-          toggleClientStatusInSupabase(clientId, updates.status);
-        } else {
-          addAudit('UPDATE', 'Clients', clientId, `Updated client profile for '${next.name}'`);
-        }
-        saveClientInSupabase(next);
-        return next;
-      }
-      return c;
-    }));
-  };
-
-  const removeClient = (clientId) => {
-    const client = clients.find(c => c.id === clientId);
-    // 1. Remove client from clients list
-    setClients(prev => prev.filter(c => c.id !== clientId));
-    // 2. Unlink from any projects WITHOUT deleting the projects themselves
-    setProjects(prev => prev.map(p => {
-      if (p.client_ids && p.client_ids.includes(clientId)) {
-        return {
-          ...p,
-          client_ids: p.client_ids.filter(id => id !== clientId)
-        };
-      }
-      return p;
-    }));
-    // 3. Log audit entry with explicit note that projects are preserved
-    addAudit('DELETE', 'Clients', clientId, `Revoked client portal access for '${client?.name || clientId}'. Associated projects preserved in directory.`);
-    // 4. Remove from Supabase (projects remain completely safe!)
-    deleteClientFromSupabase(clientId);
-  };
-
-  const addClient = (clientData) => {
-    const newClient = {
-      id: 'c_' + Date.now(),
-      status: 'active',
-      lastLogin: 'Never (Invited)',
-      assignedProjectIds: [],
-      ...clientData
-    };
-    setClients(prev => [newClient, ...prev]);
-    addAudit('CREATE', 'Clients', newClient.id, `Created client account '${newClient.name}'`);
-    saveClientInSupabase(newClient);
-    return newClient;
   };
 
   return (
     <PortalMockStateContext.Provider value={{
-      activeAdminRole,
-      setActiveAdminRole,
       projects,
-      inquiries,
-      clients,
-      clientFiles,
       siteContent,
       caseStudies,
       seoSettings,
-      auditLogs,
-      adminUsers,
       // Actions
-      updateInquiryStatus,
-      updateInquiryAssignee,
-      addInquiryNote,
-      convertInquiryToProject,
       saveProject,
       deleteProject,
       toggleProjectMapVisibility,
@@ -1677,21 +1064,6 @@ export function PortalMockStateProvider({ children }) {
       restoreContentVersion,
       saveCaseStudy,
       updateSeo,
-      updateAdminUserRole,
-      toggleAdminUserActive,
-      addClientFile,
-      updateClientFile,
-      deleteClientFile,
-      updateClient,
-      removeClient,
-      addClient,
-      // Client Portal state & actions
-      activeClientId,
-      setActiveClientId,
-      activeClientProjectId,
-      setActiveClientProjectId,
-      isClientLoggedIn,
-      setIsClientLoggedIn,
     }}>
       {children}
     </PortalMockStateContext.Provider>

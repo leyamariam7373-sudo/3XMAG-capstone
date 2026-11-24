@@ -315,7 +315,7 @@ export default function WebsiteContentView() {
       {/* Top Header */}
       <div className="portal-page-header">
         <div>
-          <h1>Website Content Management</h1>
+          <h1>Content CMS</h1>
           <p className="portal-page-subtitle">
             Section-by-section visual CMS with text fields and real-time photo replacement
           </p>

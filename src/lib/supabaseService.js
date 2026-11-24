@@ -9,101 +9,25 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 
 // ============================================================================
-// 1. INQUIRIES & INTERNAL NOTES
+// 1. INQUIRY INTEGRATION HEALTH (inquiries are captured by the website; CRM work is in HubSpot)
 // ============================================================================
 
-export const fetchInquiriesFromSupabase = async () => {
+/**
+ * Integration health for the admin dashboard: counts of inquiries per HubSpot sync status.
+ * Reads only the status columns (no contact details). Returns null if unavailable.
+ */
+export const fetchInquirySyncHealth = async () => {
   if (!isSupabaseConfigured || !supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from('inquiries')
-      .select('*, inquiry_notes(*)')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.warn('[supabaseService] fetchInquiries notice:', error.message);
-      return null;
-    }
-
-    // Normalize rows to standard app format
-    return (data || []).map(row => ({
-      ...row,
-      id: row.id,
-      name: row.full_name || row.name || 'Unnamed Client',
-      email: row.email,
-      phone: row.phone || '',
-      preferredContact: row.preferred_contact || row.preferred_contact_method || 'Email',
-      organization: row.organization || 'Independent Operator',
-      industry: row.sector || row.industry || 'Mining & Minerals',
-      sector: row.sector || row.industry || 'Mining & Minerals',
-      website: row.website || '',
-      projectType: row.method || row.project_type || 'Geophysical UAV Survey',
-      location: row.location || row.project_location || 'Canada',
-      surveySize: row.scope_size || 'Standard grid',
-      budget: row.budget_range || '$50,000 – $100,000',
-      timeline: row.timeline || '1-3 Months',
-      comments: row.comments || '',
-      status: row.status ? (row.status.charAt(0).toUpperCase() + row.status.slice(1).replace('_', ' ')) : 'New',
-      submissionDate: row.created_at || row.submission_date || new Date().toISOString(),
-      assignee: row.assignee || 'Pablo Arzate',
-      notes: (row.inquiry_notes || []).map(n => ({
-        id: n.id,
-        author: n.author_name || 'Staff',
-        role: 'Team Lead',
-        date: n.created_at ? n.created_at.substring(0, 16).replace('T', ' ') : '',
-        text: n.note,
-      })),
-    }));
-  } catch (err) {
-    console.warn('[supabaseService] fetchInquiries exception:', err);
-    return null;
-  }
-};
-
-export const updateInquiryStatusInSupabase = async (id, status) => {
-  if (!isSupabaseConfigured || !supabase) return false;
-  try {
-    const canonicalStatus = status.toLowerCase().replace(/\s+/g, '_');
-    const { error } = await supabase
-      .from('inquiries')
-      .update({ 
-        status: canonicalStatus,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', id);
-
-    if (error) {
-      console.warn('[supabaseService] updateInquiryStatus error:', error.message);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.warn('[supabaseService] updateInquiryStatus exception:', err);
-    return false;
-  }
-};
-
-export const addInquiryNoteInSupabase = async (inquiryId, authorName, authorEmail, noteText) => {
-  if (!isSupabaseConfigured || !supabase) return null;
-  try {
-    const { data, error } = await supabase
-      .from('inquiry_notes')
-      .insert([{
-        inquiry_id: inquiryId,
-        author_name: authorName || 'Staff Member',
-        author_email: authorEmail || 'contact@3xmag.ca',
-        note: noteText,
-      }])
-      .select('*')
-      .single();
-
-    if (error) {
-      console.warn('[supabaseService] addInquiryNote error:', error.message);
+    // SECURITY DEFINER function returning counts only, so the public key never reads inquiry rows.
+    const { data, error } = await supabase.rpc('inquiry_sync_health');
+    if (error || !data) {
+      console.warn('[supabaseService] fetchInquirySyncHealth notice:', error?.message);
       return null;
     }
     return data;
   } catch (err) {
-    console.warn('[supabaseService] addInquiryNote exception:', err);
+    console.warn('[supabaseService] fetchInquirySyncHealth exception:', err);
     return null;
   }
 };
@@ -147,7 +71,6 @@ export const fetchProjectsFromSupabase = async () => {
       budget: row.budget || '$50,000 – $100,000',
       public_summary: row.public_summary || '',
       private_details: row.private_notes || row.private_details || '',
-      client_ids: [],
     }));
   } catch (err) {
     console.warn('[supabaseService] fetchProjects exception:', err);
@@ -172,7 +95,9 @@ export const saveProjectInSupabase = async (projectData) => {
       start_date: projectData.start_date || null,
       expected_delivery: projectData.expected_delivery || null,
       show_on_map: Boolean(projectData.show_on_map),
-      category_id: projectData.category_id || (projectData.sector ? `cat_${projectData.sector}` : null),
+      // Admin forms hold a category id like 'cat_mining'; older data held a bare sector like 'mining'.
+      category_id: projectData.categoryId || projectData.category_id ||
+        (projectData.sector ? (String(projectData.sector).startsWith('cat_') ? projectData.sector : `cat_${projectData.sector}`) : null),
       public_summary: projectData.public_summary || '',
       private_notes: projectData.private_details || projectData.private_notes || '',
       private_details: projectData.private_details || projectData.private_notes || '',
@@ -275,122 +200,6 @@ export const saveCategoryInSupabase = async (category) => {
     return true;
   } catch (err) {
     console.warn('[supabaseService] saveCategory exception:', err);
-    return false;
-  }
-};
-
-// ============================================================================
-// 4. CLIENTS & ASSIGNMENTS
-// ============================================================================
-
-export const fetchClientsFromSupabase = async () => {
-  if (!isSupabaseConfigured || !supabase) return null;
-  try {
-    const { data, error } = await supabase
-      .from('clients')
-      .select('*, client_projects(project_id, projects(title))')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.warn('[supabaseService] fetchClients notice:', error.message);
-      return null;
-    }
-
-    return (data || []).map(row => ({
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      phone: row.phone || '+1 (613) 555-0100',
-      jobTitle: row.job_title || 'Client Lead',
-      organization: row.organization || 'Client Organization',
-      sector: row.sector || 'Commercial Exploration',
-      address: row.address || 'Canada',
-      status: row.status || 'active',
-      lastLogin: row.last_active ? row.last_active.substring(0, 16).replace('T', ' ') : 'Never (Invited)',
-      assignedProjectIds: (row.client_projects || []).map(cp => cp.project_id),
-    }));
-  } catch (err) {
-    console.warn('[supabaseService] fetchClients exception:', err);
-    return null;
-  }
-};
-
-export const toggleClientStatusInSupabase = async (id, status) => {
-  if (!isSupabaseConfigured || !supabase) return false;
-  try {
-    const { error } = await supabase.from('clients').update({ status }).eq('id', id);
-    if (error) {
-      console.warn('[supabaseService] toggleClientStatus error:', error.message);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.warn('[supabaseService] toggleClientStatus exception:', err);
-    return false;
-  }
-};
-
-export const saveClientInSupabase = async (clientData) => {
-  if (!isSupabaseConfigured || !supabase) return false;
-  try {
-    const clientRow = {
-      name: clientData.name,
-      email: clientData.email,
-      phone: clientData.phone,
-      job_title: clientData.jobTitle,
-      organization: clientData.organization,
-      sector: clientData.sector,
-      address: clientData.address,
-      status: clientData.status || 'active',
-    };
-
-    // If existing UUID, include it
-    if (clientData.id && clientData.id.includes('-')) {
-      clientRow.id = clientData.id;
-    }
-
-    const { data: savedClient, error } = await supabase
-      .from('clients')
-      .upsert(clientRow, { onConflict: 'email' })
-      .select('*')
-      .single();
-
-    if (error) {
-      console.warn('[supabaseService] saveClient error:', error.message);
-      return false;
-    }
-
-    // Update client_projects mappings
-    if (savedClient?.id && Array.isArray(clientData.assignedProjectIds)) {
-      await supabase.from('client_projects').delete().eq('client_id', savedClient.id);
-      if (clientData.assignedProjectIds.length > 0) {
-        const mappings = clientData.assignedProjectIds.map(pId => ({
-          client_id: savedClient.id,
-          project_id: pId,
-        }));
-        await supabase.from('client_projects').insert(mappings);
-      }
-    }
-
-    return true;
-  } catch (err) {
-    console.warn('[supabaseService] saveClient exception:', err);
-    return false;
-  }
-};
-
-export const deleteClientFromSupabase = async (id) => {
-  if (!isSupabaseConfigured || !supabase) return false;
-  try {
-    // Delete client: client_projects cascades, but projects remain safe!
-    const { error } = await supabase.from('clients').delete().eq('id', id);
-    if (error) {
-      console.warn('[supabaseService] deleteClient error:', error.message);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.warn('[supabaseService] deleteClient exception:', err);
     return false;
   }
 };

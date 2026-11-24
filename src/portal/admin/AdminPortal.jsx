@@ -1,77 +1,34 @@
 import React, { useState } from 'react';
 import AdminShell from './AdminShell';
 import AdminDashboard from './AdminDashboard';
-import InquiriesView from './InquiriesView';
-import ProjectsView from './ProjectsView';
 import MapManagementView from './MapManagementView';
 import WebsiteContentView from './WebsiteContentView';
-import ClientsView from './ClientsView';
-import UsersRolesView from './UsersRolesView';
-import AuditLogView from './AuditLogView';
-import AnalyticsDashboard from '../../pages/admin/AnalyticsDashboard';
 
-export default function AdminPortal({ onNavigateHome }) {
+export default function AdminPortal({ onNavigateHome, userEmail, onSignOut }) {
   const [currentTab, setCurrentTab] = useState('dashboard');
-  const [selectedProjectIdToOpen, setSelectedProjectIdToOpen] = useState(null);
-  const [selectedInquiryIdToOpen, setSelectedInquiryIdToOpen] = useState(null);
+  // Set by the dashboard "Add Map Pin" launcher; MapManagementView opens its new-entry form once.
+  const [startNewPin, setStartNewPin] = useState(false);
 
-  const handleNavigateToProject = (projectId) => {
-    setSelectedProjectIdToOpen(projectId);
-    setCurrentTab('projects');
-  };
-
-  const handleNavigateToInquiry = (inquiryId) => {
-    setSelectedInquiryIdToOpen(inquiryId);
-    setCurrentTab('inquiries');
+  const handleAddMapPin = () => {
+    setStartNewPin(true);
+    setCurrentTab('map');
   };
 
   const renderTabContent = () => {
     switch (currentTab) {
-      case 'dashboard':
-        return <AdminDashboard onSelectTab={setCurrentTab} />;
-      case 'analytics':
-        return <AnalyticsDashboard />;
-      case 'inquiries':
-        return (
-          <InquiriesView 
-            onConvertSuccess={handleNavigateToProject}
-            onNavigateToProject={handleNavigateToProject}
-            initialInquiryIdForNotes={selectedInquiryIdToOpen}
-            onClearInitialInquiry={() => setSelectedInquiryIdToOpen(null)}
-          />
-        );
-      case 'projects':
-        return (
-          <ProjectsView 
-            onNavigateToMap={() => setCurrentTab('map')}
-            initialEditingProjectId={selectedProjectIdToOpen}
-            onClearInitialEditingProject={() => setSelectedProjectIdToOpen(null)}
-            onNavigateToInquiry={handleNavigateToInquiry}
-          />
-        );
       case 'map':
-        return <MapManagementView />;
+        return <MapManagementView startNewPin={startNewPin} onClearStartNewPin={() => setStartNewPin(false)} />;
       case 'content':
         return <WebsiteContentView />;
-      case 'clients':
-        return <ClientsView />;
-      case 'users':
-        return <UsersRolesView />;
-      case 'audit':
-        return <AuditLogView />;
+      case 'dashboard':
       default:
-        return <AdminDashboard onSelectTab={setCurrentTab} />;
+        return <AdminDashboard onSelectTab={setCurrentTab} onAddMapPin={handleAddMapPin} />;
     }
   };
 
   return (
-    <AdminShell 
-      currentTab={currentTab} 
-      onSelectTab={setCurrentTab} 
-      onNavigateHome={onNavigateHome}
-    >
+    <AdminShell currentTab={currentTab} onSelectTab={setCurrentTab} onNavigateHome={onNavigateHome} userEmail={userEmail} onSignOut={onSignOut}>
       {renderTabContent()}
     </AdminShell>
   );
 }
-

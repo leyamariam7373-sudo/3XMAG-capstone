@@ -1,22 +1,22 @@
 import React from 'react';
 import { PortalMockStateProvider } from '../context/PortalMockStateContext';
 import { CategoryProvider } from '../context/CategoryContext';
+import AdminGate from './admin/AdminGate';
 import AdminPortal from './admin/AdminPortal';
-import ClientPortal from './client/ClientPortal';
 import PortalErrorBoundary from './PortalErrorBoundary';
 
-export default function PortalContainer({ mode, onNavigateHome }) {
+export default function PortalContainer({ onNavigateHome }) {
   return (
     <PortalErrorBoundary>
-      <CategoryProvider>
-        <PortalMockStateProvider>
-          {mode === 'admin' ? (
-            <AdminPortal onNavigateHome={onNavigateHome} />
-          ) : (
-            <ClientPortal onNavigateHome={onNavigateHome} />
-          )}
-        </PortalMockStateProvider>
-      </CategoryProvider>
+      <AdminGate onNavigateHome={onNavigateHome}>
+        {({ user, signOut }) => (
+          <CategoryProvider>
+            <PortalMockStateProvider>
+              <AdminPortal onNavigateHome={onNavigateHome} userEmail={user.email} onSignOut={signOut} />
+            </PortalMockStateProvider>
+          </CategoryProvider>
+        )}
+      </AdminGate>
     </PortalErrorBoundary>
   );
 }

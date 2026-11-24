@@ -22,8 +22,18 @@ const STEPS = [
 
 const TOTAL_STEPS = STEPS.length;
 
+// Accepts example.com, www.example.com or https://example.com/path
+const looksLikeDomain = (v) => {
+  const host = v.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0];
+  return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(host);
+};
+
+// Stored verbatim with the inquiry as consent evidence.
+const MARKETING_CONSENT_TEXT =
+  'I would like to receive occasional news and updates from 3XMAG Technologies by email. I can unsubscribe at any time.';
+
 export default function Contact() {
-  const { addInquiry, navigateTo } = useContext(AppContext);
+  const { addInquiry } = useContext(AppContext);
   const fileInputRef = useRef(null);
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -36,6 +46,8 @@ export default function Contact() {
     preferredContactMethod: '',
     // Step 2 — Organization
     organization: '',
+    companyDomain: '',
+    jobTitle: '',
     industry: '',
     // Step 3 — Project Scope
     projectLocation: '',
@@ -45,6 +57,8 @@ export default function Contact() {
     // Step 4 — Services & Files
     servicesOfInterest: [],
     existingDatasetsAvailable: '',
+    comments: '',
+    marketingConsent: false,
     areaOfInterestFile: null,
   });
 
@@ -77,10 +91,10 @@ export default function Contact() {
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      const allowed = ['.kml', '.kmz', '.zip', '.shp', '.geojson'];
+      const allowed = ['.kml', '.kmz', '.pdf', '.zip', '.shp', '.geojson'];
       const ext = '.' + file.name.split('.').pop().toLowerCase();
       if (!allowed.includes(ext)) {
-        setErrors((prev) => ({ ...prev, areaOfInterestFile: 'Accepted formats: KML, KMZ, Shapefile (.zip), GeoJSON' }));
+        setErrors((prev) => ({ ...prev, areaOfInterestFile: 'Accepted formats: KML, KMZ, PDF, Shapefile (.zip), GeoJSON' }));
         return;
       }
       setFormData((prev) => ({ ...prev, areaOfInterestFile: file }));
@@ -107,6 +121,9 @@ export default function Contact() {
     }
     if (step === 2) {
       if (!formData.industry) newErrors.industry = 'Industry selection is required.';
+      if (formData.companyDomain.trim() && !looksLikeDomain(formData.companyDomain)) {
+        newErrors.companyDomain = 'Enter a website domain such as example.com, or leave blank.';
+      }
     }
     if (step === 3) {
       if (!formData.projectLocation.trim()) newErrors.projectLocation = 'Project location is required.';
@@ -138,16 +155,16 @@ export default function Contact() {
     setSubmitError('');
     if (validateStep(4)) {
       setIsSubmitting(true);
-      const response = await addInquiry(formData);
+      const response = await addInquiry({ ...formData, consentText: MARKETING_CONSENT_TEXT });
       setIsSubmitting(false);
       if (response.success) {
         setIsSubmitted(true);
         setSubmittedData(response.inquiry);
         setFormData({
           name: '', email: '', phone: '', preferredContactMethod: '',
-          organization: '', industry: '',
+          organization: '', companyDomain: '', jobTitle: '', industry: '',
           projectLocation: '', projectType: '', timeline: '', budgetRange: '',
-          servicesOfInterest: [], existingDatasetsAvailable: '', areaOfInterestFile: null,
+          servicesOfInterest: [], existingDatasetsAvailable: '', comments: '', marketingConsent: false, areaOfInterestFile: null,
         });
         setCurrentStep(1);
       } else {
@@ -170,22 +187,6 @@ export default function Contact() {
           <p className="page-hero-subtitle" style={{ margin: '0 auto' }}>
             Submit your project requirements in 4 steps. Your progress is saved as you navigate between steps.
           </p>
-
-          {/* Already have a login link for existing clients */}
-          <div className="flex items-center justify-center gap-1.5 text-xs text-zinc-400 mt-3 mb-6" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.375rem', fontSize: '0.8rem', color: '#a1a1aa', marginTop: '0.85rem', marginBottom: '1rem' }}>
-            <span>Already have a login?</span>
-            <a
-              href="/portal"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo('portal');
-              }}
-              className="text-white hover:text-zinc-200 font-medium underline underline-offset-4 transition-colors"
-              style={{ color: '#ffffff', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '4px', cursor: 'pointer' }}
-            >
-              Sign in &rarr;
-            </a>
-          </div>
         </div>
       </section>
 
@@ -350,6 +351,18 @@ export default function Contact() {
                       <input type="text" id="organization" name="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder="e.g. Aurora Critical Minerals Inc." />
                     </div>
 
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="companyDomain">Company Website <span style={{ color: 'var(--text-tertiary)' }}>(Optional)</span></label>
+                        <input type="text" id="companyDomain" name="companyDomain" value={formData.companyDomain} onChange={handleInputChange} className="form-input" placeholder="e.g. example.com" />
+                        {errors.companyDomain && <span className="form-error">{errors.companyDomain}</span>}
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="jobTitle">Job Title <span style={{ color: 'var(--text-tertiary)' }}>(Optional)</span></label>
+                        <input type="text" id="jobTitle" name="jobTitle" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder="e.g. Exploration Manager" />
+                      </div>
+                    </div>
+
                     <div className="form-group">
                       <label className="form-label" htmlFor="industry">Industry Sector *</label>
                       <select id="industry" name="industry" value={formData.industry} onChange={handleInputChange} className="form-select">
@@ -469,7 +482,7 @@ export default function Contact() {
                     <div className="form-group" style={{ marginTop: '1.75rem' }}>
                       <label className="form-label">Area-of-Interest File <span style={{ color: 'var(--text-tertiary)' }}>(Optional)</span></label>
                       <p style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem', marginBottom: '0.75rem', lineHeight: 1.6 }}>
-                        Upload a KML, KMZ, Shapefile (.zip), or GeoJSON file to define your project boundary.
+                        Upload a KML, KMZ, PDF, Shapefile (.zip), or GeoJSON file to define your project boundary.
                       </p>
 
                       {formData.areaOfInterestFile ? (
@@ -521,14 +534,14 @@ export default function Contact() {
                             Click to upload your area-of-interest file
                           </p>
                           <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>
-                            KML · KMZ · Shapefile (.zip) · GeoJSON
+                            KML · KMZ · PDF · Shapefile (.zip) · GeoJSON
                           </p>
                         </div>
                       )}
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept=".kml,.kmz,.zip,.shp,.geojson"
+                        accept=".kml,.kmz,.pdf,.zip,.shp,.geojson"
                         onChange={handleFileChange}
                         style={{ display: 'none' }}
                       />
@@ -547,6 +560,38 @@ export default function Contact() {
                         className="form-textarea"
                         placeholder="e.g. Regional GeoTIFF elevation models, historical magnetic survey grids, target depth estimates..."
                       />
+                    </div>
+
+                    {/* Message */}
+                    <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                      <label className="form-label" htmlFor="comments">Message <span style={{ color: 'var(--text-tertiary)' }}>(Optional)</span></label>
+                      <textarea
+                        id="comments"
+                        name="comments"
+                        value={formData.comments}
+                        onChange={handleInputChange}
+                        rows="4"
+                        maxLength={4000}
+                        className="form-textarea"
+                        placeholder="Anything else we should know about your project?"
+                      />
+                    </div>
+
+                    {/* Marketing consent: separate from the inquiry, unchecked by default */}
+                    <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                        <input
+                          type="checkbox"
+                          name="marketingConsent"
+                          checked={formData.marketingConsent}
+                          onChange={(e) => setFormData((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
+                          style={{ marginTop: '0.3rem' }}
+                        />
+                        <span>{MARKETING_CONSENT_TEXT}</span>
+                      </label>
+                      <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem', marginTop: '0.4rem' }}>
+                        Optional. Submitting this inquiry does not subscribe you to marketing communications.
+                      </p>
                     </div>
                   </div>
                 )}
