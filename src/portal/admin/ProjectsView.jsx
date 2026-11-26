@@ -13,10 +13,12 @@ import {
   Calendar,
   Loader2,
   Settings,
-  User
+  User,
+  FolderOpen
 } from 'lucide-react';
 import PinPlacementModal from './PinPlacementModal';
 import CategoryManagerModal from './CategoryManagerModal';
+import ProjectFileManager from '../ProjectFileManager';
 
 export default function ProjectsView({ 
   onNavigateToMap, 
@@ -37,6 +39,7 @@ export default function ProjectsView({
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+  const [filesProject, setFilesProject] = useState(null);
 
   // Geocoding & Autocomplete states
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -574,6 +577,15 @@ export default function ProjectsView({
                       </button>
 
                       <button
+                        type="button"
+                        onClick={() => setFilesProject(p)}
+                        className="p-btn p-btn-secondary p-btn-sm"
+                        title={`Manage files for ${p.title}`}
+                      >
+                        <FolderOpen size={12} /> Manage Files
+                      </button>
+
+                      <button
                         onClick={() => setIsDeletingId(p.id)}
                         className="p-btn p-btn-secondary p-btn-sm"
                         style={{ color: '#000000' }}
@@ -985,6 +997,29 @@ export default function ProjectsView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Project File Management Modal */}
+      {filesProject && (
+        <div
+          role="presentation"
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0, 0, 0, 0.55)', padding: '16px' }}
+          onClick={() => setFilesProject(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Project files for ${filesProject.title}`}
+            style={{ width: '100%', maxWidth: '860px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '12px', background: '#fff' }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <ProjectFileManager
+              projectId={filesProject.id}
+              projectTitle={filesProject.title}
+              onClose={() => setFilesProject(null)}
+            />
           </div>
         </div>
       )}
