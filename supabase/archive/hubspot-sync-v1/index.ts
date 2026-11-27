@@ -6,6 +6,9 @@
 //   POST { "retryDue": true }                  scheduler. Requires header x-cron-secret.
 //   POST { "inquiryId": "...", "force": true } operator re-drive of a requires_attention row.
 //                                               Requires header x-cron-secret.
+//   POST { "erase": { "email": "...", "confirm": true } }
+//                                               operator-only privacy erasure of one person in HubSpot AND Supabase.
+//                                               Dry run unless confirm is true. Requires header x-cron-secret.
 //
 // Secrets (supabase secrets set ...) — never in the frontend, never in git:
 //   HUBSPOT_SERVICE_KEY           required  HubSpot Service Key
@@ -17,15 +20,20 @@
 //   HUBSPOT_TASK_OWNER_ID         optional  owner of follow-up tasks (a real HubSpot owner id)
 //   HUBSPOT_TASK_DUE_DAYS         optional  due-date policy: days after submission
 //   HUBSPOT_MAX_ATTEMPTS          optional  default 5
+//   HUBSPOT_ERASE_EXTRA_PROPERTIES optional comma-separated extra HubSpot contact properties to blank on an erasure
+//                                           (custom properties your team uses that hold personal data)
 //   ALERT_WEBHOOK_URL             optional  Slack-style incoming webhook ({"text": ...}); one message per inquiry
 //                                           that reaches requires_attention. Ids and counts only, no personal data.
 //   (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically)
 //
+// HubSpot -> Supabase deletion reconciliation runs inside every { retryDue: true } call (see reconcile.ts).
 // Logging: only ids, statuses and counts. Never emails or message text.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { syncInquiry, syncFollowup, followupConfigured, type InquiryRow, type SyncConfig, type Store } from './core.ts';
 import { createHubSpotApi } from './hubspot.ts';
+import { erasePerson, type EraseStore } from './erase.ts';
+import { reconcileDeletedContacts, type ReconcileStore } from './reconcile.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -50,15 +58,106 @@ function loadConfig(): SyncConfig {
   };
 }
 
+// Supabase-backed store for HubSpot-deletion reconciliation (HubSpot -> Supabase only).
+function reconcileStore(db: ReturnType<typeof createClient>): ReconcileStore {
+  const BUCKET = 'inquiry-attachments';
+  const update = async (ids: string[], fields: Record<string, unknown>) => {
+    const { error } = await db.from('inquiries').update(fields).in('id', ids);
+    if (error) throw new Error('reconcile update failed');
+  };
+  return {
+    async candidates(limit) {
+      const { data, error } = await db.from('inquiries')
+        .select('id, email, hubspot_contact_id, hubspot_missing_since, attachments')
+        .eq('sync_status', 'synced').is('anonymised_at', null).not('hubspot_contact_id', 'is', null)
+        .order('reconciled_at', { ascending: true, nullsFirst: true }).limit(limit);
+      if (error) throw new Error('reconcile lookup failed');
+      return data || [];
+    },
+    markChecked: (ids) => update(ids, { reconciled_at: new Date().toISOString() }),
+    clearMissing: (ids) => update(ids, { hubspot_missing_since: null }),
+    markMissing: (ids, sinceIso) => update(ids, { hubspot_missing_since: sinceIso }),
+    relink: (ids, contactId) => update(ids, { hubspot_contact_id: contactId, hubspot_missing_since: null }),
+    async anonymise(rows) {
+      const paths = rows.flatMap((r) => (r.attachments || []).map((a) => a?.path).filter((p): p is string => Boolean(p)));
+      if (paths.length) {
+        const { error } = await db.storage.from(BUCKET).remove(paths);
+        if (error) throw new Error('file removal failed');
+      }
+      let n = 0;
+      for (const r of rows) {
+        // Personal data goes; business fields (sector, location, budget, dates, sync metadata) stay for statistics.
+        const { error } = await db.from('inquiries').update({
+          full_name: '[erased]', email: `erased-${r.id.toLowerCase()}@example.com`,
+          phone: null, job_title: null, organization: null, company_domain: null,
+          comments: null, existing_datasets: null, aoi_file_name: null, attachments: [],
+          hubspot_contact_id: null, hubspot_company_id: null, hubspot_note_id: null, hubspot_task_id: null,
+          hubspot_missing_since: null, sync_status: 'skipped', anonymised_at: new Date().toISOString(),
+        }).eq('id', r.id);
+        if (error) throw new Error('anonymise failed');
+        n++;
+      }
+      return n;
+    },
+  };
+}
+
+// Supabase-backed store for privacy erasure.
+function eraseStore(db: ReturnType<typeof createClient>): EraseStore {
+  const BUCKET = 'inquiry-attachments';
+  return {
+    async findInquiriesByEmail(email) {
+      // ilike treats % and _ as wildcards (and _ is common in emails), so escape them and then
+      // re-check for an exact match in code: a wildcard must never select someone else's rows.
+      const escaped = email.replace(/[\\%_]/g, (c) => '\\' + c);
+      const { data, error } = await db.from('inquiries')
+        .select('id, email, hubspot_contact_id, hubspot_note_id, hubspot_task_id, attachments')
+        .ilike('email', escaped);
+      if (error) throw new Error('lookup failed');
+      return (data || []).filter((r: { email: string }) => r.email.trim().toLowerCase() === email);
+    },
+    async quarantine(ids) {
+      const { error } = await db.from('inquiries').update({ sync_status: 'skipped', locked_at: null, next_retry_at: null }).in('id', ids);
+      if (error) throw new Error('quarantine failed');
+    },
+    async removeFiles(paths) {
+      const { data, error } = await db.storage.from(BUCKET).remove(paths);
+      if (error) throw new Error('file removal failed');
+      return data?.length ?? 0;
+    },
+    async deleteInquiries(ids) {
+      const { data, error } = await db.from('inquiries').delete().in('id', ids).select('id');
+      if (error) throw new Error('row deletion failed');
+      return data?.length ?? 0;
+    },
+    async logErasure(entry) {
+      const { error } = await db.from('erasure_log').insert([entry]);
+      if (error) console.log(JSON.stringify({ event: 'erasure_log_failed' }));
+    },
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
 
-  let payload: { inquiryId?: string; retryDue?: boolean; force?: boolean } = {};
+  let payload: { inquiryId?: string; retryDue?: boolean; force?: boolean; erase?: { email?: string; confirm?: boolean } } = {};
   try { payload = await req.json(); } catch { /* validated below */ }
 
   const cronSecret = Deno.env.get('CRON_SECRET');
   const isOperator = Boolean(cronSecret) && req.headers.get('x-cron-secret') === cronSecret;
+  // ── Privacy erasure (operator only) ──
+  if (payload.erase) {
+    if (!isOperator) return json({ ok: false, error: 'forbidden' }, 403);
+    const hsKey = Deno.env.get('HUBSPOT_SERVICE_KEY');
+    if (!hsKey) return json({ ok: false, error: 'HubSpot service key is not configured' }, 500);
+    const extraErase = (Deno.env.get('HUBSPOT_ERASE_EXTRA_PROPERTIES') || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const result = await erasePerson({ email: payload.erase.email, confirm: payload.erase.confirm === true }, createHubSpotApi(hsKey, { eraseExtraProperties: extraErase }), eraseStore(admin));
+    console.log(JSON.stringify({ event: 'erase', ok: result.ok, dryRun: 'dryRun' in result ? result.dryRun : undefined, complete: 'complete' in result ? result.complete : undefined }));
+    return json(result, result.ok ? 200 : 400);
+  }
+
   if ((payload.retryDue || payload.force) && !isOperator) return json({ ok: false, error: 'forbidden' }, 403);
   if (!payload.retryDue && (typeof payload.inquiryId !== 'string' || !payload.inquiryId)) {
     return json({ ok: false, error: 'inquiryId is required' }, 400);
@@ -66,6 +165,12 @@ Deno.serve(async (req) => {
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const store: Store = {
+    // Files are read with the service role: the bucket is private, so nobody else can.
+    async readAttachment(path) {
+      const { data, error } = await db.storage.from('inquiry-attachments').download(path);
+      if (error || !data) throw new Error('attachment not readable');
+      return new Uint8Array(await data.arrayBuffer());
+    },
     async patch(id, fields) {
       const { error } = await db.from('inquiries').update(fields).eq('id', id);
       if (error) throw new Error(`db update failed (${error.code || 'unknown'})`);
@@ -118,6 +223,17 @@ Deno.serve(async (req) => {
     }
   }
 
+  // HubSpot -> Supabase: anonymise inquiries whose HubSpot contact was deleted (guarded; see reconcile.ts).
+  let reconciled: unknown = null;
+  if (payload.retryDue && api) {
+    try {
+      reconciled = await reconcileDeletedContacts(api, reconcileStore(db));
+      console.log(JSON.stringify({ event: 'reconcile', ...(reconciled as Record<string, number>) }));
+    } catch {
+      console.log(JSON.stringify({ event: 'reconcile_unavailable' })); // e.g. patch not applied yet; never blocks retries
+    }
+  }
+
   // Alert once per inquiry that needs a human (ids only; never emails or message text).
   let alerted = 0;
   if (payload.retryDue) {
@@ -149,7 +265,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  if (payload.retryDue) return json({ ok: true, processed: results.length, followupsCreated, alerted, results });
+  if (payload.retryDue) return json({ ok: true, processed: results.length, followupsCreated, alerted, reconciled, results });
   const only = results[0];
   return json({ ok: only?.status === 'synced', status: only?.status, claimed: true });
 });

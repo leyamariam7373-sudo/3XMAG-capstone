@@ -8,6 +8,8 @@
 // schedules a later retry. 4xx errors are not retryable.
 
 import { HubSpotError, type HubSpotApi, type ContactRecord } from './core.ts';
+import type { HubSpotEraseApi } from './erase.ts';
+import type { ReconcileApi } from './reconcile.ts';
 
 const BASE = 'https://api.hubapi.com';
 
@@ -16,22 +18,35 @@ const ASSOC = { noteToContact: 202, noteToCompany: 190, taskToContact: 204, task
 
 const CONTACT_PROPS = ['firstname', 'lastname', 'jobtitle', 'phone', 'company', 'lifecyclestage', 'hubspot_owner_id'];
 
-type Opts = { fetchImpl?: typeof fetch; sleep?: (ms: number) => Promise<void>; maxInProcessRetries?: number };
+type Opts = {
+  fetchImpl?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  maxInProcessRetries?: number;
+  /** Extra contact properties to blank during an erasure (e.g. custom properties your team uses). */
+  eraseExtraProperties?: string[];
+};
 
-export function createHubSpotApi(token: string, opts: Opts = {}): HubSpotApi {
+// Personal contact properties blanked on erasure (HubSpot standard properties).
+const ERASE_CONTACT_PROPS = [
+  'email', 'firstname', 'lastname', 'phone', 'mobilephone', 'fax', 'jobtitle', 'company', 'address', 'city', 'state',
+  'zip', 'country', 'website', 'message', 'hs_additional_emails',
+];
+
+export function createHubSpotApi(token: string, opts: Opts = {}): HubSpotApi & HubSpotEraseApi & ReconcileApi {
   const doFetch = opts.fetchImpl ?? fetch;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const maxRetries = opts.maxInProcessRetries ?? 3;
 
   async function request(method: string, path: string, body?: unknown): Promise<any> {
     let lastErr: HubSpotError | null = null;
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       let res: Response;
       try {
         res = await doFetch(`${BASE}${path}`, {
           method,
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: body === undefined ? undefined : JSON.stringify(body),
+          headers: isForm ? { Authorization: `Bearer ${token}` } : { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
         });
       } catch {
         lastErr = new HubSpotError(0, 'network error', true);
@@ -101,11 +116,28 @@ export function createHubSpotApi(token: string, opts: Opts = {}): HubSpotApi {
       await request('PUT', `/crm/v4/objects/contacts/${contactId}/associations/default/companies/${companyId}`);
     },
 
-    async createNote({ body, timestampIso, contactId, companyId }) {
+    // Copy a file into HubSpot as a PRIVATE file (only signed-in HubSpot users can open it). Needs the "files" scope.
+    async uploadFile({ name, bytes, contentType }) {
+      const form = new FormData();
+      form.append('file', new Blob([bytes], { type: contentType }), name);
+      form.append('folderPath', '/3xmag-website-inquiries');
+      form.append('options', JSON.stringify({
+        access: 'PRIVATE', overwrite: false, duplicateValidationStrategy: 'NONE', duplicateValidationScope: 'EXACT_FOLDER',
+      }));
+      const r = await request('POST', '/files/v3/files', form);
+      return { id: String(r.id) };
+    },
+
+    async createNote({ body, timestampIso, contactId, companyId, attachmentIds }) {
       const associations = [assoc(contactId, ASSOC.noteToContact)];
       if (companyId) associations.push(assoc(companyId, ASSOC.noteToCompany));
       const r = await request('POST', '/crm/v3/objects/notes', {
-        properties: { hs_note_body: body, hs_timestamp: timestampIso },
+        properties: {
+          hs_note_body: body,
+          hs_timestamp: timestampIso,
+          // semicolon-separated HubSpot file ids: the files appear as attachments on the note
+          ...(attachmentIds && attachmentIds.length ? { hs_attachment_ids: attachmentIds.join(';') } : {}),
+        },
         associations,
       });
       return { id: String(r.id) };
@@ -123,6 +155,64 @@ export function createHubSpotApi(token: string, opts: Opts = {}): HubSpotApi {
         associations,
       });
       return { id: String(r.id) };
+    },
+
+    // ── deletion reconciliation (see reconcile.ts) ──
+    // true = found; false ONLY for a genuine 404. Outages, rate limits and auth errors THROW,
+    // so they can never be mistaken for "the contact was deleted".
+    async contactExists(id) {
+      try {
+        await request('GET', `/crm/v3/objects/contacts/${encodeURIComponent(id)}?properties=email`);
+        return true;
+      } catch (err) {
+        if (err instanceof HubSpotError && err.status === 404) return false;
+        throw err;
+      }
+    },
+
+    // ── privacy erasure: anonymise, then normal delete (see erase.ts) ──
+    async scrubNote(id) {
+      await request('PATCH', `/crm/v3/objects/notes/${id}`, { properties: { hs_note_body: '[erased]' } });
+    },
+
+    async deleteNote(id) {
+      await request('DELETE', `/crm/v3/objects/notes/${id}`);
+    },
+
+    async scrubTask(id) {
+      await request('PATCH', `/crm/v3/objects/tasks/${id}`, {
+        properties: { hs_task_subject: 'Erased', hs_task_body: '[erased]' },
+      });
+    },
+
+    async deleteTask(id) {
+      await request('DELETE', `/crm/v3/objects/tasks/${id}`);
+    },
+
+    async scrubContact(id, placeholderEmail) {
+      const names = [...new Set([...ERASE_CONTACT_PROPS, ...(opts.eraseExtraProperties || [])])];
+      const current = await request('GET', `/crm/v3/objects/contacts/${id}?properties=${names.join(',')}`);
+      const have = current?.properties || {};
+      // The email is always replaced (it frees the real address for a future inquiry);
+      // every other personal property is blanked only if it currently holds a value.
+      const patch: Record<string, string> = { email: placeholderEmail };
+      for (const n of names) if (n !== 'email' && have[n]) patch[n] = '';
+      try {
+        await request('PATCH', `/crm/v3/objects/contacts/${id}`, { properties: patch });
+      } catch (err) {
+        // A read-only or invalid property rejects the whole PATCH: retry one property at a time.
+        if (!(err instanceof HubSpotError) || err.status !== 400) throw err;
+        for (const [k, v] of Object.entries(patch)) {
+          try { await request('PATCH', `/crm/v3/objects/contacts/${id}`, { properties: { [k]: v } }); }
+          catch (e) { if (k === 'email') throw e; /* other properties are best effort */ }
+        }
+      }
+    },
+
+    // Normal delete (goes to HubSpot's recycle bin, already anonymised). Deliberately NOT the permanent
+    // GDPR delete, which can prevent the same email from being created again.
+    async deleteContact(id) {
+      await request('DELETE', `/crm/v3/objects/contacts/${id}`);
     },
   };
 }

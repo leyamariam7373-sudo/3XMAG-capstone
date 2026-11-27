@@ -3,77 +3,83 @@
 For whoever maintains the 3XMAG website. No coding needed for most of this.
 
 ## How it works in one paragraph
-A visitor submits the consultation form. The website saves it in Supabase (table `inquiries`) first, then asks a Supabase
-Edge Function (`hubspot-sync`) to copy it to HubSpot: a contact, an optional company link, and one note. If HubSpot is
-unavailable, the inquiry stays saved and a scheduled job retries it. **No inquiry is ever lost because HubSpot is down.**
+A visitor submits the form. The website uploads their file (if any) to the public bucket `inquiry-files` under a random UUID name, then
+saves the inquiry in Supabase (table `inquiries`). A **Database Webhook** then calls the Edge Function `sync-hubspot`, which creates a
+HubSpot contact (or reuses the one with the same email), links a company by domain, adds one note, and creates the follow-up task when
+configured, saving each HubSpot id on the row as it goes. **A HubSpot outage cannot lose an inquiry:** it is already saved, and a
+schedule retries failures with growing delays (5 min, 10, 20 ... up to 6 h, at most 5 times) before asking for a person.
+
+## What is in HubSpot for each contact
+HubSpot **contact properties**: first and last name, email, phone, company, job title, website, a **Message** (the visitor's notes
+followed by a "Project details" block: industry, project type, location, timeline, budget, services, existing datasets, preferred
+contact method), (the permanent link to the uploaded file is in the inquiry's note). New contacts also get the lifecycle stage
+`lead` and, if configured, an owner. Each inquiry also gets **one note** on the contact (and the company): message, submission time, page, campaign, project details and the
+file link. A person who submits twice has **one** contact and **two** notes. A **company** is linked only when the form's website is a
+reliable domain that matches exactly one HubSpot company (webmail domains and email domains are never used). A **follow-up task** is
+created only when owner, due-date policy and permission are configured; otherwise it is **queued**. **No deals are ever created, no email
+is sent, and nobody is enrolled in marketing.**
 
 ## Where to look first: the admin dashboard
 Admin -> Dashboard -> **HubSpot Sync** card.
 
 | Card says | Meaning | What to do |
 |---|---|---|
-| Healthy | All inquiries synced or retrying normally | Nothing |
-| Needs attention + "N inquiries not synced" | At least one inquiry failed or needs a human | See "Diagnose" below |
-| "N waiting too long: retry job may not be running" | Inquiries waited over 30 minutes | See "Retry job" below |
+| Healthy | Every inquiry is synced or only minutes old | Nothing |
+| Needs attention + "N inquiries failed or need attention" | Some inquiries failed (a retry is scheduled) or ran out of tries | See "An inquiry is not in HubSpot" |
+| Needs attention + "N not synced after 15 minutes" | The webhook or the retry is not running | Check the webhook and cron (below) |
+| Amber line "N follow-ups queued" | Inquiries synced, but no HubSpot task was created (no owner, due policy or task permission) | Configure the task settings, or follow up by hand; see "Queued follow-ups" |
 | Unavailable | The dashboard cannot read Supabase | Check Supabase status and the app's env vars |
 
-## Alerts
-If `ALERT_WEBHOOK_URL` is set, the scheduled job posts one chat message per inquiry that needs attention (ids and error
-text only, no personal data). Create a Slack (or compatible) incoming webhook and set:
-```
-supabase secrets set ALERT_WEBHOOK_URL=<webhook url>
-```
-If nobody receives these messages, check this secret and the channel first.
+## An inquiry is not in HubSpot
+In Supabase -> Table Editor -> `inquiries`, look at `sync_status` (`pending`, `processing`, `synced`, `failed`, `requires_attention`), `sync_attempts`,
+`next_retry_at` and `sync_error` (never contains an email). `failed` retries by itself; `requires_attention` does not. Work down this list:
+1. **Function logs:** Dashboard -> Edge Functions -> `sync-hubspot` -> Logs. A line `sync_failed` with an error tells you why (the logs never contain emails).
+2. **Common causes**
+   - `forbidden` / nothing in the logs at all: the webhook is not connected, or its `x-webhook-secret` header differs from the secret `WEBHOOK_SECRET`. Re-run `supabase/patches/20261207_webhook_and_retry.sql` with the right value.
+   - HubSpot **401**: the token was regenerated or is wrong. See "Replace the HubSpot token".
+   - HubSpot **403** on contacts: the token lacks `crm.objects.contacts.read` / `write`. On companies: add `crm.objects.companies.read` (and `write` if companies are created). A 403 on **tasks** is not an error: the follow-up is queued.
+   - HubSpot **429** or **5xx**: HubSpot is busy or down; the retry completes it when HubSpot is back (growing delays).
+3. **Re-run one inquiry that needs attention** (after fixing the cause), SQL Editor:
+   `update public.inquiries set sync_status = 'pending', sync_attempts = 0, sync_error = null, alerted_at = null where id = 'THE-INQUIRY-ID';`
+   The next 5-minute retry (about 2 minutes after the row is `pending`) processes it. The sync is safe to repeat: ids already saved on the row
+   (contact, company, note, task) are reused, so nothing is created twice.
+4. **Retry now:** wait up to 5 minutes, or run the "prove the retry wiring" lines at the end of `supabase/patches/20261207_webhook_and_retry.sql`.
+5. A `processing` row older than 10 minutes was a crashed run: the retry takes it over automatically.
 
-## Diagnose (Supabase -> Table editor -> inquiries)
-Filter `sync_status` and read `sync_error` (sanitized, contains no email addresses).
+### Queued follow-ups
+`followup_status = 'queued'` means the inquiry synced but no task exists. Set `HUBSPOT_TASKS_ENABLED`, `HUBSPOT_TASK_OWNER_ID` and
+`HUBSPOT_TASK_DUE_DAYS` (docs/MIGRATING.md step 6), then for each queued row set `sync_status = 'pending'`, `sync_attempts = 0` as in step 3: the
+note and contact are reused and only the task is added.
 
-| `sync_status` | Meaning |
-|---|---|
-| `pending` | Saved, not synced yet |
-| `processing` | A worker is syncing it now (stuck over 10 min = it crashed; it is retried automatically) |
-| `failed` | Temporary failure; `next_retry_at` shows the next try (5 min, then 10, 20, 40 ... up to 6 h) |
-| `requires_attention` | Gave up after 5 tries or hit a non-retryable error. Needs a human |
-| `synced` | Done. `hubspot_contact_id`, `hubspot_note_id` are filled in |
-| `skipped` | Existed before the integration; intentionally never sent |
+## What happens when something is deleted
+| You delete... | In... | Effect |
+|---|---|---|
+| An **inquiry row** | Supabase | The uploaded file, the HubSpot **note** and the **task** are deleted. The HubSpot contact is deleted **only if the website created it and no other inquiry uses it**. A contact that already existed in HubSpot (for example an existing customer who also used the form) is **kept**. |
+| A **contact** | HubSpot | If the optional `hubspot-webhook` is set up: that contact's inquiries and files are deleted from Supabase. If not, nothing happens in Supabase. |
+| Several inquiries from one person | Supabase | The contact goes only when the **last** of them is deleted. |
 
-Common `sync_error` messages:
-- `HubSpot 401 ...` -> the key was rejected. See "Rotate the HubSpot key".
-- `HubSpot 403 ...` -> the key lacks a scope. It needs contacts and companies read + write.
-- `HubSpot 429 ...` -> HubSpot rate limit; retries automatically.
-- `validation: ...` -> the submission itself is invalid (for example a bad email). Fix the row or ignore it.
-- `HubSpot service key is not configured` -> secret missing. See below.
+Notes
+- To remove a person completely on request: delete their inquiry rows in Supabase (Table Editor or SQL). The webhook removes their files and, if the website created it, the HubSpot contact. If the person was already a HubSpot customer, delete the contact in HubSpot yourself.
+- HubSpot keeps normally deleted contacts in a **recycle bin for up to 90 days** (with their data) before purging them. The website does not blank personal data first. If a regulator needs proof of immediate removal, use HubSpot's own permanent-delete tool.
+- Uploaded files are reachable by **anyone who has the link** (that is how HubSpot staff open them later). The link cannot be guessed, but anyone you forward it to can open it. Deleting the inquiry deletes the file.
+- Setting the secret `HUBSPOT_DELETE_EXISTING_CONTACTS=true` makes deletion also remove contacts that existed in HubSpot first. Use it only if that is truly what you want.
 
-## Rotate the HubSpot key
-Regenerating or deleting the key in HubSpot **stops the sync immediately**.
-1. HubSpot -> Settings -> Integrations -> Service Keys -> create or regenerate the key.
-   Scopes: contacts read/write, companies read/write. Nothing else.
-2. Update Supabase: `supabase secrets set HUBSPOT_SERVICE_KEY=<new key>` (no restart or redeploy needed).
-3. Re-drive the failed inquiries (next section).
+## Replace the HubSpot token
+Regenerating or deleting the key in HubSpot **stops the sync immediately** (inquiries stay saved and unlinked).
+1. HubSpot -> Settings -> Integrations -> Service Keys (or Private Apps) -> create or regenerate. Scopes: contacts read + write, companies read (+ write only if companies are created). Nothing else.
+2. `npx supabase secrets set HUBSPOT_ACCESS_TOKEN=the-new-token` (no redeploy needed). If the project still uses the older `HUBSPOT_SERVICE_KEY` secret, set that one instead or as well.
+3. The 5-minute retry completes everything that was waiting. Rows already at `requires_attention` need step 3 above.
+Tokens are never in the website code or in git. If one is ever pasted somewhere public, regenerate it.
 
-Keys are never in the website code or in git. If a key is ever pasted somewhere public, regenerate it.
-
-## Re-drive inquiries stuck in `requires_attention`
-After fixing the cause, call the function with the `CRON_SECRET` (kept in your password manager):
-```powershell
-curl.exe -X POST "https://<project-ref>.supabase.co/functions/v1/hubspot-sync" `
-  -H "Authorization: Bearer <anon key>" -H "x-cron-secret: <CRON_SECRET>" -H "Content-Type: application/json" `
-  -d '{\"inquiryId\":\"INQ-2026-XXXXXXXX\",\"force\":true}'
-```
-It resumes where it stopped and never creates a second note or contact.
-
-## Retry job (the scheduler)
-Failed inquiries are retried every 5 minutes by a Supabase `pg_cron` job named `hubspot-sync-retry`.
-- Check it exists: SQL Editor -> `select jobname, schedule, active from cron.job;`
-- Check recent runs: `select status, start_time from cron.job_run_details order by start_time desc limit 5;`
-- If missing, run the `cron.schedule(...)` statement from step 6 of `docs/MIGRATING.md`.
-- It needs the extensions `pg_cron` and `pg_net` (Supabase -> Database -> Extensions).
-- It stops working if `CRON_SECRET` is changed without updating the job. Change both together.
+## Replace the webhook secret
+The secret lives in three places that must match: the function secret `WEBHOOK_SECRET`, the webhook's `x-webhook-secret` header, and
+Vault (used by the retry). Generate a new value, run `npx supabase secrets set WEBHOOK_SECRET=...`, then re-run
+`supabase/patches/20261207_webhook_and_retry.sql` with the same value.
 
 ## Quarterly checklist (5 minutes)
-- [ ] Submit one fictional test inquiry (use an `example.com` email); confirm a contact and note appear in HubSpot.
+- [ ] Submit one fictional test inquiry (use an `@example.com` email and a tiny KML file); confirm the HubSpot contact appears with a note and a working file link in the note.
+- [ ] Delete that test inquiry in Supabase; confirm the contact (if created by the website), note, task and file disappear.
 - [ ] Dashboard card reads Healthy.
-- [ ] `cron.job` shows `hubspot-sync-retry` active.
-- [ ] Alert channel still receives messages (set the webhook to a test channel and trigger a failure if unsure).
-- [ ] HubSpot key still valid (the test inquiry proves it).
-- [ ] Delete test contacts in HubSpot afterwards.
+- [ ] `select jobname, schedule, active from cron.job;` shows `sync-hubspot-retry` active.
+- [ ] The HubSpot token still works (the test inquiry proves it).
+- [ ] `node scripts/verify-setup.mjs` shows no FAIL.

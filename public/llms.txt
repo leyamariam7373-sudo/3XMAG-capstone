@@ -1,31 +1,18 @@
 # 3XMAG Technologies Inc.
 
-> 3XMAG Technologies Inc. is an Ottawa, Canada-based provider of UAV geophysical surveying and remote sensing services.
+> 3XMAG Technologies Inc. is an Ottawa-based geophysics and subsurface-intelligence company. We combine UAV-enabled surveying, geophysical processing and technical interpretation to support mining and energy, defence, and environmental decisions.
 
-3XMAG supports projects in mining and critical minerals, defense and government, environmental monitoring, infrastructure, and research collaboration across Canada and North America.
-
-## Services
-
-- UAV aeromagnetic surveying for geological structure mapping, mineral exploration, and buried-object detection.
-- LiDAR terrain profiling for elevation modeling, forestry, hydrology, and infrastructure projects.
-- Multispectral and thermal remote sensing for environmental assessment and infrastructure monitoring.
-- Survey planning, operational procedures, geophysical data processing, and technical interpretation.
+## Industries
+- [Mining & Energy](/industries/mining-critical-minerals): magnetic surveys, processing and interpretation to investigate geological structures and prioritise follow-up.
+- [Defence](/industries/defense-government): UAV magnetometry for anomaly investigation, field pilots and validation. An anomaly alone does not confirm an explosive item or establish that a site is safe.
+- [Environmental Monitoring](/industries/environmental-infrastructure): geophysics and spatial interpretation to support hydrological investigation and sensitive-site assessment.
 
 ## Site pages
-
-- [Home](/): Company overview, capabilities, and representative project information.
-- [About](/about): Company background, mission, and engineering approach.
-- [Survey procedures](/procedures): Survey operations, safety, data quality, and delivery workflows.
-- [Methods and capabilities](/methods): Overview of 3XMAG survey technologies.
-- [UAV aeromagnetics](/methods/uav-aeromagnetics): Magnetic surveying capabilities and applications.
-- [LiDAR](/methods/lidar): Terrain profiling and LiDAR applications.
-- [Radiometrics and thermal surveys](/methods/radiometrics): Multispectral and thermal remote sensing.
-- [Mining and critical minerals](/industries/mining-critical-minerals): Services for mineral exploration.
-- [Defense and government](/industries/defense-government): Survey applications for defense and government.
-- [Environmental and infrastructure](/industries/environmental-infrastructure): Remote sensing applications.
-- [Research and collaboration](/industries/research-collaboration): Research and sensor collaboration.
-- [Contact](/contact): Project consultation inquiries.
+- [Home](/)
+- [About](/about)
+- [Methods](/methods)
+- [Case studies](/case-studies)
+- [Contact](/contact): project enquiries (pablo@3xmag.ca).
 
 ## Guidance
-
-Use the linked pages as the source of truth for current services and project details. Do not infer specific performance guarantees, availability, or client endorsements beyond what those pages state.
+Use the linked pages as the source of truth. Do not infer performance guarantees, detection capability, certifications or client endorsements beyond what those pages state.

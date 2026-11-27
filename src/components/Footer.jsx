@@ -1,13 +1,25 @@
 import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
+import { useContent } from '../content/useContent';
 
 export default function Footer() {
-  const { navigateTo, liveSiteContent } = useContext(AppContext);
-  const year = new Date().getFullYear();
+  const { navigateTo } = useContext(AppContext);
+  const c = useContent();
+  const logo = c.image('footer.secondary_logo');
+  const badges = [c.image('footer.cert_badge'), c.image('footer.partner_badge')].filter((b) => b.src);
+  const [firstWord, ...otherWords] = c.text('footer.brand').split(' ');
 
-  const getField = (sec, key, fallback) => {
-    return liveSiteContent?.[sec]?.[key]?.draft || fallback;
-  };
+  const links = [
+    ['home', c.text('header.nav_home')],
+    ['about', c.text('header.nav_about')],
+    ['methods', c.text('header.nav_methods')],
+    ['case-studies', c.text('footer.link_cases')],
+    ['client-mining', c.text('footer.link_mining')],
+    ['client-defense', c.text('footer.link_defense')],
+    ['client-env', c.text('footer.link_env')],
+    ['admin', c.text('footer.link_admin')],
+    ['contact', c.text('header.cta_consultation')],
+  ];
 
   return (
     <footer className="footer" id="footer">
@@ -20,37 +32,41 @@ export default function Footer() {
             onClick={() => navigateTo('home')}
             style={{ cursor: 'pointer' }}
           >
-            3XMAG <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}>Technologies</span>
+            {logo.src ? (
+              <img src={logo.src} alt={logo.alt} className="footer-logo-img" />
+            ) : (
+              <>{firstWord} <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}>{otherWords.join(' ')}</span></>
+            )}
           </div>
           <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>
-            <div>{getField('footer', 'footer.address', 'Ottawa, Ontario, Canada · Carleton Technology & Innovation Hub')}</div>
+            <div>{c.text('footer.address')}</div>
             <div style={{ display: 'flex', gap: '12px', marginTop: '2px', flexWrap: 'wrap' }}>
-              <span>Email: {getField('footer', 'footer.email', 'contact@3xmag.ca')}</span>
+              <span>Email: {c.text('footer.email')}</span>
               <span>·</span>
-              <span>Phone: {getField('footer', 'footer.phone', '+1 (613) 555-0199')}</span>
+              <span>Phone: {c.text('footer.phone')}</span>
             </div>
           </div>
+          {badges.length > 0 && (
+            <div className="footer-badges">
+              {badges.map((b) => <img key={b.alt} src={b.src} alt={b.alt} />)}
+            </div>
+          )}
         </div>
 
         {/* Nav links */}
         <div className="footer-links">
-          <button className="footer-link" onClick={() => navigateTo('home')}>Home</button>
-          <button className="footer-link" onClick={() => navigateTo('about')}>About</button>
-          <button className="footer-link" onClick={() => navigateTo('methods')}>Methods</button>
-          <button className="footer-link" onClick={() => navigateTo('client-mining')}>Mining</button>
-          <button className="footer-link" onClick={() => navigateTo('client-defense')}>Defense</button>
-          <button className="footer-link" onClick={() => navigateTo('client-env')}>Environmental</button>
-          <button className="footer-link" onClick={() => navigateTo('admin')}>Admin</button>
-          <button className="footer-link" onClick={() => navigateTo('contact')}>Contact</button>
+          {links.map(([route, label]) => (
+            <button key={route} className="footer-link" onClick={() => navigateTo(route)}>{label}</button>
+          ))}
         </div>
 
         {/* Compliance and Copyright */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
           <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', textAlign: 'right', maxWidth: '340px' }}>
-            {getField('footer', 'footer.compliance', 'Transport Canada Compliant UAV Operations · SFOC Compliant Airspace Clearances')}
+            {c.text('footer.compliance')}
           </span>
           <span className="footer-copy">
-            {getField('footer', 'footer.copyright', `© ${year} 3XMAG Technologies Inc. All rights reserved.`)}
+            {c.text('footer.copyright').replace('{year}', String(new Date().getFullYear()))}
           </span>
         </div>
 

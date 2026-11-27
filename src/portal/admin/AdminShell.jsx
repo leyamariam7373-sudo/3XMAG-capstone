@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Map as MapIcon, Globe, ArrowLeft, Menu, X, ChevronRight, LogOut } from 'lucide-react';
+import { LayoutDashboard, Map as MapIcon, Globe, ArrowLeft, Menu, X, ChevronRight, LogOut, BookOpen } from 'lucide-react';
 import '../portalStyles.css';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'map', label: 'Map Management', icon: MapIcon },
+  { id: 'cases', label: 'Case Studies', icon: BookOpen },
   { id: 'content', label: 'Website Content', icon: Globe },
 ];
 

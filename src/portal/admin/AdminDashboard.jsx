@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
-import { fetchInquirySyncHealth } from '../../lib/supabaseService';
+import { listChanges } from '../../content/contentModel.js';
+import { getInquirySyncHealth } from '../../lib/repositories/inquiryRepository.js';
 import {
   Map as MapIcon,
   Globe,
@@ -28,37 +29,31 @@ const linkBtn = {
 };
 
 /** Number of CMS items whose draft differs from the published (live) value. */
-const countPendingRevisions = (siteContent) => {
-  let pending = 0;
-  Object.values(siteContent || {}).forEach((section) => {
-    Object.values(section || {}).forEach((item) => {
-      if (item && typeof item === 'object' && item.draft !== item.published) pending += 1;
-    });
-  });
-  return pending;
-};
-
 export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
   const { projects, siteContent } = usePortalMockState();
   const [health, setHealth] = useState(undefined); // undefined = loading, null = unavailable
 
   useEffect(() => {
     let active = true;
-    fetchInquirySyncHealth().then((h) => { if (active) setHealth(h); });
+    getInquirySyncHealth().then((h) => { if (active) setHealth(h); });
     return () => { active = false; };
   }, []);
 
-  const mapLayers = projects.filter((p) => p.show_on_map);
-  const hiddenCount = projects.length - mapLayers.length;
-  const categoryCount = new Set(mapLayers.map((p) => p.categoryId || p.sector)).size;
+  const mapLayers = projects.filter((p) => p.status === 'published' && p.published_data?.show_on_map);
+  const hiddenCount = projects.filter((p) => p.status !== 'binned').length - mapLayers.length;
+  const categoryCount = new Set(mapLayers.map((p) => p.category_id)).size;
 
-  const pendingRevisions = countPendingRevisions(siteContent);
+  const pendingRevisions = listChanges(siteContent).length;
   const cmsLive = pendingRevisions === 0;
 
   // Inquiry sync: only show what needs a human. Details live in HubSpot / Supabase.
-  const needsAttention = health ? health.requires_attention + health.failed : 0;
-  const queuedWork = health ? health.pending + health.processing : 0;
-  const stalled = health ? health.stalled : 0;
+  // Statuses: pending / processing / synced / failed / requires_attention. 'stalled' = not synced 15 minutes after submission:
+  // the webhook or retry is not working. followupsQueued = synced, but no HubSpot task could be created (owner / due policy / permission).
+  const needsAttention = health ? (health.failed || 0) + (health.requiresAttention || 0) : 0;
+  const stalled = health ? health.stalled || 0 : 0;
+  const waiting = health ? (health.pending || 0) + (health.processing || 0) + (health.failed || 0) : 0;
+  const followupsQueued = health ? health.followupsQueued || 0 : 0;
+  const syncProblem = needsAttention > 0 || stalled > 0;
 
   return (
     <div className="space-y-6">
@@ -77,6 +72,13 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
             className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 shadow-xs transition-colors cursor-pointer"
           >
             <MapPin size={16} /> <span>Add Map Pin</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('cases')}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 shadow-xs transition-colors cursor-pointer"
+          >
+            <Pencil size={15} className="text-zinc-500" /> <span>Case Studies</span>
           </button>
           <button
             type="button"
@@ -103,7 +105,7 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
           </div>
           <div style={footerRow}>
             <span style={{ fontSize: '0.74rem', color: '#71717A' }}>
-              {hiddenCount} hidden entr{hiddenCount === 1 ? 'y' : 'ies'}
+              {hiddenCount} not on the public map
             </span>
             <button type="button" style={linkBtn} onClick={() => onSelectTab('map')}>
               Map Management <ArrowUpRight size={12} />
@@ -139,32 +141,34 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
             <div>
               <div style={metricLabel}>HubSpot Sync</div>
               <div style={{ ...metricValue, fontSize: '1.15rem', marginTop: '6px' }}>
-                {health === undefined ? 'Checking…' : health === null ? 'Unavailable' : needsAttention > 0 || stalled > 0 ? 'Needs attention' : 'Healthy'}
+                {health === undefined ? 'Checking…' : health === null ? 'Unavailable' : syncProblem ? 'Needs attention' : 'Healthy'}
               </div>
               <div style={metricNote}>
                 {health
-                  ? `${health.synced} synced${queuedWork ? ` · ${queuedWork} waiting` : ''}`
+                  ? `${health.synced || 0} synced to HubSpot${waiting ? ` · ${waiting} waiting` : ''}`
                   : 'Could not read sync status'}
               </div>
             </div>
           </div>
-          <div style={footerRow}>
-            {health && stalled > 0 ? (
+          <div style={{ ...footerRow, flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+            {health && syncProblem ? (
               <span style={{ fontSize: '0.74rem', color: '#B91C1C', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <AlertTriangle size={12} /> {stalled} waiting too long: retry job may not be running
-              </span>
-            ) : health && needsAttention > 0 ? (
-              <span style={{ fontSize: '0.74rem', color: '#B91C1C', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <AlertTriangle size={12} /> {needsAttention} inquir{needsAttention === 1 ? 'y' : 'ies'} not synced
+                <AlertTriangle size={12} />
+                {needsAttention > 0
+                  ? `${needsAttention} inquir${needsAttention === 1 ? 'y' : 'ies'} failed or need${needsAttention === 1 ? 's' : ''} attention`
+                  : `${stalled} inquir${stalled === 1 ? 'y' : 'ies'} not synced after 15 minutes`}
+                : see the runbook
               </span>
             ) : health ? (
               <span style={{ fontSize: '0.74rem', color: '#047857', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <CheckCircle2 size={12} /> No sync failures
+                <CheckCircle2 size={12} /> Every inquiry is synced or on its way
               </span>
             ) : <span />}
-            {health && health.followupsQueued > 0 && (
-              <span style={{ fontSize: '0.72rem', color: '#71717A' }}>{health.followupsQueued} follow-up{health.followupsQueued === 1 ? '' : 's'} queued</span>
-            )}
+            {health && followupsQueued > 0 ? (
+              <span style={{ fontSize: '0.74rem', color: '#B45309', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <AlertTriangle size={12} /> {followupsQueued} follow-up{followupsQueued === 1 ? '' : 's'} queued: no HubSpot task was created
+              </span>
+            ) : null}
           </div>
         </div>
       </div>

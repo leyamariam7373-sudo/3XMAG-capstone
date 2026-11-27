@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import './DroneModel3D.css';
+import { useContent } from '../content/useContent';
 
 // Pre-computed flight points along line north_m = -14 from synthetic_survey.csv
 const FLIGHT_POINTS = [
@@ -41,16 +42,10 @@ const LAYER_CONFIG = {
 const STEPS = [
   {
     id: 'overview',
-    name: 'Overview',
-    eyebrow: 'THE COMPLETE PICTURE',
-    title: 'Read what lies<br><em>beneath.</em>',
-    description: 'Follow a magnetic survey from the terrain above to the geological possibilities below.',
     metrics: [
       { value: '100 × 84', label: 'metres of terrain' },
       { value: '3D', label: 'survey to subsurface' }
     ],
-    insight: 'Explore the relationship between land, measurements and interpretation. Every stage reveals a different part of the same synthetic scene.',
-    nextText: 'Explore the terrain',
     pos: [148, 111, 178],
     target: [0, -4, 0],
     layers: { terrain: true, survey: true, magnetic: true, targets: true, geology: true },
@@ -61,16 +56,10 @@ const STEPS = [
   },
   {
     id: 'terrain',
-    name: 'Terrain',
-    eyebrow: 'UNDERSTAND THE SITE',
-    title: 'Start with<br><em>the land.</em>',
-    description: 'Topography sets the context for flight planning. Surface outcrops and terrain relief help frame the subsurface questions.',
     metrics: [
       { value: '100 × 84', label: 'metres · local frame' },
       { value: '1 m', label: 'minor contour interval' }
     ],
-    insight: 'This is a fictional terrain with real photogrammetry rock assets. The surface gives context; it does not establish what lies beneath.',
-    nextText: 'Follow the survey',
     pos: [-105, 87, 113],
     target: [-16, 2, 0],
     layers: { terrain: true, survey: false, magnetic: false, targets: false, geology: true },
@@ -81,16 +70,10 @@ const STEPS = [
   },
   {
     id: 'acquisition',
-    name: 'Acquire',
-    eyebrow: 'COLLECT THE MEASUREMENTS',
-    title: 'Fly the grid.<br><em>Measure the field.</em>',
-    description: 'A suspended magnetometer follows planned survey lines. Repeated passes turn individual observations into spatial coverage.',
     metrics: [
       { value: '15 m', label: 'modeled sensor AGL' },
       { value: 'P01', label: 'selected survey line' }
     ],
-    insight: 'The flight replay follows the synthetic terrain-clearance profile. The aircraft and payload are schematic representations.',
-    nextText: 'Reveal the response',
     pos: [-43, 37, 42],
     target: [-24, 21, 14],
     layers: { terrain: true, survey: true, magnetic: false, targets: false, geology: false },
@@ -101,16 +84,10 @@ const STEPS = [
   },
   {
     id: 'response',
-    name: 'Response',
-    eyebrow: 'SEE THE MAGNETIC RESPONSE',
-    title: 'A pattern<br><em>in the field.</em>',
-    description: 'Magnetic contrasts produce spatial anomalies. Here, a forward calculation links the assumed subsurface bodies to a total-field response.',
     metrics: [
       { value: '−4.3 to +29.2', label: 'calculated ΔT · nT' },
       { value: '2 m', label: 'map sample spacing' }
     ],
-    insight: 'The response is calculated at 15 m above terrain and draped near the surface for display. Colour shows a magnetic anomaly, not ore grade.',
-    nextText: 'Look below the surface',
     pos: [81, 157, 105],
     target: [12, -1, -3],
     layers: { terrain: true, survey: false, magnetic: true, targets: false, geology: true },
@@ -121,16 +98,10 @@ const STEPS = [
   },
   {
     id: 'targets',
-    name: 'Targets',
-    eyebrow: 'EXAMINE A SOURCE HYPOTHESIS',
-    title: 'Below the<br><em>surface.</em>',
-    description: 'Two assumed susceptibility contrasts generate this example. Explore their geometry and the geological context around them.',
     metrics: [
       { value: '0.025', label: 'T01 susceptibility · SI' },
       { value: '0.050', label: 'T02 susceptibility · SI' }
     ],
-    insight: 'Magnetic data constrain possible source models. These textured envelopes are illustrative; they are not confirmed mineral bodies.',
-    nextText: 'Connect the evidence',
     pos: [62, 13, 94],
     target: [8, -13, 12],
     layers: { terrain: true, survey: false, magnetic: false, targets: true, geology: true },
@@ -141,16 +112,10 @@ const STEPS = [
   },
   {
     id: 'interpretation',
-    name: 'Interpret',
-    eyebrow: 'CONNECT THE EVIDENCE',
-    title: 'From a signal<br><em>to a better question.</em>',
-    description: 'Survey geometry, anomaly patterns and geological context work together to guide the next investigation.',
     metrics: [
       { value: '911', label: 'source cells modeled' },
       { value: '2 m', label: 'computational cell size' }
     ],
-    insight: 'A field interpretation needs validation: local geology, complementary geophysics and, where appropriate, direct investigation. An anomaly alone does not identify a mineral.',
-    nextText: 'Restart the journey',
     pos: [148, 111, 178],
     target: [0, -4, 0],
     layers: { terrain: true, survey: true, magnetic: true, targets: true, geology: true },
@@ -161,7 +126,25 @@ const STEPS = [
   }
 ];
 
+// The headline format used in the content editor: a new line breaks the line, *asterisks* are italic.
+// Rendered as React elements, so editable text is never injected as HTML.
+function Headline({ value }) {
+  return value.split('\n').map((line, i) => (
+    <React.Fragment key={i}>
+      {i > 0 && <br />}
+      {line.split(/\*([^*]+)\*/).map((part, j) => (j % 2 ? <em key={j}>{part}</em> : part))}
+    </React.Fragment>
+  ));
+}
+
+const FALLBACK_KEYS = {
+  '/models/fallback_hero.png': 'hardware.viewer.fallback_hero',
+  '/models/fallback_surface.png': 'hardware.viewer.fallback_surface',
+  '/models/fallback_payload.png': 'hardware.viewer.fallback_payload',
+};
+
 export default function DroneModel3D() {
+  const c = useContent();
   const containerRef = useRef(null);
   const wrapperRef = useRef(null);
 
@@ -880,15 +863,14 @@ export default function DroneModel3D() {
           <div className="drone-story-content">
             <div className="drone-story-body">
               <div className="drone-eyebrow">
-                {String(stepIndex + 1).padStart(2, '0')} / {currentStep.eyebrow}
+                {String(stepIndex + 1).padStart(2, '0')} / {c.text(`hardware.chapter.${currentStep.id}_eyebrow`)}
               </div>
 
-              <h3
-                className="drone-title"
-                dangerouslySetInnerHTML={{ __html: currentStep.title }}
-              />
+              <h3 className="drone-title">
+                <Headline value={c.text(`hardware.chapter.${currentStep.id}_title`)} />
+              </h3>
 
-              <p className="drone-description">{currentStep.description}</p>
+              <p className="drone-description">{c.text(`hardware.chapter.${currentStep.id}_description`)}</p>
 
               <div className="drone-metrics">
                 {currentStep.metrics.map((m, idx) => (
@@ -1031,7 +1013,7 @@ export default function DroneModel3D() {
             {/* Story Footer with Rule and Insight Description Text */}
             <div className="drone-story-footer">
               <div className="drone-rule" />
-              <p className="drone-insight">{currentStep.insight}</p>
+              <p className="drone-insight">{c.text(`hardware.chapter.${currentStep.id}_insight`)}</p>
             </div>
           </div>
 
@@ -1052,7 +1034,7 @@ export default function DroneModel3D() {
               onClick={handleNavNext}
               aria-label={stepIndex === 0 && !isActivated ? 'Start Journey' : 'Next step'}
             >
-              <span>{stepIndex === 0 && !isActivated ? 'Start Journey' : currentStep.nextText}</span>
+              <span>{stepIndex === 0 && !isActivated ? 'Start Journey' : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
               <span>→</span>
             </button>
           </div>
@@ -1065,8 +1047,8 @@ export default function DroneModel3D() {
           {/* Fallback image */}
           <img
             className="drone-fallback"
-            src={currentStep.fallbackImage}
-            alt={currentStep.name}
+            src={c.text(FALLBACK_KEYS[currentStep.fallbackImage])}
+            alt={c.image(FALLBACK_KEYS[currentStep.fallbackImage]).alt}
           />
 
           {/* Interactive 3D Activation Overlay Button */}
@@ -1304,10 +1286,10 @@ export default function DroneModel3D() {
                 if (!isActivated) setIsActivated(true);
                 goToStep(idx);
               }}
-              aria-label={`Step ${idx + 1}: ${s.name}`}
+              aria-label={`Step ${idx + 1}: ${c.text(`hardware.chapter.${s.id}_name`)}`}
             >
               <span>0{idx + 1}</span>
-              {s.name}
+              {c.text(`hardware.chapter.${s.id}_name`)}
             </button>
           ))}
         </nav>

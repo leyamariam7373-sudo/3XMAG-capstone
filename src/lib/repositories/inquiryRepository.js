@@ -1,11 +1,13 @@
 /**
- * inquiryRepository.js — Facade / Repository
+ * inquiryRepository.js: website inquiry capture and its sync health.
  *
- * Single entry point for inquiry persistence. The website only captures
- * inquiries (stored in Supabase before any CRM sync is attempted).
- * To swap backends, create src/lib/backends/yourBackend.js and change the import below.
+ * The website only CAPTURES inquiries (stored before any CRM sync is attempted); reading and following
+ * them up happens in HubSpot. Provider code lives in ../backends (chosen in ../backends/index.js).
  */
 
-import * as supabaseBackend from './backends/supabaseBackend';
+import { backend } from '../backends/index.js';
 
-export const addInquiry = (entry) => supabaseBackend.add(entry);
+export const addInquiry = (entry) => backend.inquiries.add(entry);
+
+/** Counts per sync status (no personal data), or null when unavailable. */
+export const getInquirySyncHealth = () => backend.health.getInquirySyncHealth();

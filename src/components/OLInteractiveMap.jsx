@@ -1,5 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { X, MapPin } from 'lucide-react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { X, MapPin, ArrowRight } from 'lucide-react';
+import { AppContext } from '../context/AppContext';
+import { useCategories } from '../context/CategoryContext';
+import { mapProjects } from '../content/projectModel.js';
+import { forProject, safeUrl } from '../content/caseStudyModel.js';
 
 // OpenLayers imports
 import Map from 'ol/Map';
@@ -17,112 +21,11 @@ import 'ol/ol.css';
 
 import { createTechnicalDarkTileLayer } from '../utils/mapTileProvider';
 
-// Project data
-const PROJECTS = [
-  {
-    id: 1, category: 'mining',
-    title: 'Sudbury Nickel-Copper Sweep',
-    location: 'Sudbury, ON, Canada',
-    method: 'UAV Aeromagnetics',
-    desc: 'Mapped a 1.2km anomaly zone identifying two drill-ready nickel-copper targets under 40m of glacial till.',
-    lon: -80.99, lat: 46.49,
-    color: '#eab308',
-  },
-  {
-    id: 2, category: 'defense',
-    title: 'Mer Bleue Ordnance Mapping',
-    location: 'Ottawa, ON, Canada',
-    method: 'UAV Magnetics',
-    desc: 'Scanned Ottawa wetlands using triaxial magnetometer array to map legacy ordnance anomalies with zero ground footprint.',
-    lon: -75.49, lat: 45.39,
-    color: '#ef4444',
-  },
-  {
-    id: 3, category: 'env',
-    title: 'Ottawa Biomass & Volume Audit',
-    location: 'Ottawa Region, ON, Canada',
-    method: 'LiDAR Analytics',
-    desc: 'Deployed multi-return LiDAR arrays over 450ha of commercial forestry grids mapping canopy metrics and biomass indices.',
-    lon: -75.70, lat: 45.42,
-    color: '#22c55e',
-  },
-  {
-    id: 4, category: 'collab',
-    title: 'Carleton Quantum Calibration',
-    location: 'Ottawa, ON, Canada',
-    method: 'Research & Calibration',
-    desc: 'Calibrated active compensation filters for atomic magnetometers, reducing noise floor below 0.3 nT under full motor load.',
-    lon: -75.70, lat: 45.38,
-    color: '#0a84ff',
-  },
-  {
-    id: 5, category: 'mining',
-    title: 'Timmins Gold Target Survey',
-    location: 'Timmins, ON, Canada',
-    method: 'UAV Aeromagnetics',
-    desc: 'High-resolution aeromagnetic survey resolving quartz-carbonate vein systems across historical mining claims.',
-    lon: -81.33, lat: 48.47,
-    color: '#eab308',
-  },
-  {
-    id: 6, category: 'env',
-    title: 'Gatineau Watershed Analysis',
-    location: 'Gatineau, QC, Canada',
-    method: 'LiDAR Analytics',
-    desc: 'Digital elevation model (DEM) generation for flood risk assessment and hydrological modeling across riverbanks.',
-    lon: -75.85, lat: 45.48,
-    color: '#22c55e',
-  },
-  {
-    id: 7, category: 'defense',
-    title: 'CFB Petawawa Subsurface Survey',
-    location: 'Petawawa, ON, Canada',
-    method: 'UAV Magnetics',
-    desc: 'Detailed subsurface UXO footprint detection with sub-meter spatial accuracy.',
-    lon: -77.29, lat: 45.90,
-    color: '#ef4444',
-  },
-  {
-    id: 8, category: 'mining',
-    title: 'Val-d’Or Lithium Anomaly Scan',
-    location: 'Val-d’Or, QC, Canada',
-    method: 'UAV Radiometrics + Mag',
-    desc: 'Pegmatite intrusion mapping using combined radiometric potassium-thorium ratios and magnetic contours.',
-    lon: -77.78, lat: 48.10,
-    color: '#eab308',
-  },
-  {
-    id: 9, category: 'collab',
-    title: 'NRC Flight Dynamics Benchmark',
-    location: 'Ottawa, ON, Canada',
-    method: 'Sensor R&D',
-    desc: 'Joint validation with the National Research Council for sub-nanotesla sensor stability in turbulent wind profiles.',
-    lon: -75.62, lat: 45.46,
-    color: '#0a84ff',
-  },
-  {
-    id: 10, category: 'env',
-    title: 'Algonquin Park Peatland Carbon Survey',
-    location: 'Whitney, ON, Canada',
-    method: 'LiDAR + Multispectral',
-    desc: 'Carbon biomass indexing and water table profiling across sensitive wetland corridors.',
-    lon: -78.22, lat: 45.55,
-    color: '#22c55e',
-  },
-];
-
-const CATEGORY_COLORS = {
-  mining: '#eab308',
-  defense: '#ef4444',
-  env: '#22c55e',
-  collab: '#0a84ff',
-};
-
-const CATEGORY_LABELS = {
-  mining: 'Mining',
-  defense: 'Defense',
-  env: 'Environmental',
-  collab: 'Collaboration',
+// Short names for the standard categories; other categories use their own name.
+const SHORT_LABELS = {
+  cat_mining: { filter: 'Mining & Energy', legend: 'Mining & Energy' },
+  cat_defense: { filter: 'Defence', legend: 'Defence' },
+  cat_environmental: { filter: 'Environmental Monitoring', legend: 'Environmental Monitoring' },
 };
 
 function makeStyle(color, selected = false) {
@@ -139,35 +42,29 @@ function makeStyle(color, selected = false) {
 }
 
 export default function OLInteractiveMap() {
+  const { publicProjects = [], publicCaseStudies = [], focusProjectId, openCaseStudy } = useContext(AppContext);
+  const { categories, getCategoryColor, getCategoryName } = useCategories();
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const vectorSourceRef = useRef(null);
   const [filter, setFilter] = useState('all');
-  const [selectedProject, setSelectedProject] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
-  const filters = [
-    { key: 'all', label: 'All Projects' },
-    { key: 'mining', label: 'Mining' },
-    { key: 'defense', label: 'Defense' },
-    { key: 'env', label: 'Environmental' },
-    { key: 'collab', label: 'Collaborations' },
-  ];
+  // Pins come from the published projects in the database.
+  const pins = mapProjects(publicProjects);
+  const selectedProject = pins.find((p) => p.id === selectedId) || null;
+  const study = selectedProject ? forProject(publicCaseStudies, selectedProject.id) : null;
+
+  const standard = Object.keys(SHORT_LABELS);
+  const extra = categories.map((c) => c.id).filter((id) => !standard.includes(id) && pins.some((p) => p.category_id === id));
+  const label = (id, kind) => SHORT_LABELS[id]?.[kind] || getCategoryName(id);
+  const filters = [{ key: 'all', label: 'All Projects' }, ...[...standard, ...extra].map((id) => ({ key: id, label: label(id, 'filter') }))];
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
 
     const vectorSource = new VectorSource();
     vectorSourceRef.current = vectorSource;
-
-    // Add features
-    PROJECTS.forEach((project) => {
-      const feature = new Feature({
-        geometry: new Point(fromLonLat([project.lon, project.lat])),
-        project,
-      });
-      feature.setStyle(makeStyle(project.color));
-      vectorSource.addFeature(feature);
-    });
 
     const vectorLayer = new VectorLayer({ source: vectorSource, zIndex: 10 });
 
@@ -207,8 +104,8 @@ export default function OLInteractiveMap() {
         }),
       ]),
       view: new View({
-        center: fromLonLat([-77.5, 45.6]),
-        zoom: 7,
+        center: fromLonLat([-88, 33]),
+        zoom: 4,
         minZoom: 4,
         maxZoom: 14,
       }),
@@ -217,27 +114,7 @@ export default function OLInteractiveMap() {
     // Click handler
     map.on('click', (evt) => {
       const feature = map.forEachFeatureAtPixel(evt.pixel, (f) => f, { hitTolerance: 10 });
-      if (feature) {
-        const project = feature.get('project');
-        setSelectedProject(project);
-        // Animate to clicked feature
-        map.getView().animate({
-          center: fromLonLat([project.lon, project.lat]),
-          zoom: 9,
-          duration: 600,
-        });
-        // Update styles
-        vectorSource.getFeatures().forEach((f) => {
-          const p = f.get('project');
-          f.setStyle(makeStyle(p.color, p.id === project.id));
-        });
-      } else {
-        setSelectedProject(null);
-        vectorSource.getFeatures().forEach((f) => {
-          const p = f.get('project');
-          f.setStyle(makeStyle(p.color, false));
-        });
-      }
+      setSelectedId(feature ? feature.get('project').id : null);
     });
 
     // Pointer cursor on hover
@@ -254,26 +131,35 @@ export default function OLInteractiveMap() {
     };
   }, []);
 
-  // Filter features
+  // Draw the pins whenever the projects, colours, filter or selection change.
+  const pinKey = JSON.stringify(pins.map((p) => [p.id, p.lat, p.lng, p.category_id, getCategoryColor(p.category_id)]));
   useEffect(() => {
-    if (!vectorSourceRef.current) return;
-    vectorSourceRef.current.getFeatures().forEach((feature) => {
-      const project = feature.get('project');
-      const visible = filter === 'all' || project.category === filter;
-      feature.setStyle(
-        visible
-          ? makeStyle(project.color, selectedProject?.id === project.id)
-          : new Style(null)
-      );
+    const source = vectorSourceRef.current;
+    if (!source) return;
+    source.clear();
+    pins.forEach((project) => {
+      if (filter !== 'all' && project.category_id !== filter) return;
+      const feature = new Feature({ geometry: new Point(fromLonLat([project.lng, project.lat])), project });
+      feature.setStyle(makeStyle(getCategoryColor(project.category_id), project.id === selectedId));
+      source.addFeature(feature);
     });
-  }, [filter, selectedProject]);
+  }, [pinKey, filter, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const closePanel = () => {
-    setSelectedProject(null);
-    vectorSourceRef.current?.getFeatures().forEach((f) => {
-      const p = f.get('project');
-      f.setStyle(makeStyle(p.color, false));
-    });
+  // Move to the selected pin.
+  useEffect(() => {
+    if (!selectedProject || !mapInstanceRef.current) return;
+    mapInstanceRef.current.getView().animate({ center: fromLonLat([selectedProject.lng, selectedProject.lat]), zoom: 9, duration: 600 });
+  }, [selectedId, selectedProject?.lat, selectedProject?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The admin preview opens the pin being previewed.
+  useEffect(() => { if (focusProjectId) { setFilter('all'); setSelectedId(focusProjectId); } }, [focusProjectId]);
+
+  const closePanel = () => setSelectedId(null);
+
+  const readStudy = () => {
+    const external = study.mode === 'external' && safeUrl(study.external_url);
+    if (external) window.open(external, '_blank', 'noopener,noreferrer');
+    else openCaseStudy(study.slug);
   };
 
   return (
@@ -301,7 +187,7 @@ export default function OLInteractiveMap() {
             <button className="map-panel-close" onClick={closePanel}>
               <X size={16} />
             </button>
-            <div className="map-panel-badge">{CATEGORY_LABELS[selectedProject.category]}</div>
+            <div className="map-panel-badge">{label(selectedProject.category_id, 'legend')}</div>
             <div className="map-panel-title">{selectedProject.title}</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '4px' }}>
               <MapPin size={12} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} /> {selectedProject.location}
@@ -319,17 +205,22 @@ export default function OLInteractiveMap() {
             }}>
               {selectedProject.method}
             </div>
-            <div className="map-panel-desc">{selectedProject.desc}</div>
+            <div className="map-panel-desc">{selectedProject.public_summary}</div>
+            {study && (
+              <button type="button" className="map-panel-link" onClick={readStudy}>
+                Read case study <ArrowRight size={13} />
+              </button>
+            )}
           </div>
         )}
       </div>
 
       {/* Legend */}
       <div className="map-pin-legend">
-        {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-          <div key={key} className="pin-legend-item">
-            <div className="pin-dot" style={{ background: CATEGORY_COLORS[key] }} />
-            <span>{label}</span>
+        {[...standard, ...extra].map((id) => (
+          <div key={id} className="pin-legend-item">
+            <div className="pin-dot" style={{ background: getCategoryColor(id) }} />
+            <span>{label(id, 'legend')}</span>
           </div>
         ))}
       </div>

@@ -9,6 +9,7 @@ import ClientPage from './pages/ClientPage';
 import Methods from './pages/Methods';
 import Procedures from './pages/Procedures';
 import Contact from './pages/Contact';
+import CaseStudies from './pages/CaseStudies';
 import PortalContainer from './portal/PortalContainer';
 import './App.css';
 
@@ -25,17 +26,20 @@ const ROUTE_PATHS = {
   'client-env': '/industries/environmental-infrastructure',
   'client-collab': '/industries/research-collaboration',
   contact: '/contact',
+  'case-studies': '/case-studies',
   admin: '/admin',
 };
 
 export default function App() {
-  const { currentRoute, navigateTo } = useContext(AppContext);
+  const { currentRoute, navigateTo, caseSlug } = useContext(AppContext);
+  const pathname = currentRoute === 'case-studies' && caseSlug
+    ? `/case-studies/${encodeURIComponent(caseSlug)}`
+    : ROUTE_PATHS[currentRoute] || '/';
 
   useEffect(() => {
-    const pathname = ROUTE_PATHS[currentRoute] || '/';
     const url = `${pathname}${window.location.search}`;
     window.history.replaceState({}, '', url);
-  }, [currentRoute]);
+  }, [pathname]);
 
   // Clean isolation: render the admin console directly without the public navbar/footer
   if (currentRoute === 'admin') {
@@ -62,6 +66,8 @@ export default function App() {
         return <Methods />;
       case 'contact':
         return <Contact />;
+      case 'case-studies':
+        return <CaseStudies />;
       default:
         return <Home />;
     }
@@ -69,7 +75,7 @@ export default function App() {
 
   return (
     <>
-      <Seo route={currentRoute} pathname={ROUTE_PATHS[currentRoute] || '/'} />
+      <Seo route={currentRoute} pathname={pathname} />
       <div className="app-wrapper">
         <Navbar />
         <main className="main-content">

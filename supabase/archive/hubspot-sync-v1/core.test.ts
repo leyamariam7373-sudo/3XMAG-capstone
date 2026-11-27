@@ -462,3 +462,41 @@ test('race: create hits 409 (search index lag) -> reuses the existing contact, n
   assert.equal(db.rows.get(id)!.hubspot_contact_id, existing);
   assert.equal(hs.contacts.size, 1);
 });
+
+// ── note content: page path + campaign source (handover: "retain page path and campaign source") ──
+test('note body carries submission id, page path, UTM source and message; escapes HTML', async () => {
+  const { buildNoteBody } = await import('./core.ts');
+  const body = buildNoteBody({
+    id: 'INQ-X', submission_id: 'abc-123', comments: 'Hello <script>alert(1)</script>\nsecond line',
+    page_path: '/contact', utm_source: 'newsletter', utm_medium: 'email', utm_campaign: 'spring',
+    created_at: '2026-11-24T05:23:04Z', industry: 'Mining', project_location: 'Ottawa',
+  } as any);
+  for (const expected of ['abc-123', 'Page: /contact', 'source: newsletter', 'medium: email', 'campaign: spring', 'Industry: Mining', 'Location: Ottawa', 'second line']) {
+    assert.ok(body.includes(expected), `missing: ${expected}`);
+  }
+  assert.ok(!body.includes('<script>'), 'message must be HTML-escaped');
+  const none = buildNoteBody({ id: 'INQ-Y', created_at: '2026-11-24T05:23:04Z' } as any);
+  assert.ok(none.includes('direct / not provided') && none.includes('No message provided'));
+});
+
+test('services are not duplicated under the area/scope label', async () => {
+  const { buildNoteBody } = await import('./core.ts');
+  const body = buildNoteBody({ id: 'INQ-Z', created_at: '2026-11-24T05:23:04Z', services_of_interest: ['Forestry LiDAR'], scope_size: null } as any);
+  assert.ok(body.includes('Services: Forestry LiDAR'));
+  assert.ok(!body.includes('Area / scope'));
+});
+
+// ── task due date: 10:00 US/Eastern ─────────────────────────────────────────
+test('task due date is 10:00 a.m. Eastern, N days later, across DST changes', async () => {
+  const { dueAtTenEastern } = await import('./core.ts');
+  // 2026-11-24 05:23 UTC (= Nov 24 00:23 EST) + 2 days -> Nov 26 10:00 EST = 15:00 UTC
+  assert.equal(dueAtTenEastern(Date.parse('2026-11-24T05:23:04Z'), 2), '2026-11-26T15:00:00.000Z');
+  // submitted late evening Eastern still lands on the right Eastern calendar day
+  assert.equal(dueAtTenEastern(Date.parse('2026-11-24T22:38:00Z'), 2), '2026-11-26T15:00:00.000Z');
+  // summer (EDT, UTC-4): 10:00 EDT = 14:00 UTC
+  assert.equal(dueAtTenEastern(Date.parse('2026-07-10T12:00:00Z'), 1), '2026-07-11T14:00:00.000Z');
+  // DST ends 2026-11-01: a task due on Nov 2 is 10:00 EST (15:00 UTC), not EDT
+  assert.equal(dueAtTenEastern(Date.parse('2026-10-31T12:00:00Z'), 2), '2026-11-02T15:00:00.000Z');
+  // DST starts 2026-03-08: due Mar 9 is 10:00 EDT (14:00 UTC)
+  assert.equal(dueAtTenEastern(Date.parse('2026-03-07T12:00:00Z'), 2), '2026-03-09T14:00:00.000Z');
+});

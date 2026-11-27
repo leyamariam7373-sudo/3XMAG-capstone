@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { X, Save } from 'lucide-react';
 import { useCategories } from '../../context/CategoryContext';
+import { METHOD_OPTIONS, newProjectId } from '../../content/projectModel.js';
 import '../portalStyles.css';
-
-const METHODS = ['UAV Aeromagnetics', 'LiDAR Analytics', 'Radiometrics & Thermal', 'Research & Calibration'];
 
 /**
  * Create / edit a map entry (a project shown on the public interactive map).
@@ -15,13 +14,12 @@ export default function MapEntryModal({ project, onSave, onClose }) {
 
   const [form, setForm] = useState({
     title: project?.title || '',
-    method: project?.method || METHODS[0],
-    categoryId: project?.categoryId || project?.sector || categories[0]?.id || 'cat_mining',
+    method: project?.method || METHOD_OPTIONS[0],
+    categoryId: project?.category_id || categories[0]?.id || 'cat_mining',
     location: project?.location || '',
-    lat: project?.lat !== undefined ? String(project.lat) : '46.4900',
-    lng: project?.lng !== undefined ? String(project.lng) : '-80.9900',
+    lat: String(project?.lat ?? (isNew ? '46.4900' : '')),
+    lng: String(project?.lng ?? (isNew ? '-80.9900' : '')),
     public_summary: project?.public_summary || '',
-    private_details: project?.private_details || '',
     show_on_map: project?.show_on_map ?? true,
   });
   const [error, setError] = useState('');
@@ -37,21 +35,19 @@ export default function MapEntryModal({ project, onSave, onClose }) {
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) return setError('Longitude must be between -180 and 180.');
 
     onSave({
-      status: 'active',
-      stage: 'planning',
+      status: 'draft',
       ...project,
+      id: project?.id || newProjectId(),
       title: form.title.trim(),
       method: form.method,
-      sector: form.categoryId,
+      category_id: form.categoryId,
       categoryId: form.categoryId,
       pin_color: getCategoryColor(form.categoryId),
       location: form.location.trim(),
       lat,
       lng,
       public_summary: form.public_summary,
-      private_details: form.private_details,
       show_on_map: form.show_on_map,
-      id: project?.id || `p_${Date.now()}`,
     });
   };
 
@@ -76,7 +72,7 @@ export default function MapEntryModal({ project, onSave, onClose }) {
               <div>
                 <label className="p-label">Method</label>
                 <select className="p-select" value={form.method} onChange={set('method')}>
-                  {METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+                  {[...new Set([form.method, ...METHOD_OPTIONS])].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
               <div>
@@ -108,20 +104,15 @@ export default function MapEntryModal({ project, onSave, onClose }) {
               <textarea className="p-textarea" rows={3} value={form.public_summary} onChange={set('public_summary')} />
             </div>
 
-            <div>
-              <label className="p-label">Private notes (admin only)</label>
-              <textarea className="p-textarea" rows={2} value={form.private_details} onChange={set('private_details')} />
-            </div>
-
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
-              <input type="checkbox" checked={form.show_on_map} onChange={set('show_on_map')} /> Show on the public map
+              <input type="checkbox" checked={form.show_on_map} onChange={set('show_on_map')} /> Show pin on the public map
             </label>
           </div>
 
           <div className="p-modal-footer">
             <button type="button" onClick={onClose} className="p-btn p-btn-secondary">Cancel</button>
             <button type="submit" className="p-btn p-btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Save size={13} /> {isNew ? 'Create Entry' : 'Save Changes'}
+              <Save size={13} /> {isNew ? 'Save as Draft' : 'Save Draft'}
             </button>
           </div>
         </form>

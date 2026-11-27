@@ -1,82 +1,65 @@
-import { useEffect } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
+import { AppContext } from '../context/AppContext';
+import { findBySlug } from '../content/caseStudyModel.js';
+import { useContent } from '../content/useContent';
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || '').replace(/\/$/, '');
 const SITE_NAME = '3XMAG Technologies Inc.';
-const SITE_DESCRIPTION = '3XMAG provides high-resolution UAV geophysical and remote sensing services for mining, defense, environmental, and infrastructure projects.';
+const SITE_DESCRIPTION = '3XMAG Technologies Inc. is an Ottawa-based geophysics and subsurface-intelligence company.';
 const DEFAULT_IMAGE = '/hero-bg.png';
-const DEFAULT_IMAGE_ALT = '3XMAG high-resolution UAV geophysical surveying operations';
+const DEFAULT_IMAGE_ALT = 'UAV survey aircraft over natural terrain';
 
 const ROUTE_META = {
+  'case-studies': {
+    keywords: 'geophysics case studies, UAV magnetometry',
+    type: 'website',
+  },
   home: {
-    title: '3XMAG | UAV Geophysical Surveying & Remote Sensing',
-    description: 'High-resolution UAV geophysical surveying and remote sensing for mining, defense, environmental monitoring, and infrastructure projects in Canada and North America.',
-    keywords: 'UAV geophysical surveying, drone magnetics, LiDAR terrain mapping, radiometrics, environmental monitoring, mining exploration',
+    keywords: 'UAV geophysics, aerial magnetometry, geophysical interpretation',
     type: 'website',
   },
   about: {
-    title: 'About 3XMAG | UAV Survey Technology',
-    description: 'Learn about 3XMAG Technologies Inc., our high-resolution aerial sensing mission, engineering principles, and research partnerships.',
-    keywords: 'about 3XMAG, UAV survey technology, autonomous drone geophysics, Canadian remote sensing company',
+    keywords: '3XMAG, Ottawa geophysics company',
     type: 'website',
   },
   procedures: {
-    title: 'Survey Procedures & Data Integrity | 3XMAG',
-    description: 'Explore 3XMAG survey procedures, operational safety, data quality controls, and delivery workflows for geophysical and remote sensing projects.',
-    keywords: 'UAV survey procedures, geophysical data integrity, remote sensing workflow, aerial survey operations',
+    keywords: 'geophysical survey design, processing and interpretation',
     type: 'website',
   },
   methods: {
-    title: 'UAV Survey Methods & Capabilities | 3XMAG',
-    description: 'Explore 3XMAG UAV aeromagnetics, LiDAR terrain profiling, multispectral imagery, and thermal remote sensing capabilities.',
-    keywords: 'UAV aeromagnetics, LiDAR mapping, radiometrics, thermal surveying, geophysical methods',
+    keywords: 'UAV magnetometry, geophysical processing, GIS',
     type: 'website',
   },
   'method-uav-mag': {
-    title: 'UAV Aeromagnetics | Sub-Nanotesla Magnetic Mapping',
-    description: 'High-sensitivity UAV aeromagnetic surveys for mineral exploration, UXO detection, structural mapping, and buried infrastructure.',
-    keywords: 'UAV aeromagnetics, magnetic mapping, sub-nanotesla survey, mineral exploration, UXO detection',
+    keywords: 'UAV magnetometry, magnetic anomaly mapping',
     type: 'article',
   },
   'method-lidar': {
-    title: 'Forestry LiDAR Mapping | 3XMAG',
-    description: 'Multi-return LiDAR terrain profiling, canopy penetration, and biomass analytics for forestry, hydrology, and infrastructure projects.',
-    keywords: 'forestry LiDAR, canopy penetration, digital elevation model, biomass mapping, terrain profiling',
+    keywords: 'ground magnetometry, gravity surveying, audio-magnetotellurics',
     type: 'article',
   },
   'method-radiometrics': {
-    title: 'Radiometrics & Thermal Surveys | 3XMAG',
-    description: 'Multispectral and thermal remote sensing for pipeline monitoring, crop health, environmental mapping, and infrastructure inspections.',
-    keywords: 'radiometrics, thermal imaging, multispectral survey, crop stress, pipeline monitoring',
+    keywords: 'geophysics research and development, sensor integration',
     type: 'article',
   },
   'client-mining': {
-    title: 'Mining & Critical Minerals Surveying | 3XMAG',
-    description: 'High-resolution UAV magnetic surveys for critical mineral exploration, structural mapping, and drill-target prioritization.',
-    keywords: 'mining survey, critical minerals exploration, UAV magnetic mapping, drill target identification',
+    keywords: 'mining and energy geophysics, magnetic survey',
     type: 'website',
   },
   'client-defense': {
-    title: 'Defense & Government Surveying | 3XMAG',
-    description: 'Autonomous UAV surveys for buried ordnance detection, military range safety, infrastructure tracing, and environmental remediation.',
-    keywords: 'defense surveying, UXO detection, military range safety, buried ordnance mapping',
+    keywords: 'defence geophysics, UXO-related anomaly assessment, field validation',
     type: 'website',
   },
   'client-env': {
-    title: 'Environmental & Infrastructure Remote Sensing | 3XMAG',
-    description: 'LiDAR, thermal, and multispectral drone surveys for hydrology, forestry, infrastructure, and environmental monitoring.',
-    keywords: 'environmental remote sensing, LiDAR infrastructure surveys, hydrology mapping, forestry monitoring',
+    keywords: 'environmental geophysics, hydrological investigation',
     type: 'website',
   },
   'client-collab': {
-    title: 'Research & Collaboration UAV Projects | 3XMAG',
-    description: 'Collaborative UAV sensor testing, quantum magnetometer calibration, and aerospace research led by 3XMAG Technologies Inc.',
-    keywords: 'research collaboration, UAV payload testing, magnetometer calibration, aerospace engineering',
+    keywords: 'geophysics research collaboration, field validation',
     type: 'website',
   },
   contact: {
-    title: 'Contact 3XMAG | Project Consultation',
-    description: 'Request a consultation for UAV geophysical surveys, LiDAR mapping, radiometrics, and remote sensing projects.',
-    keywords: 'contact 3XMAG, UAV survey consultation, geophysical project inquiry, environmental remote sensing',
+    keywords: 'discuss a geophysics project',
     type: 'website',
   },
 };
@@ -101,7 +84,7 @@ function setCanonicalUrl(pathname) {
   }
 }
 
-function buildJsonLd(route, pathname) {
+function buildJsonLd(servicePage, pathname) {
   const pageUrl = SITE_URL ? new URL(pathname, SITE_URL).toString() : undefined;
   const logoUrl = SITE_URL ? `${SITE_URL}/favicon.svg` : '/favicon.svg';
 
@@ -112,15 +95,12 @@ function buildJsonLd(route, pathname) {
     url: SITE_URL || undefined,
     logo: logoUrl,
     description: SITE_DESCRIPTION,
-    areaServed: 'Canada and North America',
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'project consultation',
       availableLanguage: 'en',
     },
   };
-
-  const servicePage = ROUTE_META[route];
 
   return {
     '@context': 'https://schema.org',
@@ -136,7 +116,7 @@ function buildJsonLd(route, pathname) {
     },
     about: {
       '@type': 'Thing',
-      name: 'UAV geophysical surveying and remote sensing',
+      name: 'UAV geophysics and aerial magnetometry',
     },
     publisher: baseOrganization,
     image: SITE_URL ? `${SITE_URL}${DEFAULT_IMAGE}` : DEFAULT_IMAGE,
@@ -144,7 +124,14 @@ function buildJsonLd(route, pathname) {
 }
 
 export default function Seo({ route, pathname = '/' }) {
-  const meta = ROUTE_META[route] || ROUTE_META.home;
+  const known = ROUTE_META[route] ? route : 'home';
+  const c = useContent();
+  // Titles and descriptions are editable (Content manager -> Global & SEO).
+  const { publicCaseStudies = [], caseSlug } = useContext(AppContext) || {};
+  const study = known === 'case-studies' && caseSlug ? findBySlug(publicCaseStudies, caseSlug) : null;
+  const title = study ? `${study.title} | 3XMAG` : c.text(`seo.${known}.title`);
+  const description = study?.summary || c.text(`seo.${known}.description`);
+  const meta = useMemo(() => ({ ...ROUTE_META[known], title, description }), [known, title, description]);
 
   useEffect(() => {
     document.title = meta.title;
@@ -184,12 +171,12 @@ export default function Seo({ route, pathname = '/' }) {
       script.dataset.seoJsonld = 'true';
       document.head.appendChild(script);
     }
-    script.textContent = JSON.stringify(buildJsonLd(route, pathname));
+    script.textContent = JSON.stringify(buildJsonLd(meta, pathname));
 
     return () => {
       script.remove();
     };
-  }, [meta, pathname, route]);
+  }, [meta, pathname]);
 
   return null;
 }

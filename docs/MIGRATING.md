@@ -1,22 +1,46 @@
-# Moving 3XMAG to a new Supabase project
+# Setting up 3XMAG on a Supabase project (new, existing, or the client's own)
 
-Use this to set up a fresh environment (a client's own Supabase account, a staging copy, or disaster recovery).
-Allow about 30-45 minutes. Run commands in **cmd** or Git Bash if PowerShell blocks `npx` (see "Windows tips").
+Use this to set up a fresh environment, to upgrade the current project to the HubSpot webhook pipeline, or to move to a
+client's own Supabase account. Allow about 45-60 minutes. Run commands in **cmd** or Git Bash if PowerShell blocks `npx`
+(see "Windows tips"). Replace every `UPPER-CASE` placeholder with the real value (no angle brackets).
 
-HubSpot is independent of Supabase: nothing about the CRM changes when the database moves.
+## How the pipeline works (30 seconds)
+```
+Visitor submits the form
+  1. the file (if any) is uploaded to the public bucket  inquiry-files  under a random UUID name
+  2. the inquiry row is saved in  inquiries  (it keeps the file path and the permanent link)
+Supabase Database Webhook  ->  Edge Function  sync-hubspot
+  INSERT  (the full CRM handover flow, each HubSpot id saved as soon as it exists so a retry never duplicates)
+          1. contact   matched by email; an existing contact is only FILLED where blank, lifecycle stage/owner never touched
+          2. company   matched by a reliable domain only, associated with the contact (created only if you allow it)
+          3. note      exactly one per inquiry: message, time, page, campaign, project details, file link
+          4. task      one follow-up, only if owner + due-date policy + permission are configured, else queued on the dashboard
+  UPDATE  pushes changed fields to the contact
+  DELETE  deletes the file, the note, the task and the contact (if the website created it and no other inquiry uses it)
+HubSpot contact deleted  ->  (optional) Edge Function  hubspot-webhook  ->  deletes the inquiry rows and files
+Every 5 minutes a schedule retries what failed (backoff 5 min doubling to 6 h, 5 tries, then "needs attention" + one alert)
+```
 
 ## What you need before starting
-- A new Supabase project (supabase.com -> New project). Save the database password.
+- A Supabase project (supabase.com -> New project). Save the database password.
 - The project's **URL**, **anon key** and **service_role key** (Project Settings -> API).
-- A HubSpot Service Key (contacts + companies, read/write; nothing else).
+- A HubSpot **Service Key** (or private-app token) with these scopes and nothing else: `crm.objects.contacts.read`, `crm.objects.contacts.write`
+  and `crm.objects.companies.read` (add `crm.objects.companies.write` only if you set `HUBSPOT_CREATE_COMPANIES=true`). Notes and tasks need no extra scope.
 - Node.js 20+ and this repository.
 
 ## Steps
 
-### 1. Create the schema
-Dashboard -> SQL Editor -> paste and run **`supabase/migrations/20261201000000_baseline.sql`** once.
-It creates all tables, security rules, functions, storage buckets and realtime settings.
+### 1. Create the database
+SQL Editor -> run, in either order:
+- **`supabase/migrations/20261201000000_baseline.sql`**: map entries, categories, page content, site images.
+- **`supabase/migrations/001_setup_inquiries.sql`**: the `inquiries` table, the `inquiry-files` bucket and all their security rules.
+
+On a project that already has the previous inquiry design, `001` is safe: the old table is **renamed** to `inquiries_legacy_<date>`
+(its rows are kept; drop it when you no longer need them), the old retry job is removed, and the old file bucket is closed.
 (Files in `supabase/archive/` are history only. Do not run them.)
+
+Then run **`supabase/migrations/002_project_workflow.sql`** (map project and case study lifecycle; required). Run it in both
+projects before moving content between them.
 
 ### 2. Turn OFF public sign-ups  (required)
 Dashboard -> Authentication -> Sign In / Providers -> **Email** -> switch off **Allow new users to sign up**.
@@ -31,48 +55,84 @@ node scripts/create-admin.mjs admin@client.com
 It asks for a password (min 12 characters, hidden). Re-run the same command to reset a password.
 Never put the service-role key in `.env` or in git: it bypasses all security.
 
-### 4. Point the website at the new project
+### 4. Point the website at the project
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 For production hosting, set the same two variables in the host's environment settings.
 
-### 5. Deploy the sync function and set its secrets
+### 5. Nothing to create in HubSpot
+No custom property is needed. The uploaded file's permanent link is written into the inquiry's **note** on the contact (and company).
+
+### 6. Deploy the functions and set their secrets
 ```cmd
 npx supabase login
 npx supabase link --project-ref YOUR-REF
-npx supabase functions deploy hubspot-sync --use-api
-npx supabase secrets set HUBSPOT_SERVICE_KEY=your-hubspot-key CRON_SECRET=64-random-characters
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+npx supabase secrets set HUBSPOT_ACCESS_TOKEN=your-hubspot-token WEBHOOK_SECRET=the-64-characters-just-printed
+npx supabase functions deploy sync-hubspot
 ```
-Generate the cron secret with: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-and store it in a password manager. Optional settings are in the table below.
-
-### 6. Schedule the retry job
-SQL Editor (enable the `pg_cron` and `pg_net` extensions first under Database -> Extensions). Replace the three placeholders:
-```sql
-select cron.schedule('hubspot-sync-retry', '*/5 * * * *', $$
-  select net.http_post(
-    url := 'https://YOUR-REF.supabase.co/functions/v1/hubspot-sync',
-    headers := jsonb_build_object('Content-Type','application/json',
-                                  'Authorization','Bearer YOUR-ANON-KEY',
-                                  'x-cron-secret','YOUR-CRON-SECRET'),
-    body := '{"retryDue": true}'::jsonb);
-$$);
+Optional behaviour (set only what you want; all are listed in the reference table below):
+```cmd
+npx supabase secrets set HUBSPOT_CONTACT_OWNER_ID=owner-id HUBSPOT_CREATE_COMPANIES=true
+npx supabase secrets set HUBSPOT_TASKS_ENABLED=true HUBSPOT_TASK_OWNER_ID=owner-id HUBSPOT_TASK_DUE_DAYS=2
+npx supabase secrets set ALERT_WEBHOOK_URL=https://your-chat-incoming-webhook-url
 ```
+Without the three task settings no task is created: the follow-up is **queued** and counted on the dashboard (it is never silently lost).
+Keep the 64-character value in a password manager: you paste it into the webhook in step 7. (A project that already holds the secret
+`HUBSPOT_SERVICE_KEY` does not need `HUBSPOT_ACCESS_TOKEN`: the function falls back to it.)
+`npm install -g supabase` is not supported; always use `npx supabase ...`.
 
-### 7. Verify
+### 7. Connect the Database Webhook and the retry schedule
+**Easiest (does both): SQL Editor -> open `supabase/patches/20261207_webhook_and_retry.sql`**, replace its three placeholders
+(project URL, anon key, the webhook secret) and run it. It creates the webhook trigger on `inquiries` (INSERT, UPDATE, DELETE) and
+the 5-minute retry. Do not commit the file with real values.
+
+**Or click it in the dashboard:** Database -> **Webhooks** -> **Create a new hook**
+- Name `sync_hubspot`, Table `inquiries`, Events: **Insert**, **Update**, **Delete**
+- Type: **Supabase Edge Functions**, Function `sync-hubspot`, Method `POST`
+- HTTP Headers: add `x-webhook-secret` with the value from step 6 (the Authorization header is added for you)
+- Confirm, then still run the retry part of the patch file (step 3 inside it).
+
+The `x-webhook-secret` header is required: without it anyone holding your public key could call the function and forge events.
+
+### 8. (Optional) Deletions that start in HubSpot
+Makes a contact deleted in HubSpot also remove that person's inquiries and files from Supabase. It needs a HubSpot **developer app** (service keys cannot receive webhooks).
+1. developers.hubspot.com -> create (or open) a developer account -> **Apps** -> **Create app** (menu names vary slightly by HubSpot version).
+2. **Auth** tab: add the scope `crm.objects.contacts.read`. Copy the **Client secret**.
+3. **Webhooks** tab: Target URL `https://YOUR-REF.supabase.co/functions/v1/hubspot-webhook` -> **Create subscription** -> Object **Contacts**, Event **Deleted** (and optionally *Privacy deletion*) -> activate it.
+4. Install the app on your HubSpot account (Auth tab -> install URL).
+5. Back in the terminal:
+```cmd
+npx supabase secrets set HUBSPOT_CLIENT_SECRET=the-client-secret
+npx supabase functions deploy hubspot-webhook --no-verify-jwt
+```
+`--no-verify-jwt` is required (HubSpot cannot send a Supabase login); the HubSpot signature, checked on every request, is the protection.
+
+### 9. Verify
 ```cmd
 set SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-set HUBSPOT_SERVICE_KEY=your-hubspot-key
+set HUBSPOT_ACCESS_TOKEN=your-hubspot-token
 node scripts/verify-setup.mjs
+node scripts/hubspot-check.mjs
 ```
-Every line should say PASS. Fix any FAIL (the message says what to do), then submit one fictional inquiry
-(`test@example.com`) through the website and confirm the contact and note appear in HubSpot.
-Finally sign in at `/admin` and check the HubSpot Sync card reads Healthy.
+Every line should say PASS (WARN/INFO lines tell you what is still to do). Then submit one fictional inquiry (`test@example.com`,
+with a small KML file) on the website and confirm: the row is in `inquiries` with `sync_status = synced`, the contact is in HubSpot
+the contact has one **note** with the file link, and the link opens the file.
 
-### 8. Move existing content (only if the old project has real data)
-Map entries, categories and edited website content are stored in the database. Export them from the old project
-(Dashboard -> Table Editor -> each table -> Export CSV, or `npx supabase db dump --data-only`) and import into the new one.
-Files in the `site-images` bucket must be copied separately (Dashboard -> Storage -> download / upload).
-Inquiry history lives in HubSpot; it does not need to be moved.
+### 10. Move existing content (only if the old project has real data)
+Map entries, categories, website text and photos (stored inside the content rows), the edit history and the `site-images` files move with one tool:
+
+```cmd
+set SOURCE_SUPABASE_URL=https://OLD-REF.supabase.co
+set SOURCE_SUPABASE_SERVICE_ROLE_KEY=old-project-service-key
+node scripts/content-transfer.mjs export
+
+set TARGET_SUPABASE_URL=https://NEW-REF.supabase.co
+set TARGET_SUPABASE_SERVICE_ROLE_KEY=new-project-service-key
+node scripts/content-transfer.mjs import content-export\YYYYMMDD-HHMMSS
+node scripts/content-transfer.mjs import content-export\YYYYMMDD-HHMMSS --apply
+```
+The import without `--apply` is a dry run. With `--apply` it asks you to type the new project's host name first. It only inserts or updates (never deletes), is safe to repeat, rewrites image links to the new project, and checks the row counts afterwards.
+Inquiries are deliberately not exported (they hold personal data and live on in HubSpot). The export folder holds private admin notes: keep it private (it is git-ignored).
 
 ## Secrets and variables reference
 
@@ -81,22 +141,25 @@ Inquiry history lives in HubSpot; it does not need to be moved.
 | `VITE_SUPABASE_URL` | `.env` / hosting env | yes | Website -> database | Supabase -> Project Settings -> API |
 | `VITE_SUPABASE_ANON_KEY` | `.env` / hosting env | yes | Public (limited by security rules) | same page |
 | `SUPABASE_SERVICE_ROLE_KEY` | your terminal only, never saved | for scripts | Creating admins, verify-setup | same page. Full access: guard it |
-| `HUBSPOT_SERVICE_KEY` | `supabase secrets` | yes | Sync to HubSpot | HubSpot -> Settings -> Integrations -> Service Keys |
-| `CRON_SECRET` | `supabase secrets` + the cron job | yes | Authorises retries / re-drives | generate (step 5) |
+| `HUBSPOT_ACCESS_TOKEN` (or `HUBSPOT_SERVICE_KEY`) | `supabase secrets` | yes | Sync to HubSpot (contacts read + write) | HubSpot -> Settings -> Integrations -> Service Keys |
+| `WEBHOOK_SECRET` | `supabase secrets` + the webhook header + Vault | yes | Proves a call to `sync-hubspot` came from your database | generate (step 6) |
+| `HUBSPOT_CLIENT_SECRET` | `supabase secrets` | only for step 8 | Verifies HubSpot's deletion webhooks | your HubSpot developer app -> Auth |
 | `HUBSPOT_LIFECYCLE_STAGE` | `supabase secrets` | no (default `lead`) | Stage for brand-new contacts only | HubSpot lifecycle stage value |
-| `HUBSPOT_CONTACT_OWNER_ID` | `supabase secrets` | no | Owner for new contacts | HubSpot owner id (not the user id) |
-| `HUBSPOT_CREATE_COMPANIES` | `supabase secrets` | no (default off) | Create a company when a domain has no match | `true` / unset |
-| `HUBSPOT_TASKS_ENABLED`, `HUBSPOT_TASK_OWNER_ID`, `HUBSPOT_TASK_DUE_DAYS` | `supabase secrets` | no | Auto follow-up tasks (all three needed) | owner id + days |
-| `HUBSPOT_MAX_ATTEMPTS` | `supabase secrets` | no (default 5) | Retries before "needs attention" | number |
-| `ALERT_WEBHOOK_URL` | `supabase secrets` | no | Chat alert when a sync needs attention | Slack incoming webhook |
+| `HUBSPOT_CONTACT_OWNER_ID` | `supabase secrets` | no | Owner for brand-new contacts | HubSpot owner id (not the user id) |
+| `HUBSPOT_CREATE_COMPANIES` | `supabase secrets` | no (default off) | `true` = create a company when a reliable domain matches none (needs companies.write) | `true` / unset |
+| `HUBSPOT_TASKS_ENABLED`, `HUBSPOT_TASK_OWNER_ID`, `HUBSPOT_TASK_DUE_DAYS` | `supabase secrets` | no | All three needed for the follow-up task (due 10:00 Toronto time, N days after submission); otherwise it is queued | owner id: HubSpot owner, not user |
+| `HUBSPOT_MAX_ATTEMPTS` | `supabase secrets` | no (default 5) | Automatic tries before "needs attention" | number |
+| `ALERT_WEBHOOK_URL` | `supabase secrets` | no | One alert per inquiry that needs a person (id + reason only, no personal data) | Slack / Teams / Chat incoming webhook |
+| `HUBSPOT_DELETE_EXISTING_CONTACTS` | `supabase secrets` | no (default off) | `true` = deleting an inquiry may delete a HubSpot contact that existed before the website | `true` / unset |
+| `HUBSPOT_WEBHOOK_URL` | `supabase secrets` | no | Only if HubSpot calls a custom domain for `hubspot-webhook` | the exact URL you gave HubSpot |
 
 ## Windows tips
 - PowerShell may say "running scripts is disabled": use **cmd**, or run `npx.cmd`, or once run
-  `Set-Executionpolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+  `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
 - Never paste `<angle brackets>` from examples: replace the whole placeholder.
-- `npm install -g supabase` is not supported; always use `npx supabase ...`.
 
 ## If the client wants a non-Supabase database
-That is a larger project, not a configuration change. The app also relies on Supabase for the REST API, file storage,
-the Edge Function runtime, the scheduler and Auth. The code is organised so those live in a few small modules
-(`src/lib/auth.js`, `src/lib/inquiryRepository.js`, `src/lib/supabaseService.js`, `supabase/functions/hubspot-sync/`).
+That is a larger project, not a configuration change. The app also relies on Supabase for the REST API, file storage, the Edge Function
+runtime, database webhooks, the scheduler and Auth. The code is organised so the website side lives in a few small modules
+(`src/lib/auth.js`, `src/lib/repositories/`, `src/lib/backends/`) and the sync logic in two plain-TypeScript files
+(`supabase/functions/*/core.ts`) that contain no platform code.

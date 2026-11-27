@@ -42,6 +42,8 @@ export type InquiryRow = {
   budget_range?: string | null;
   services_of_interest?: string[] | null;
   existing_datasets?: string | null;
+  preferred_contact_method?: string | null;
+  attachments?: Attachment[] | null;
   marketing_consent?: boolean | null;
   hubspot_contact_id?: string | null;
   hubspot_company_id?: string | null;
@@ -74,7 +76,9 @@ export interface HubSpotApi {
   findCompaniesByDomain(domain: string): Promise<{ id: string }[]>; // returns up to 2
   createCompany(props: Record<string, string>): Promise<{ id: string }>;
   associateContactWithCompany(contactId: string, companyId: string): Promise<void>; // idempotent
-  createNote(args: { body: string; timestampIso: string; contactId: string; companyId?: string }): Promise<{ id: string }>;
+  createNote(args: { body: string; timestampIso: string; contactId: string; companyId?: string; attachmentIds?: string[] }): Promise<{ id: string }>;
+  /** Optional: copy a file into HubSpot (private). Needs the "files" scope on the key. */
+  uploadFile?(args: { name: string; bytes: Uint8Array; contentType: string }): Promise<{ id: string }>;
   createTask(args: {
     subject: string; body: string; dueIso: string; ownerId: string; contactId: string; companyId?: string;
   }): Promise<{ id: string }>;
@@ -82,6 +86,8 @@ export interface HubSpotApi {
 
 export interface Store {
   patch(id: string, fields: Record<string, unknown>): Promise<void>;
+  /** Optional: read an uploaded file from the private storage bucket. */
+  readAttachment?(path: string): Promise<Uint8Array>;
 }
 
 export type SyncConfig = {
@@ -92,6 +98,7 @@ export type SyncConfig = {
   taskOwnerId?: string;        // required for tasks
   taskDueDays?: number;        // due-date policy, required for tasks
   maxAttempts: number;
+  fileUploadBudgetMs?: number; // time allowed for file uploads in one run (default 45 s); a retry resumes
 };
 
 export type Outcome = {
@@ -153,6 +160,16 @@ export const maskEmail = (email: string) => {
 const esc = (s: unknown) =>
   clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 
+const formatSize = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`);
+
+function attachmentStatusText(a: Attachment): string {
+  const where = a.path ? ` Stored on the website: ${STORAGE_BUCKET}/${esc(a.path)}` : '';
+  if (a.hubspot_status === 'attached' || a.hubspot_file_id) return 'attached to this note';
+  if (a.hubspot_status === 'skipped_no_scope') return `<strong>not attached</strong> (the HubSpot connection is not allowed to upload files).${where}`;
+  if (a.hubspot_status === 'rejected_type') return `<strong>not attached</strong> (HubSpot does not accept this file type).${where}`;
+  return `<strong>not attached</strong>.${where}`;
+}
+
 export function buildNoteBody(row: InquiryRow): string {
   const when = row.submission_date || row.created_at || new Date().toISOString();
   const eastern = new Date(when).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
@@ -164,6 +181,7 @@ export function buildNoteBody(row: InquiryRow): string {
     row.utm_content && `content: ${row.utm_content}`,
   ].filter(Boolean).join(', ');
   const project = [
+    ['Preferred contact', row.preferred_contact_method],
     ['Industry', row.industry || row.sector],
     ['Objective', row.project_type || row.method],
     ['Location', row.project_location || row.location],
@@ -174,6 +192,11 @@ export function buildNoteBody(row: InquiryRow): string {
     ['Existing data', row.existing_datasets],
   ].filter(([, v]) => !blank(v)).map(([k, v]) => `<li>${esc(k)}: ${esc(v)}</li>`).join('');
 
+  const files = attachmentsOf(row);
+  const filesHtml = files.length
+    ? `<p><strong>Files uploaded (${files.length})</strong></p><ul>${files.map((a) => `<li>${esc(a.name)}${a.size != null ? ` (${esc(formatSize(a.size))})` : ''}: ${attachmentStatusText(a)}</li>`).join('')}</ul>`
+    : '';
+
   return [
     `<p><strong>Website inquiry</strong> (submission ${esc(row.submission_id || row.id)})</p>`,
     `<p>Submitted: ${esc(eastern)} (America/Toronto)<br>`,
@@ -181,12 +204,116 @@ export function buildNoteBody(row: InquiryRow): string {
     `Source: ${esc(src || row.referrer || 'direct / not provided')}</p>`,
     `<p><strong>Message</strong><br>${esc(row.comments) || '<em>No message provided.</em>'}</p>`,
     project ? `<p><strong>Project details</strong></p><ul>${project}</ul>` : '',
+    filesHtml,
   ].join('');
 }
 
 /** Exponential backoff: 5 min, 10, 20, 40 ... capped at 6 h. */
 export const retryDelayMs = (attempts: number) =>
   Math.min(5 * 60_000 * 2 ** Math.max(0, attempts - 1), 6 * 60 * 60_000);
+
+// ── attachments: area-of-interest files (KML / KMZ / shapefile / GeoJSON / PDF) ─────────────────
+
+export type Attachment = {
+  name: string;
+  size?: number;
+  path?: string | null;            // object path inside the private storage bucket
+  contentType?: string;
+  hubspot_file_id?: string | null; // set once the file exists in HubSpot (also makes a retry skip it)
+  // attached = on the HubSpot note | skipped_no_scope = HubSpot key lacks the "files" scope
+  // rejected_type = HubSpot refused this file type | failed = could not be read from storage
+  hubspot_status?: 'attached' | 'skipped_no_scope' | 'rejected_type' | 'failed' | null;
+};
+
+const attachmentsOf = (row: InquiryRow): Attachment[] => (Array.isArray(row.attachments) ? (row.attachments as Attachment[]) : []);
+
+export const STORAGE_BUCKET = 'inquiry-attachments';
+
+/**
+ * Copy each stored file into HubSpot (private) and return the HubSpot file ids to attach to the note.
+ *   * Progress is saved after every file, so a retry never uploads the same file twice.
+ *   * A missing "files" scope, a file type HubSpot refuses, or an unreadable file NEVER fails the inquiry:
+ *     the file is marked and the note lists it as "stored on the website only".
+ *   * Temporary problems (rate limit, outage, running out of time) fail the sync so it is retried.
+ */
+export async function syncAttachments(
+  row: InquiryRow, api: HubSpotApi, store: Store, cfg: SyncConfig, now: () => number = Date.now,
+): Promise<string[]> {
+  const atts = attachmentsOf(row);
+  const ids = () => atts.map((a) => a.hubspot_file_id).filter((x): x is string => Boolean(x));
+  if (!atts.length || !api.uploadFile || !store.readAttachment) return ids();
+
+  const started = now();
+  const budget = cfg.fileUploadBudgetMs ?? 45_000;
+  let noScope = false;
+
+  for (const att of atts) {
+    if (att.hubspot_file_id || !att.path) continue;
+    if (noScope) { att.hubspot_status = 'skipped_no_scope'; continue; }
+    if (now() - started > budget) {
+      // Out of time for this run: keep what is done, resume on the next retry.
+      await store.patch(row.id, { attachments: atts });
+      throw new HubSpotError(0, 'file upload time budget reached; will resume', true);
+    }
+
+    let bytes: Uint8Array;
+    try {
+      bytes = await store.readAttachment(att.path);
+    } catch {
+      att.hubspot_status = 'failed';
+      await store.patch(row.id, { attachments: atts });
+      continue;
+    }
+
+    try {
+      const uploaded = await api.uploadFile({
+        name: `${row.id}__${att.name}`,
+        bytes,
+        contentType: att.contentType || 'application/octet-stream',
+      });
+      att.hubspot_file_id = uploaded.id;
+      att.hubspot_status = 'attached';
+    } catch (err) {
+      if (err instanceof HubSpotError && (err.status === 401 || err.status === 403)) {
+        noScope = true; // the key cannot upload files: no point trying the rest
+        att.hubspot_status = 'skipped_no_scope';
+      } else if (err instanceof HubSpotError && !err.retryable) {
+        att.hubspot_status = 'rejected_type'; // 400 / 415 / 422: HubSpot will not take this file
+      } else {
+        await store.patch(row.id, { attachments: atts }); // keep progress, then retry later
+        throw err;
+      }
+    }
+    await store.patch(row.id, { attachments: atts });
+  }
+  return ids();
+}
+
+// ── due date: N days after submission, at 10:00 US/Eastern (handover task-date convention) ──
+
+const EASTERN = 'America/Toronto'; // same offsets and DST rules as US/Eastern
+
+/** Offset (ms) of the Eastern zone from UTC at the given instant, e.g. -18_000_000 for EST. */
+function easternOffsetMs(at: Date): number {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: EASTERN, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(at);
+  const v = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return Date.UTC(v('year'), v('month') - 1, v('day'), v('hour'), v('minute'), v('second')) - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** ISO instant for 10:00 a.m. Eastern on the calendar day that is `days` days after `fromMs` (Eastern calendar). */
+export function dueAtTenEastern(fromMs: number, days: number): string {
+  const shifted = new Date(fromMs + days * 86_400_000);
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: EASTERN, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(shifted);
+  const v = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const guessUtc = Date.UTC(v('year'), v('month') - 1, v('day'), 10, 0, 0);
+  // Interpret 10:00 as Eastern local time; re-check the offset at the result to handle DST edges.
+  let instant = guessUtc - easternOffsetMs(new Date(guessUtc));
+  instant = guessUtc - easternOffsetMs(new Date(instant));
+  return new Date(instant).toISOString();
+}
 
 // ── follow-up task ──────────────────────────────────────────────────────────
 
@@ -211,7 +338,7 @@ export async function syncFollowup(
     const task = await api.createTask({
       subject: 'Follow up on website inquiry',
       body: `Follow up on website inquiry ${row.id}. See the associated note for details.`,
-      dueIso: new Date(now() + (cfg.taskDueDays as number) * 86_400_000).toISOString(),
+      dueIso: dueAtTenEastern(now(), cfg.taskDueDays as number),
       ownerId: cfg.taskOwnerId as string,
       contactId: row.hubspot_contact_id,
       companyId: row.hubspot_company_id || undefined,
@@ -313,11 +440,14 @@ export async function syncInquiry(
     // 3. Note: exactly one per inquiry.
     let noteCreated = false;
     if (!row.hubspot_note_id) {
+      // Files first (progress is saved per file), so the note can list and attach them.
+      const attachmentIds = await syncAttachments(row, api, store, cfg, now);
       const note = await api.createNote({
         body: buildNoteBody(row),
         timestampIso: new Date(row.submission_date || row.created_at || now()).toISOString(),
         contactId,
         companyId: companyId || undefined,
+        attachmentIds,
       });
       await store.patch(row.id, { hubspot_note_id: note.id });
       row.hubspot_note_id = note.id;

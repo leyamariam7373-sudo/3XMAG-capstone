@@ -1,7 +1,11 @@
 import React, { createContext, useState, useEffect } from 'react';
-import { addInquiry as repoAddInquiry } from '../lib/inquiryRepository';
-import { fetchSiteContentFromSupabase, uploadStorageFile, STORAGE_BUCKETS } from '../lib/supabaseService';
-import { requestInquirySync } from '../lib/hubspotSync';
+import { addInquiry as repoAddInquiry } from '../lib/repositories/inquiryRepository.js';
+import { getSiteContent } from '../lib/repositories/contentRepository.js';
+import { uploadFile, STORAGE_BUCKETS } from '../lib/repositories/storageRepository.js';
+import { newUuid, planUpload } from '../lib/inquiryForm.js';
+import { fromStored, mergeRemote } from '../content/contentModel.js';
+import { CONTENT_STORAGE_KEY } from '../content/storageKeys.js';
+import { usePublicRecords } from '../content/usePublicRecords.js';
 
 export const AppContext = createContext();
 
@@ -35,9 +39,16 @@ const getInitialRoute = () => {
     '/industries/environmental-infrastructure': 'client-env',
     '/industries/research-collaboration': 'client-collab',
     '/contact': 'contact',
+    '/case-studies': 'case-studies',
   };
+  if (path.startsWith('/case-studies/')) return 'case-studies';
 
   return routeMap[path] || 'home';
+};
+
+const getInitialCaseSlug = () => {
+  const match = window.location.pathname.match(/^\/case-studies\/([^/]+)/i);
+  return match ? decodeURIComponent(match[1]).toLowerCase() : '';
 };
 
 export const AppProvider = ({ children }) => {
@@ -45,61 +56,75 @@ export const AppProvider = ({ children }) => {
   const [mapCategoryFilter, setMapCategoryFilter] = useState('all');
   const [selectedMethod,    setSelectedMethod]    = useState('method-uav-mag');
 
-  // ── Real-Time Live Website Content for CMS Preview ───────────────────────
-  const [liveSiteContent, setLiveSiteContent] = useState(() => {
+  // The case study being read ('' = the case study grid).
+  const [caseSlug, setCaseSlug] = useState(getInitialCaseSlug);
+  // Sent by the admin preview: records as they would look once published, and a map pin to open.
+  const [recordPreview, setRecordPreview] = useState(null);
+
+  // ── Website content (and the admin's live preview) ───────────────────────
+  // True only inside the admin console's preview frame. Visitors always see published content.
+  const [isPreview] = useState(() => {
     try {
-      const saved = localStorage.getItem('3xmag_site_content_drafts');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return null;
+      return window.self !== window.top && new URLSearchParams(window.location.search).get('preview') === 'true';
+    } catch { return false; }
   });
 
+  const [liveSiteContent, setLiveSiteContent] = useState(() => {
+    try {
+      return fromStored(JSON.parse(window.localStorage.getItem(CONTENT_STORAGE_KEY) || '{}'));
+    } catch { return fromStored({}); }
+  });
+
+  // Fetch what is published. Re-run on leaving the admin console so a fresh publish shows immediately.
+  const inAdmin = currentRoute === 'admin';
   useEffect(() => {
+    if (isPreview || inAdmin) return undefined; // the preview receives drafts from the editor instead
     let active = true;
-    fetchSiteContentFromSupabase().then(dbContent => {
-      if (active && dbContent && Object.keys(dbContent).length > 0) {
-        setLiveSiteContent(prev => ({ ...(prev || {}), ...dbContent }));
-      }
+    getSiteContent().then(dbContent => {
+      if (active && dbContent) setLiveSiteContent(prev => mergeRemote(prev, dbContent));
     });
     return () => { active = false; };
-  }, []);
+  }, [isPreview, inAdmin]);
+
+  const records = usePublicRecords(inAdmin);
+  const publicProjects = recordPreview?.projects ?? records.projects.items;
+  const publicCaseStudies = recordPreview?.caseStudies ?? records.caseStudies.items;
+  const caseStudiesStatus = recordPreview?.caseStudies ? 'ok' : records.caseStudies.status;
 
   useEffect(() => {
+    if (!isPreview) return undefined;
+    let scrollTimer;
+    // Scroll this frame only (scrollIntoView would also scroll the admin page around it). The section may still be
+    // rendering after a route change, so retry briefly.
+    const scrollToSection = (id, attempt = 0) => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const el = id === 'top' ? document.body : document.getElementById(id);
+        if (!el) { if (attempt < 8) scrollToSection(id, attempt + 1); return; }
+        const top = id === 'top' ? 0 : el.getBoundingClientRect().top + window.scrollY - 64;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }, 120);
+    };
+
     const handleMessage = (e) => {
-      if (e.data?.type === '3XMAG_CMS_PREVIEW_UPDATE') {
-        setLiveSiteContent(e.data.payload);
-      }
+      if (e.origin !== window.location.origin) return; // only this site's own admin console may drive the preview
+      if (e.data?.type === '3XMAG_CMS_PREVIEW_UPDATE') setLiveSiteContent(e.data.payload);
+      if (e.data?.type === '3XMAG_CMS_RECORDS') setRecordPreview(e.data.records);
       if (e.data?.type === '3XMAG_CMS_NAVIGATE') {
-        if (e.data.route) {
-          setCurrentRoute(e.data.route);
+        const { route, sectionId, slug } = e.data;
+        if (route === 'case-studies') setCaseSlug(slug || '');
+        if (route) {
+          if (String(route).startsWith('method-')) setSelectedMethod(route);
+          setCurrentRoute(route);
         }
-        if (e.data.sectionId) {
-          setTimeout(() => {
-            const el = document.getElementById(e.data.sectionId);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 100);
-        }
-      }
-      if (e.data?.type === '3XMAG_CMS_SCROLL_TO') {
-        const targetId = e.data.sectionId;
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        if (sectionId) scrollToSection(sectionId);
       }
     };
 
     window.addEventListener('message', handleMessage);
-
-    // If loaded inside an iframe (like CMS preview), signal ready to parent CMS
-    try {
-      if (window.self !== window.top) {
-        window.parent.postMessage({ type: '3XMAG_PREVIEW_READY' }, '*');
-      }
-    } catch (err) {}
-
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
+    window.parent.postMessage({ type: '3XMAG_PREVIEW_READY' }, window.location.origin);
+    return () => { clearTimeout(scrollTimer); window.removeEventListener('message', handleMessage); };
+  }, [isPreview]);
 
   // ── Navigation ──────────────────────────────────────────────────────────
   const navigateTo = (route) => {
@@ -107,38 +132,49 @@ export const AppProvider = ({ children }) => {
       setSelectedMethod(route);
       route = 'methods';
     }
+    if (route === 'case-studies') setCaseSlug('');
     setCurrentRoute(route);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openCaseStudy = (slug) => {
+    setCaseSlug(slug);
+    setCurrentRoute('case-studies');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // ── Add inquiry ─────────────────────────────────────────────────────────
-  // 1. Validate/save the inquiry in Supabase FIRST (with a unique submission id).
-  // 2. Only then ask the server to sync it to HubSpot. A CRM outage never loses a lead
-  //    or fails the visitor's submission; the server retries failed syncs.
-  const addInquiry = async (newInquiry) => {
-    const { areaOfInterestFile, marketingConsent, ...rest } = newInquiry;
+  // 1. Upload the area-of-interest file (if any) to the public inquiry-files bucket under a random UUID name.
+  // 2. Save the inquiry row, pointing at that file (path and permanent public link).
+  // 3. That's all the browser does. A Supabase Database Webhook then calls the sync-hubspot function, which creates the
+  //    HubSpot contact. A HubSpot outage can never lose a lead or fail the visitor's submission.
+  const addInquiry = async (newInquiry, { onProgress } = {}) => {
+    const { areaOfInterestFiles = [], marketingConsent, ...rest } = newInquiry;
 
-    const submissionId = (typeof crypto !== 'undefined' && crypto.randomUUID)
-      ? crypto.randomUUID()
-      : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
-    const id = `INQ-${new Date().getFullYear()}-${submissionId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+    // The row id is a UUID made here: it is also the duplicate-submission guard (the same id can only be stored once).
+    const id = newUuid();
 
-    // Upload the boundary file (.kmz / .kml / .pdf / ...) alongside the inquiry.
-    let attachments = [];
-    if (areaOfInterestFile) {
-      const safeName = areaOfInterestFile.name.replace(/[^A-Za-z0-9._-]+/g, '_');
-      const uploaded = await uploadStorageFile(
-        STORAGE_BUCKETS.INQUIRY_ATTACHMENTS,
-        `${id}/${safeName}`,
-        areaOfInterestFile,
-        { contentType: areaOfInterestFile.type || undefined },
+    // The file goes up BEFORE the row is saved. If the upload fails we stop and say so: the visitor must never
+    // believe a file arrived when it did not.
+    let file = {};
+    const chosen = areaOfInterestFiles[0];
+    if (chosen) {
+      if (onProgress) onProgress({ done: 0, total: 1 });
+      const plan = planUpload(chosen);
+      const uploaded = await uploadFile(
+        STORAGE_BUCKETS.INQUIRY_FILES,
+        plan.path,
+        chosen,
+        { contentType: plan.contentType, upsert: false },
       );
-      attachments = [{
-        name: areaOfInterestFile.name,
-        size: areaOfInterestFile.size,
-        path: uploaded?.path ?? null,
-        url:  uploaded?.publicUrl ?? null,
-      }];
+      if (!uploaded) {
+        return {
+          success: false,
+          error: `We could not upload "${plan.name}". Please check your connection and try again, or remove the file and submit without it.`,
+        };
+      }
+      file = { kmzFilePath: uploaded.path, kmzPublicUrl: uploaded.publicUrl, kmzFileName: plan.name };
+      if (onProgress) onProgress({ done: 1, total: 1 });
     }
 
     // Page / campaign context captured at submission time
@@ -150,42 +186,43 @@ export const AppProvider = ({ children }) => {
       term:     params.get('utm_term'),
       content:  params.get('utm_content'),
     };
-    const submittedAt = new Date().toISOString();
 
     const entry = {
       ...rest,
       id,
-      submissionId,
-      attachments,
-      areaOfInterestFileName: areaOfInterestFile ? areaOfInterestFile.name : null,
+      ...file,
       pagePath:  window.location.pathname,
       referrer:  document.referrer || null,
       utm,
       // Consent is evidence only: it is stored, never inferred from submitting the form.
       marketingConsent:  Boolean(marketingConsent),
       consentText:       newInquiry.consentText || null,
-      consentTimestamp:  submittedAt,
-      submissionDate:    submittedAt,
     };
 
     const result = await repoAddInquiry(entry);
     if (!result.success) return result;
 
-    requestInquirySync(entry.id); // intentionally not awaited
-
-    return { success: true, inquiry: entry };
+    // A short reference the visitor can quote (the first part of the id).
+    return { success: true, inquiry: { ...entry, reference: `INQ-${id.slice(0, 8).toUpperCase()}` } };
   };
 
   return (
     <AppContext.Provider value={{
       currentRoute,
       navigateTo,
+      openCaseStudy,
+      caseSlug,
+      publicProjects,
+      publicCaseStudies,
+      caseStudiesStatus,
+      focusProjectId: recordPreview?.focusProjectId || null,
       addInquiry,
       mapCategoryFilter,
       setMapCategoryFilter,
       selectedMethod,
       setSelectedMethod,
       liveSiteContent,
+      isPreview,
       setLiveSiteContent,
     }}>
       {children}

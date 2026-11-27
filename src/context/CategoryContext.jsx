@@ -1,17 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  fetchCategoriesFromSupabase, 
-  updateCategoryColorInSupabase, 
-  saveCategoryInSupabase 
-} from '../lib/supabaseService';
+import { getCategories, saveCategory as persistCategory, setCategoryColor } from '../lib/repositories/categoryRepository.js';
 
 const CategoryContext = createContext(null);
 
 export const DEFAULT_CATEGORIES = [
-  { id: 'cat_mining', name: 'Mining & Critical Minerals', color: '#EAB308' }, // Yellow
-  { id: 'cat_defense', name: 'Defense & Government', color: '#DC2626' },      // Red
-  { id: 'cat_environmental', name: 'Environmental & Forestry', color: '#16A34A' }, // Green
-  { id: 'cat_collaboration', name: 'Academic & Collaboration', color: '#2563EB' }, // Blue
+  { id: 'cat_mining', name: 'Mining & Energy', color: '#EAB308' }, // Yellow
+  { id: 'cat_defense', name: 'Defence', color: '#DC2626' },      // Red
+  { id: 'cat_environmental', name: 'Environmental Monitoring', color: '#16A34A' }, // Green
+  { id: 'cat_collaboration', name: 'Cross-sector & Research', color: '#2563EB' }, // Blue
 ];
 
 export const PRESET_COLORS = [
@@ -66,7 +62,7 @@ export function CategoryProvider({ children }) {
   useEffect(() => {
     // Initial fetch from Supabase
     let isMounted = true;
-    fetchCategoriesFromSupabase().then(dbCategories => {
+    getCategories().then(dbCategories => {
       if (isMounted && dbCategories && dbCategories.length > 0) {
         setCategories(dbCategories);
       }
@@ -89,7 +85,7 @@ export function CategoryProvider({ children }) {
     const newId = 'cat_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
     const newCat = { id: newId, name: cleanName, color: cleanColor };
     setCategories(prev => [...prev, newCat]);
-    saveCategoryInSupabase(newCat);
+    persistCategory(newCat);
     return newCat;
   };
 
@@ -102,7 +98,7 @@ export function CategoryProvider({ children }) {
           ...(updates.color ? { color: updates.color } : {}),
         };
         if (updates.color) {
-          updateCategoryColorInSupabase(id, updates.color);
+          setCategoryColor(id, updates.color);
         }
         return next;
       }

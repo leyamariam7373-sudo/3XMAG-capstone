@@ -1,44 +1,56 @@
 # 3XMAG Technologies: Supabase
 
-Supabase stores the website's own data (map entries, categories, website content, inquiries) and runs the
-HubSpot sync. HubSpot is the CRM; no CRM data is mirrored here except HubSpot record ids.
+Supabase stores the website's own data (map entries, categories, website content, inquiries and their uploaded files) and runs the
+sync to HubSpot. HubSpot is the CRM.
 
-**Setting up a new project, or moving to a client's own account: follow [`docs/MIGRATING.md`](../docs/MIGRATING.md).**
-**Something stopped syncing: see [`docs/hubspot-sync-runbook.md`](../docs/hubspot-sync-runbook.md).**
+**Setting up a project, connecting HubSpot, or moving to a client's own account: [`docs/MIGRATING.md`](../docs/MIGRATING.md).**
+**Something stopped syncing: [`docs/hubspot-sync-runbook.md`](../docs/hubspot-sync-runbook.md).**
 
 ## Layout
 ```
 supabase/
-  migrations/20261201000000_baseline.sql   the ONE schema file to run on a new, empty project
-  reset/drop_all_public_tables.sql         destructive clean slate (run, then re-run the baseline)
-  functions/hubspot-sync/                  Edge Function: core.ts (logic), hubspot.ts (API client), index.ts (HTTP), core.test.ts
-  archive/                                 superseded SQL, history only: do not run
+  migrations/001_setup_inquiries.sql       inquiries table, inquiry-files bucket, RLS, health function (safe on an existing project)
+  migrations/20261201000000_baseline.sql   map entries, categories, site content, site-images bucket and their security
+  migrations/002_project_workflow.sql      draft/publish/archive/bin for map projects, the case study table, private drafts
+  patches/20261207_webhook_and_retry.sql   template: connects the Database Webhook trigger and the 5-minute retry (placeholders, no secrets in git)
+  reset/drop_all_public_tables.sql         destructive clean slate (run, then re-run both migrations)
+  functions/sync-hubspot/                  Edge Function: core.ts (all logic), hubspot.ts (API client), index.ts (HTTP), core.test.ts (incl. handover acceptance 1-8)
+  functions/hubspot-webhook/               Edge Function (optional): HubSpot contact.deletion -> delete inquiries and files
+  archive/                                 superseded SQL and the first HubSpot design (its logic was ported into sync-hubspot): history only, not deployed
+src/lib/
+  repositories/                            what the app imports (provider-neutral)
+  backends/supabase/                       ALL Supabase-specific browser code; backends/index.js is the one switch; backends/README.md is the contract
+  inquiryForm.js                           the wizard's rules (steps, validation, file rules, saved draft)
+src/components/InquiryForm.jsx             the five-step wizard
 scripts/
-  verify-setup.mjs     checks a project is configured correctly (npm run verify-setup)
-  create-admin.mjs     creates / resets an admin user        (npm run create-admin -- email)
-  hubspot-demo.mjs     checks a HubSpot key and runs live acceptance tests against a demo account
+  verify-setup.mjs     checks a Supabase project is configured correctly
+  hubspot-check.mjs    runs the real sync code against a HubSpot (demo) account
+  create-admin.mjs     creates / resets an admin user
+  content-transfer.mjs exports / imports map entries, content and images between projects
 ```
 
 ## Data and security model
-| Table | Public site (anon key) | Signed-in admin |
-|---|---|---|
-| `categories`, `projects`, `site_content` | read | read + write |
-| `content_revisions` | none | read + write |
-| `inquiries` | **insert only** (never read: it holds personal data) | none directly; the dashboard uses counts from `inquiry_sync_health()` |
-| storage `site-images` | read | read + write |
-| storage `inquiry-attachments` | upload + read | upload + read |
+| Table / bucket | Public site (anon key) | Signed-in staff | Service role (the functions) |
+|---|---|---|---|
+| `categories`, `projects`, `site_content` | read | read + write | everything |
+| `content_revisions` | none | read + write | everything |
+| `inquiries` | **insert only**, and it may not pre-fill the HubSpot link columns | read, update, delete | everything |
+| bucket `inquiry-files` (public) | **upload only** (`.kmz`, `.kml`, `.zip`; random-UUID name; 50 MB); no listing; anyone with a link can download | upload | delete |
+| bucket `site-images` (public) | read | read + write | everything |
 
 Admins sign in at `/admin` (Supabase Auth, email + password). **Public sign-ups must be switched off**, or anyone could register as an admin.
 `node scripts/verify-setup.mjs` tests this.
 
 ## How an inquiry reaches HubSpot
-Form -> `inquiries` row (unique `submission_id`) -> `hubspot-sync` function claims it atomically -> contact matched by email
-(existing non-blank values and lifecycle stage are never overwritten) -> company matched by supplied domain only -> one note per
-inquiry -> one follow-up task only if owner, due-date policy and permission are configured (otherwise it stays queued).
-Failures retry with backoff, then become `requires_attention` and raise a chat alert if `ALERT_WEBHOOK_URL` is set.
-No deals, no emails, no marketing enrollment.
+Form -> file uploaded to `inquiry-files` -> row inserted into `inquiries` -> Database Webhook -> `sync-hubspot`:
+- **INSERT**: atomically claims the row (`claim_inquiry_for_sync`), re-reads it from the database (the webhook body is never trusted), then runs contact -> company -> note -> task, saving each HubSpot id as it goes. Existing contacts are only filled where blank; lifecycle stage and owner are never touched; companies match by reliable domain only; one note per inquiry; the task only when owner + due-date policy + permission exist, else `followup_status = 'queued'`.
+- **UPDATE**: pushes changed fields to the contact. An update that only changes bookkeeping columns is ignored (this prevents an endless webhook loop).
+- **DELETE**: deletes the file, note and task; deletes the HubSpot contact only if the website created it and no other inquiry uses it.
+- **Retry**: every 5 minutes `{"type":"RETRY"}` processes what is due (`claim_due_inquiries`): backoff 5 min doubling to 6 h, 5 tries, then `requires_attention` and one alert.
+The HubSpot link is built from the validated file path, never from the browser-supplied `kmz_public_url`. Every call needs the `x-webhook-secret` header.
 
 ## Tests
-- `npm run test:sync`: sync logic against an in-memory fake HubSpot and database (no network).
-- `node scripts/hubspot-demo.mjs accept`: the same scenarios live against a **demo** HubSpot account.
-- `npm run verify-setup`: configuration check of a real Supabase project.
+- `npm test`: every offline suite (sync functions, the backend contract, content transfer, the form rules and the rendered wizard).
+  `npm run test:sync`, `test:arch`, `test:scripts` and `test:form` run them separately.
+- `node scripts/hubspot-check.mjs`: the real sync code against a **demo** HubSpot account.
+- `node scripts/verify-setup.mjs`: configuration check of a real Supabase project.

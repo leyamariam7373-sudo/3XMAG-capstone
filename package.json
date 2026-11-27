@@ -10,7 +10,14 @@
     "preview": "vite preview",
     "verify-setup": "node scripts/verify-setup.mjs",
     "create-admin": "node scripts/create-admin.mjs",
-    "test:sync": "node --test supabase/functions/hubspot-sync/core.test.ts"
+    "test:sync": "node --test \"supabase/functions/sync-hubspot/*.test.ts\" \"supabase/functions/hubspot-webhook/*.test.ts\"",
+    "test:arch": "node --test src/lib/backends/contract.test.js",
+    "test:scripts": "node --test scripts/content-transfer.test.mjs",
+    "test:content": "node --test src/content/lifecycle.test.js src/content/contentModel.test.js src/content/content.render.test.mjs",
+    "test": "npm run test:content && npm run test:sync && npm run test:arch && npm run test:scripts && npm run test:form",
+    "content-transfer": "node scripts/content-transfer.mjs",
+    "test:form": "node --test src/lib/inquiryForm.test.js src/pages/Contact.render.test.mjs",
+    "hubspot-check": "node scripts/hubspot-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.111.0",

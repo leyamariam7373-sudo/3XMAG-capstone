@@ -1,115 +1,49 @@
 import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
+import { useContent } from '../content/useContent';
 import DroneModel3D from '../components/DroneModel3D';
 import OLInteractiveMap from '../components/OLInteractiveMap';
+import CaseStudyCard from '../components/CaseStudyCard';
+import { useCategories } from '../context/CategoryContext';
+import { homeTiles } from '../content/caseStudyModel.js';
 import { ArrowRight, Target, Layers, Activity } from 'lucide-react';
 
-const baseSectors = [
-  {
-    id: 'client-mining',
-    key: 'industries.mining.title',
-    defaultName: 'Mining & Critical Minerals',
-    img: '/sector-mining.png',
-    featured: true,
-  },
-  {
-    id: 'client-defense',
-    key: 'industries.defense.title',
-    defaultName: 'Defense & Government',
-    img: '/sector-defense.png',
-    featured: false,
-  },
-  {
-    id: 'client-env',
-    key: 'industries.env.title',
-    defaultName: 'Environmental & Infrastructure',
-    img: '/sector-env.png',
-    featured: false,
-  },
-  {
-    id: 'client-collab',
-    key: 'industries.collab.title',
-    defaultName: 'Special Collaboration',
-    img: '/sector-collab.png',
-    featured: false,
-  },
+const SECTOR_IDS = ['mining', 'defense', 'env', 'collab'];
+
+const SERVICES = [
+  { num: '01', key: 'mag', icon: <Target size={16} /> },
+  { num: '02', key: 'lidar', icon: <Layers size={16} /> },
+  { num: '03', key: 'radiometrics', icon: <Activity size={16} /> },
 ];
 
-const caseStudies = [
-  {
-    id: 'client-defense',
-    tag: 'Defense & Remediation',
-    title: 'Mer Bleue Ordnance Mapping',
-    desc: 'Triaxial magnetometer array scanning Ottawa wetlands to map legacy ordnance anomalies with centimeter-level positional accuracy.',
-    img: '/case-uxo.png',
-  },
-  {
-    id: 'client-env',
-    tag: 'Environmental Analytics',
-    title: 'Ottawa Biomass & Volume Audit',
-    desc: 'Multi-return LiDAR arrays deployed over commercial forestry grids to map vertical canopy metrics and biomass indices.',
-    img: '/case-lidar.png',
-  },
+const DRONE_PHOTOS = ['photo_main', 'photo_frame', 'photo_sensor', 'photo_avionics'];
+const DRONE_SPECS = [
+  ['wingspan', 'Wingspan'],
+  ['endurance', 'Endurance'],
+  ['payload_capacity', 'Payload'],
+  ['noise_compensation', 'Noise compensation'],
+  ['flight_speed', 'Survey speed'],
 ];
 
 export default function Home() {
-  const { navigateTo, liveSiteContent } = useContext(AppContext);
+  const { navigateTo, publicCaseStudies = [] } = useContext(AppContext);
+  const { getCategoryName } = useCategories();
+  const c = useContent();
 
-  // Helper to read draft text in real time from liveSiteContent
-  const getField = (sec, key, fallback) => {
-    return liveSiteContent?.[sec]?.[key]?.draft || fallback;
-  };
-
-  const sectorImageKeys = {
-    'client-mining': 'industries.mining.photo',
-    'client-defense': 'industries.defense.photo',
-    'client-env': 'industries.env.photo',
-    'client-collab': 'industries.collab.photo',
-  };
-
-  const sectors = baseSectors.map(s => ({
-    ...s,
-    name: getField('industries', s.key, s.defaultName),
-    img: getField('industries', sectorImageKeys[s.id], s.img)
+  const sectors = SECTOR_IDS.map((id) => ({
+    id: `client-${id}`,
+    name: c.text(`industries.${id}.title`),
+    photo: c.image(`industries.${id}.photo`),
   }));
 
-  const dynamicCaseStudies = [
-    {
-      id: 'client-defense',
-      tag: getField('cases', 'cases.cs1.tag', 'Defense & Remediation'),
-      title: getField('cases', 'cases.cs1.title', 'Mer Bleue Ordnance Mapping'),
-      desc: getField('cases', 'cases.cs1.desc', 'Triaxial magnetometer array scanning Ottawa wetlands to map legacy ordnance anomalies with centimeter-level positional accuracy.'),
-      img: getField('cases', 'cases.cs1.photo_cover', '/case-uxo.png'),
-    },
-    {
-      id: 'client-env',
-      tag: getField('cases', 'cases.cs2.tag', 'Environmental Analytics'),
-      title: getField('cases', 'cases.cs2.title', 'Ottawa Biomass & Volume Audit'),
-      desc: getField('cases', 'cases.cs2.desc', 'Multi-return LiDAR arrays deployed over commercial forestry grids to map vertical canopy metrics and biomass indices.'),
-      img: getField('cases', 'cases.cs2.photo_cover', '/case-lidar.png'),
-    },
-  ];
+  // Published case studies, featured first.
+  const cases = homeTiles(publicCaseStudies);
 
-  const coreServices = [
-    {
-      num: '01',
-      title: getField('methods', 'methods.mag.title', 'UAV Aeromagnetics'),
-      desc: getField('methods', 'methods.mag.desc', 'High-resolution, sub-nanotesla triaxial magnetic anomaly mapping utilizing custom electromagnetically isolated drone frames. Detect structural contacts, shear zones, and geological formations hidden beneath thick overburden.'),
-      icon: <Target size={16} />,
-    },
-    {
-      num: '02',
-      title: getField('methods', 'methods.lidar.title', 'LiDAR Terrain Profiling'),
-      desc: getField('methods', 'methods.lidar.desc', 'High-density 3D point clouds penetrating dense canopy to generate bare-earth Digital Elevation Models and volumetric audits. Multi-return systems delivering centimeter-level vertical accuracy.'),
-      icon: <Layers size={16} />,
-    },
-    {
-      num: '03',
-      title: getField('methods', 'methods.radiometrics.title', 'Radiometry & Thermal'),
-      desc: getField('methods', 'methods.radiometrics.desc', 'Multispectral and thermal infrared surface scanning for environmental site assessments, pipeline corridors, and moisture indices. Full spectral calibration against ground truth panels.'),
-      icon: <Activity size={16} />,
-    },
-  ];
+  const dronePhotos = DRONE_PHOTOS.map((k) => c.image(`hardware.drone.${k}`)).filter((p) => p.src);
+  const droneSpecs = DRONE_SPECS.map(([k, label]) => [label, c.text(`hardware.drone.${k}`)]).filter(([, v]) => v);
+  const hero = c.image('home.hero.bg_image');
+  const mapReference = c.image('map.reference_photo');
+  const disclaimer = c.text('map.disclaimer');
 
   return (
     <div className="home-page">
@@ -117,9 +51,11 @@ export default function Home() {
       {/* ── HERO ── */}
       <section className="hero-section" id="hero">
         {/* Cinematic background image */}
-        <div 
-          className="hero-bg-image" 
-          style={{ backgroundImage: `url("${getField('hero', 'home.hero.bg_image', '/hero-bg.png')}")` }} 
+        <div
+          className="hero-bg-image"
+          role="img"
+          aria-label={hero.alt}
+          style={{ backgroundImage: `url("${hero.src}")` }}
         />
         {/* Film grain */}
         <div className="hero-grain" />
@@ -127,27 +63,27 @@ export default function Home() {
         {/* Main headline */}
         <div className="hero-content animate-fade-in">
           <h1 className="hero-title" style={{ whiteSpace: 'pre-line' }}>
-            {getField('hero', 'home.hero.title', 'High-Resolution\nUAV Geophysical\nSurveying')}
+            {c.text('home.hero.title')}
           </h1>
         </div>
 
         {/* Bottom info strip — Anduril style */}
         <div className="hero-meta-strip animate-fade-in-delay">
           <div className="hero-meta-item">
-            <span>{getField('hero', 'home.hero.badge_autonomy', 'Autonomy For Every Survey')}</span>
+            <span>{c.text('home.hero.badge_autonomy')}</span>
           </div>
           <div className="hero-meta-divider" />
           <div className="hero-meta-item">
-            <span>{getField('hero', 'home.hero.badge_est', 'Est. 2018')}</span>
+            <span>{c.text('home.hero.badge_est')}</span>
           </div>
           <div className="hero-meta-divider" />
           <div className="hero-meta-item">
-            <span>{getField('hero', 'home.hero.location', 'Ottawa, Canada')}</span>
+            <span>{c.text('home.hero.location')}</span>
           </div>
           <div className="hero-meta-divider" />
           <button className="hero-meta-cta" onClick={() => navigateTo('methods')}>
             <span className="hero-arrow">→</span>
-            <span>{getField('hero', 'home.hero.cta_methods', 'Explore Methods')}</span>
+            <span>{c.text('home.hero.cta_methods')}</span>
           </button>
         </div>
       </section>
@@ -164,7 +100,7 @@ export default function Home() {
             onClick={() => navigateTo(sectors[0].id)}
             style={{ gridColumn: '1 / -1' }}
           >
-            <img src={sectors[0].img} alt={sectors[0].name} />
+            <img src={sectors[0].photo.src} alt={sectors[0].photo.alt} />
             <div className="product-tile-overlay" />
             <span className="product-tile-name">{sectors[0].name}</span>
             <span className="product-tile-arrow">↗</span>
@@ -177,7 +113,7 @@ export default function Home() {
               className="product-tile product-tile--regular"
               onClick={() => navigateTo(sector.id)}
             >
-              <img src={sector.img} alt={sector.name} />
+              <img src={sector.photo.src} alt={sector.photo.alt} />
               <div className="product-tile-overlay" />
               <span className="product-tile-name">{sector.name}</span>
               <span className="product-tile-arrow">↗</span>
@@ -191,18 +127,18 @@ export default function Home() {
         <div className="container">
           <div className="services-header">
             <div className="services-header-left">
-              <span className="section-badge">Capabilities</span>
-              <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-                High-Resolution<br />Products &amp; Services
+              <span className="section-badge">{c.text('methods.overview.badge')}</span>
+              <h2 className="section-title" style={{ marginTop: '0.5rem', whiteSpace: 'pre-line' }}>
+                {c.text('methods.overview.heading')}
               </h2>
             </div>
             <div className="services-header-right">
-              {getField('methods', 'methods.overview.desc', 'We deploy custom-engineered, multi-sensor UAV payloads with active EMI motor isolation — bridging the gap between low-resolution satellite sweeps and expensive manned flight programs.')}
+              {c.text('methods.overview.desc')}
             </div>
           </div>
 
           <div className="services-list">
-            {coreServices.map((svc) => (
+            {SERVICES.map((svc) => (
               <div
                 key={svc.num}
                 className="service-item"
@@ -210,10 +146,10 @@ export default function Home() {
               >
                 <span className="service-num">{svc.num}</span>
                 <div className="service-body">
-                  <h3 className="service-title">{svc.title}</h3>
-                  <p className="service-desc">{svc.desc}</p>
+                  <h3 className="service-title">{c.text(`methods.${svc.key}.title`)}</h3>
+                  <p className="service-desc">{c.text(`methods.${svc.key}.desc`)}</p>
                 </div>
-                <span className="service-cta">Learn More →</span>
+                <span className="service-cta">{c.text('methods.overview.link')}</span>
               </div>
             ))}
           </div>
@@ -224,17 +160,34 @@ export default function Home() {
       <section className="drone-3d-section" id="drone">
         <div className="container">
           <div className="section-header text-center" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">Subsurface Intelligence</span>
+            <span className="section-badge">{c.text('hardware.drone.badge')}</span>
             <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-              {getField('hardware', 'drone.model_name', '3XMAG-X6 Survey Drone')}
+              {c.text('hardware.drone.model_name')}
             </h2>
             <p className="section-subtitle" style={{ marginTop: '0.75rem', margin: '0.75rem auto 0' }}>
-              {getField('hardware', 'drone.description', 'Interactive hardware inspector — custom composite hexacopter with active blue-gimbal magnetometer array.')}
+              {c.text('hardware.drone.description')}
             </p>
           </div>
           <div style={{ maxWidth: '1280px', margin: '3rem auto 0', width: '100%' }}>
             <DroneModel3D />
           </div>
+          {droneSpecs.length > 0 && (
+            <dl className="drone-specs">
+              {droneSpecs.map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+          )}
+          {dronePhotos.length > 0 && (
+            <div className="drone-photos" id="drone-photos">
+              {dronePhotos.map((p) => (
+                <figure key={p.alt}>
+                  <img src={p.src} alt={p.alt} />
+                  <figcaption>{p.alt}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -242,15 +195,17 @@ export default function Home() {
       <section className="map-section" id="map">
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">Field Operations</span>
+            <span className="section-badge">{c.text('map.badge')}</span>
             <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-              {getField('map', 'map.headline', 'Survey Operations Map')}
+              {c.text('map.headline')}
             </h2>
             <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
-              {getField('map', 'map.subhead', 'Explore field deployments across Canada and North America. Click any pin to view project details.')}
+              {c.text('map.subhead')}
             </p>
           </div>
           <OLInteractiveMap />
+          {disclaimer && <p className="map-disclaimer">{disclaimer}</p>}
+          {mapReference.src && <img className="map-reference" src={mapReference.src} alt={mapReference.alt} />}
         </div>
       </section>
 
@@ -258,33 +213,25 @@ export default function Home() {
       <section className="cases-section" id="cases">
         <div className="cases-header">
           <div>
-            <span className="section-badge">Case Files</span>
+            <span className="section-badge">{c.text('cases.section.badge')}</span>
             <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-              Priority Engagements
+              {c.text('cases.section.heading')}
             </h2>
           </div>
-          <button className="btn-arrow" onClick={() => navigateTo('client-defense')}>
+          <button className="btn-arrow" onClick={() => navigateTo('case-studies')}>
             <span className="arrow">→</span>
-            <span>All Case Studies</span>
+            <span>{c.text('cases.section.all')}</span>
           </button>
         </div>
 
-        <div className="cases-grid">
-          {dynamicCaseStudies.map((c) => (
-            <div key={c.id} className="case-tile" onClick={() => navigateTo(c.id)}>
-              <img src={c.img} alt={c.title} />
-              <div className="case-tile-overlay" />
-              <div className="case-tile-body">
-                <span className="case-tile-tag">{c.tag}</span>
-                <h4 className="case-tile-title">{c.title}</h4>
-                <p style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.5)', marginBottom: '0.75rem', lineHeight: 1.6, fontFamily: 'var(--font-body)', fontWeight: 400 }}>
-                  {c.desc}
-                </p>
-                <button className="case-tile-cta">
-                  Read Case Study →
-                </button>
-              </div>
-            </div>
+        <div className={`cases-grid ${cases.length === 3 ? 'cases-grid--three' : ''}`}>
+          {cases.map((study) => (
+            <CaseStudyCard
+              key={study.id}
+              study={study}
+              categoryName={study.sector ? getCategoryName(study.sector) : ''}
+              readLabel={c.text('cases.section.read')}
+            />
           ))}
         </div>
       </section>
@@ -293,11 +240,11 @@ export default function Home() {
       <section className="cta-banner-section text-center" id="contact">
         <div className="container">
           <h2 className="cta-banner-title">
-            {getField('wizard', 'wizard.header_title', 'Ready to launch your aerial survey operation?')}
+            {c.text('wizard.header_title')}
           </h2>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
-              Contact Us <ArrowRight size={14} />
+              {c.text('home.hero.cta_contact')} <ArrowRight size={14} />
             </button>
           </div>
         </div>

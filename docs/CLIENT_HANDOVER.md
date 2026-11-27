@@ -1,0 +1,100 @@
+# 3XMAG website: handover guide for the owner
+
+This explains what you are taking over, what you must own, and what to do day to day. It avoids jargon; the technical
+steps are in the linked documents. Nothing here contains a password or key.
+
+## 1. What the system does
+- **The public website** shows your pages, the interactive map of projects and your case studies.
+- **The admin area** (`/admin`, sign-in required) lets your team edit page text and photos, and add, change or remove map entries
+  and case studies, without touching code. See **`docs/PROJECTS_AND_CASE_STUDIES.md`** for draft, preview, publish, archive and the bin.
+- **The inquiry form** is a five-step wizard (Contact, Organization, Project Scope, Requirements, Additional) with a progress tracker.
+  Visitors can go back without losing answers, and a refresh keeps their draft. In the Project Scope step they can drop their
+  area-of-interest file (one KMZ, KML or ZIP, up to 50 MB; a shapefile goes in a ZIP).
+- **Every inquiry is saved first**, then copied to **HubSpot** automatically: a **contact** (an existing contact is never overwritten, only
+  blanks are filled), a **company** when the visitor gave a reliable company website, **one note per inquiry** (message, time, page,
+  campaign, project details, file link) with a permanent link to their uploaded file. A **follow-up task** is created
+  only when you have set an owner and a due-date rule; otherwise the dashboard counts it as *queued*. The website never creates deals,
+  never sends emails and never signs anyone up to marketing.
+- If HubSpot is down, nothing is lost. The inquiry stays saved and is retried automatically (5 minutes, then 10, 20 ... up to 6 hours,
+  5 tries). After that it is marked *needs attention* and, if you set a chat webhook, one alert is sent.
+
+## 2. Accounts you must own
+| Account | What it holds | If you lose access |
+|---|---|---|
+| **Supabase** project | Map entries, page content, saved inquiries, uploaded files, admin logins, the sync programs | The website cannot load content or take inquiries. Keep at least two people as owners of the Supabase organisation. |
+| **HubSpot** account | Contacts, companies, deals, tasks | You lose your CRM. Keep at least two Super Admins. |
+| **HubSpot developer app** (only if you use two-way deletion) | Lets HubSpot tell the website a contact was deleted | Deleting in HubSpot no longer removes the website's copy. |
+| **Hosting and domain** (wherever the site is published) | The public site | The site goes offline. |
+| **Source code** (the repository) | Everything needed to rebuild the site | You cannot make changes. Make sure the repository belongs to 3XMAG, not to an individual. |
+
+## 3. Keys and secrets (what exists, not their values)
+Keep the values in a password manager that more than one trusted person can open.
+| Name | Where it lives | What it allows | Replace it when |
+|---|---|---|---|
+| Supabase URL and public (anon) key | Website settings | Public site reads and form submissions; safe to expose, limited by database rules | rarely |
+| Supabase service key | Only in a person's terminal when running tools; never saved | Full access to the database | someone who knew it leaves, or it is ever shared |
+| HubSpot token (Service Key) | Supabase function secrets | Create, update and delete HubSpot contacts, notes and tasks; read (and optionally create) companies | someone who knew it leaves; if you regenerate it in HubSpot the sync **stops** until you update it |
+| Webhook secret | Supabase function secrets, the database webhook, and Supabase Vault | Proves a call to the sync program came from your database | someone who knew it leaves |
+| HubSpot app client secret (optional) | Supabase function secrets | Verifies HubSpot's deletion notices | the app is recreated |
+Admin logins are individual accounts. Create one per person; remove people who leave.
+
+## 4. Everyday tasks
+- **Edit the site or the map:** sign in at `/admin`. Map Management adds, edits, hides and deletes entries. **Website Content** edits the site's text and
+  photos: **Section Editor** (one section at a time), **Media Gallery** (every image in one grid) and **Global & SEO** (brand names, contact
+  details, search listings). The preview shows your drafts; **Publish Live** makes them public. Image slots marked *Not set* stay hidden
+  on the website until you upload something.
+- **Check inquiries are reaching HubSpot:** the dashboard's **HubSpot Sync** card reads *Healthy* when all is well. *Needs attention*
+  means some inquiries failed or ran out of retries; an amber line counts follow-ups that are *queued* (no task was created). See the runbook.
+- **Follow up on enquiries:** in HubSpot. Open the contact: each inquiry is a **note** on the timeline (with the file link), the **Message**
+  holds the latest notes and project details, and the note holds a link to the file the visitor uploaded.
+
+## 5. If something goes wrong
+Follow **`docs/hubspot-sync-runbook.md`**: what each situation means, how to replace the HubSpot token, how to re-run an inquiry, and a
+5-minute quarterly check you should put in a calendar.
+
+## 6. People's personal data
+- The website stores each inquiry (name, email, phone, message, project details, uploaded file, consent choice, and the page and campaign
+  it came from) in Supabase, and copies the contact details, message and file link to HubSpot.
+- **Uploaded files are reachable by anyone who has the link.** The link contains a random code and cannot be guessed or listed, and it
+  does not expire, which is what lets your team open it from HubSpot later. Anyone you forward it to can open it too.
+- **Someone asks to be deleted:** delete their inquiry rows in Supabase. That deletes their uploaded files, the HubSpot notes and tasks for those inquiries and, if the website created
+  their HubSpot contact, that contact too. If they were already a HubSpot customer, delete the contact in HubSpot yourself.
+- **Deleting in HubSpot:** with the optional two-way setup, deleting a contact in HubSpot also deletes that person's inquiries and files
+  from the website. Without it, the website keeps its copy.
+- HubSpot keeps deleted contacts, with their data, in a recycle bin for up to 90 days before purging them.
+- Marketing opt-in is recorded when ticked but **nothing is subscribed automatically**; no marketing system is connected.
+
+## 7. Decisions 3XMAG still needs to make
+The system works without these but should not go live without a decision.
+1. **Consent wording** on the form (the current sentence is a placeholder) and what a "yes" should trigger.
+2. **How long to keep inquiries** (a retention period). Today they are kept until someone deletes them.
+3. **Who owns new contacts** in HubSpot. One fixed person can be set; there is no routing by sector or region.
+4. **Who the follow-up tasks go to and how many days to allow** (owner and due-date rule). Until set, follow-ups are queued, not created.
+5. **Whether to set up two-way deletion** (a HubSpot developer app).
+6. **The HubSpot sales pipeline** (eight stages) and the sample data from the CRM handover pack: to be created in HubSpot by your team.
+7. **Whether more than one person needs admin access** and who they are.
+
+## 8. Known limits
+- A person who submits twice has **one** HubSpot contact with **two notes**; the contact's Message and file link show the **latest** inquiry.
+- Consent evidence is kept in the website database, not in HubSpot (page and campaign are in each note).
+- Every signed-in admin can do everything; there are no separate roles and no second-step (MFA) sign-in yet.
+- Unpublished drafts are kept only in the browser you edit in: another admin or another computer does not see them until you publish.
+- Some wording is not editable in the content manager: inquiry form field labels, choices and consent sentence, map pins and filters
+  (use Map Management), and the technical labels inside the 3D viewer.
+- Page photos are saved inside the content records rather than as separate files. This works, but very large or many photos make the
+  content heavy and each publish stores another copy in the edit history. Moving photos into file storage is a recommended improvement.
+- HubSpot's own setting that links contacts to companies by email domain stays as configured in HubSpot.
+
+## 9. Moving everything to your own Supabase account later
+This is designed to be a checklist, not a rebuild: **`docs/MIGRATING.md`** (about an hour), plus one tool that copies your map
+entries, text, photos and edit history to the new project (`scripts/content-transfer.mjs`). Moving to a database that is *not* Supabase is a
+separate project; the code is organised so the change is confined to one folder (`src/lib/backends/`, see its README).
+After any move, run `node scripts/verify-setup.mjs`. Every line should say PASS.
+
+## 10. Where things are
+| I want to... | Open |
+|---|---|
+| Check or repair the HubSpot sync | `docs/hubspot-sync-runbook.md` |
+| Set up a new Supabase project, connect HubSpot, or move | `docs/MIGRATING.md` |
+| See how the work compares with the CRM handover pack | `docs/HANDOVER_COMPLIANCE.md` |
+| Understand how the code is organised for another developer | `supabase/README.md` and `src/lib/backends/README.md` |

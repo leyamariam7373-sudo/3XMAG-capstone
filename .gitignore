@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Content exports contain private admin notes and must never be committed
+content-export/

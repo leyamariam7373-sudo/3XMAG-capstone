@@ -1,92 +1,71 @@
 /**
- * supabaseBackend.js
+ * backends/supabase/inquiries.js: saves a website inquiry (table `inquiries`).
  *
- * Supabase-based backend for website inquiry capture.
- * Owns all field mapping between camelCase (React) and snake_case (Supabase),
- * as well as the Supabase SDK calls.
- *
- * The website only CAPTURES inquiries. Reading, triaging and following up on
- * them happens in HubSpot; this module deliberately has no list/update API.
+ * The website only CAPTURES inquiries. Copying them to HubSpot is done server-side by a Database Webhook that calls the
+ * `sync-hubspot` Edge Function, so there is nothing to trigger from the browser. Reading and following up on inquiries
+ * happens in HubSpot; this module deliberately has no list/update API.
  *
  * Interface:
- *   add(entry) → Promise<{ success: boolean, inquiry?, error? }>
+ *   add(entry) -> Promise<{ success: boolean, inquiry?, duplicate?, error? }>
  */
 
-import { supabase } from '../supabase';
+import { supabase } from '../../supabase';
 
 const TABLE = 'inquiries';
 
-// Columns introduced by 20261123_hubspot_sync.sql. If that migration has not been
-// applied yet we retry without them so a lead is never lost.
-const INTEGRATION_COLUMNS = [
-  'submission_id', 'job_title', 'company_domain', 'page_path', 'referrer',
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
-  'marketing_consent', 'consent_text', 'consent_timestamp', 'attachments',
-];
-
 /**
- * Convert a camelCase entry (as built by AppContext) to a Supabase snake_case row.
- * Timestamps and status are left to database defaults (created_at / submission_date, sync_status).
+ * Convert a camelCase entry (as built by AppContext) to the table's snake_case row.
+ * Not sent on purpose: created_at and consent_timestamp (database clock), hubspot_contact_id and
+ * hubspot_created_by_sync (set only by the server; the database refuses rows that pre-fill them).
  */
-const toRow = (entry) => ({
-  id:                       entry.id,
-  submission_id:            entry.submissionId,
-  full_name:                entry.name,
-  email:                    entry.email,
-  phone:                    entry.phone || null,
-  job_title:                entry.jobTitle || null,
-  organization:             entry.organization || null,
-  company_domain:           entry.companyDomain || null,
-  industry:                 entry.industry ?? null,
-  project_type:             entry.projectType ?? 'UAV Survey',
-  project_location:         entry.projectLocation ?? 'Canada',
-  scope_size:               entry.surveySize ?? (Array.isArray(entry.servicesOfInterest) ? entry.servicesOfInterest.join(', ') : null),
-  timeline:                 entry.timeline,
-  budget_range:             entry.budgetRange,
-  services_of_interest:     entry.servicesOfInterest || [],
-  existing_datasets:        entry.existingDatasetsAvailable || null,
-  comments:                 entry.comments || null,
-  aoi_file_name:            entry.areaOfInterestFileName ?? null,
-  attachments:              entry.attachments ?? [],
-  preferred_contact_method: entry.preferredContactMethod ?? 'Email',
-  page_path:                entry.pagePath || null,
-  referrer:                 entry.referrer || null,
-  utm_source:               entry.utm?.source ?? null,
-  utm_medium:               entry.utm?.medium ?? null,
-  utm_campaign:             entry.utm?.campaign ?? null,
-  utm_term:                 entry.utm?.term ?? null,
-  utm_content:              entry.utm?.content ?? null,
-  marketing_consent:        Boolean(entry.marketingConsent),
-  consent_text:             entry.consentText ?? null,
-  consent_timestamp:        entry.consentTimestamp ?? null,
+const toRow = (e) => ({
+  id:                       e.id,
+  name:                     e.name,
+  email:                    e.email,
+  phone:                    e.phone || null,
+  notes:                    e.comments || null,
+  kmz_file_path:            e.kmzFilePath || null,
+  kmz_public_url:           e.kmzPublicUrl || null,
+  kmz_file_name:            e.kmzFileName || null,
+  organization:             e.organization || null,
+  job_title:                e.jobTitle || null,
+  company_domain:           e.companyDomain || null,
+  industry:                 e.industry || null,
+  project_type:             e.projectType || null,
+  project_location:         e.projectLocation || null,
+  timeline:                 e.timeline || null,
+  budget_range:             e.budgetRange || null,
+  services_of_interest:     e.servicesOfInterest || [],
+  existing_datasets:        e.existingDatasetsAvailable || null,
+  preferred_contact_method: e.preferredContactMethod || null,
+  page_path:                e.pagePath || null,
+  referrer:                 e.referrer || null,
+  utm_source:               e.utm?.source ?? null,
+  utm_medium:               e.utm?.medium ?? null,
+  utm_campaign:             e.utm?.campaign ?? null,
+  utm_term:                 e.utm?.term ?? null,
+  utm_content:              e.utm?.content ?? null,
+  marketing_consent:        Boolean(e.marketingConsent),
+  consent_text:             e.consentText ?? null,
 });
 
 /**
- * Insert a new inquiry. Idempotent on `submission_id`: re-sending the same
- * submission (double click, network retry) is reported as success, never as a second row.
+ * Insert a new inquiry. Idempotent on `id` (a UUID made in the browser): re-sending the same submission
+ * (double click, network retry) is reported as success, never stored twice.
  */
 export const add = async (entry) => {
   if (!supabase) {
-    return { success: false, error: 'The inquiry service is not configured. Please email us directly.' };
+    return { success: false, error: 'We could not confirm receipt of your enquiry. Please try again or email pablo@3xmag.ca.' };
   }
 
-  const row = toRow(entry);
-  let { error } = await supabase.from(TABLE).insert([row]);
+  const { error } = await supabase.from(TABLE).insert([toRow(entry)]);
 
-  // PGRST204 = a column in the payload is missing from the table (migration not applied yet).
-  if (error && (error.code === 'PGRST204' || /column .* does not exist|schema cache/i.test(error.message))) {
-    console.warn('[supabaseBackend] add: integration columns missing; apply 20261123_hubspot_sync.sql. Retrying without them.');
-    const legacyRow = Object.fromEntries(Object.entries(row).filter(([k]) => !INTEGRATION_COLUMNS.includes(k)));
-    ({ error } = await supabase.from(TABLE).insert([legacyRow]));
-  }
-
-  // 23505 = unique violation on submission_id (or id): this exact submission is already stored.
+  // 23505 = unique violation on id: this exact submission is already stored.
   if (error && error.code === '23505') return { success: true, inquiry: entry, duplicate: true };
 
   if (error) {
-    console.error('[supabaseBackend] add error:', error.code || '', error.message);
-    return { success: false, error: 'Failed to save your inquiry. Please try again.' };
+    console.error('[backend:inquiries] add error:', error.code || '', error.message);
+    return { success: false, error: 'We could not confirm receipt of your enquiry. Please try again or email pablo@3xmag.ca.' };
   }
-
   return { success: true, inquiry: entry };
 };

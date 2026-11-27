@@ -1,20 +1,24 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext } from 'react';
 import { AppContext } from '../context/AppContext';
+import { useContent } from '../content/useContent';
 import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target } from 'lucide-react';
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
+  const c = useContent();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
 
   const clientPages = [
-    { label: 'Mining & Critical Minerals',       route: 'client-mining',  icon: <HardHat className="nav-dropdown-icon" /> },
-    { label: 'Defense / Military / Government',  route: 'client-defense', icon: <Shield  className="nav-dropdown-icon" /> },
-    { label: 'Environmental & Infrastructure',   route: 'client-env',     icon: <Layers  className="nav-dropdown-icon" /> },
-    { label: 'Special Collaboration Cases',      route: 'client-collab',  icon: <Compass className="nav-dropdown-icon" /> },
+    { label: c.text('industries.mining.nav_label'),  route: 'client-mining',  icon: <HardHat className="nav-dropdown-icon" /> },
+    { label: c.text('industries.defense.nav_label'), route: 'client-defense', icon: <Shield  className="nav-dropdown-icon" /> },
+    { label: c.text('industries.env.nav_label'),     route: 'client-env',     icon: <Layers  className="nav-dropdown-icon" /> },
+    { label: c.text('industries.collab.nav_label'),  route: 'client-collab',  icon: <Compass className="nav-dropdown-icon" /> },
   ];
 
-
+  const logo = c.image('header.brand_logo_light');
+  const darkLogo = c.image('header.brand_logo_dark');
+  const [firstWord, ...otherWords] = c.text('header.brand_name').split(' ');
 
   const handleNavigate = (route) => {
     navigateTo(route);
@@ -35,24 +39,30 @@ export default function Navbar() {
 
         {/* Logo — left */}
         <div className="nav-logo" onClick={() => handleNavigate('home')}>
-          <span className="logo-mark">3X</span>
-          <span className="logo-name">MAG<span className="logo-sub"> technologies</span></span>
+          {logo.src ? (
+            <img src={logo.src} alt={logo.alt} className="nav-logo-img" />
+          ) : (
+            <>
+              <span className="logo-mark">{firstWord.slice(0, 2)}</span>
+              <span className="logo-name">{firstWord.slice(2)}<span className="logo-sub"> {otherWords.join(' ')}</span></span>
+            </>
+          )}
         </div>
 
         {/* Desktop Nav — centered */}
         <div className="nav-menu-desktop">
 
           <button onClick={() => handleNavigate('home')} className={`nav-link ${isActive('home')}`}>
-            Home
+            {c.text('header.nav_home')}
           </button>
 
           <button onClick={() => handleNavigate('about')} className={`nav-link ${isActive('about')}`}>
-            About
+            {c.text('header.nav_about')}
           </button>
 
           {/* Methods */}
           <button onClick={() => handleNavigate('methods')} className={`nav-link ${isActive('methods')}`}>
-            Methods
+            {c.text('header.nav_methods')}
           </button>
 
           {/* Industries Dropdown */}
@@ -65,7 +75,7 @@ export default function Navbar() {
               onClick={() => setActiveDropdown(activeDropdown === 'industries' ? null : 'industries')}
               className={`nav-link nav-dropdown-trigger ${isActive('industries')}`}
             >
-              Industries <ChevronDown size={11} className={`chevron ${activeDropdown === 'industries' ? 'rotate' : ''}`} />
+              {c.text('header.nav_industries')} <ChevronDown size={11} className={`chevron ${activeDropdown === 'industries' ? 'rotate' : ''}`} />
             </button>
             {activeDropdown === 'industries' && (
               <div className="nav-dropdown">
@@ -82,7 +92,7 @@ export default function Navbar() {
         {/* Right Actions */}
         <div className="nav-actions">
           <button onClick={() => handleNavigate('contact')} className="nav-contact-link">
-            Contact <span className="nav-arrow">→</span>
+            {c.text('header.cta_consultation')} <span className="nav-arrow">→</span>
           </button>
           <button
             className="mobile-toggle"
@@ -99,15 +109,16 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div className="mobile-drawer animate-fade-in">
           <div className="mobile-drawer-links">
-            <button onClick={() => handleNavigate('home')} className={`mobile-nav-link ${isActive('home')}`}>Home</button>
-            <button onClick={() => handleNavigate('about')} className={`mobile-nav-link ${isActive('about')}`}>About</button>
+            {darkLogo.src && <img src={darkLogo.src} alt={darkLogo.alt} className="mobile-drawer-logo" />}
+            <button onClick={() => handleNavigate('home')} className={`mobile-nav-link ${isActive('home')}`}>{c.text('header.nav_home')}</button>
+            <button onClick={() => handleNavigate('about')} className={`mobile-nav-link ${isActive('about')}`}>{c.text('header.nav_about')}</button>
 
-            <div className="mobile-nav-link">Methods</div>
+            <div className="mobile-nav-link">{c.text('header.nav_methods')}</div>
             <button onClick={() => handleNavigate('methods')} className={`mobile-nav-sublink ${isActive('methods')}`}>
-              <Target size={15} /><span>All Survey Methods</span>
+              <Target size={15} /><span>{c.text('header.nav_all_methods')}</span>
             </button>
 
-            <div className="mobile-nav-link">Industries</div>
+            <div className="mobile-nav-link">{c.text('header.nav_industries')}</div>
             {clientPages.map((p) => (
               <button key={p.route} onClick={() => handleNavigate(p.route)} className={`mobile-nav-sublink ${isActive(p.route)}`}>
                 {p.icon}<span>{p.label}</span>
@@ -115,7 +126,7 @@ export default function Navbar() {
             ))}
 
             <button onClick={() => handleNavigate('contact')} className="btn btn-primary mobile-cta-btn" style={{ marginTop: '0.75rem' }}>
-              Contact Us →
+              {c.text('header.cta_mobile')}
             </button>
           </div>
         </div>

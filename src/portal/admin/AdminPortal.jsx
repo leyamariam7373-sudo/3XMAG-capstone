@@ -3,6 +3,7 @@ import AdminShell from './AdminShell';
 import AdminDashboard from './AdminDashboard';
 import MapManagementView from './MapManagementView';
 import WebsiteContentView from './WebsiteContentView';
+import CaseStudiesView from './CaseStudiesView';
 
 export default function AdminPortal({ onNavigateHome, userEmail, onSignOut }) {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -18,6 +19,8 @@ export default function AdminPortal({ onNavigateHome, userEmail, onSignOut }) {
     switch (currentTab) {
       case 'map':
         return <MapManagementView startNewPin={startNewPin} onClearStartNewPin={() => setStartNewPin(false)} />;
+      case 'cases':
+        return <CaseStudiesView />;
       case 'content':
         return <WebsiteContentView />;
       case 'dashboard':

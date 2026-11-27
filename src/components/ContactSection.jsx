@@ -57,9 +57,9 @@ export default function ContactSection() {
           aria-expanded={isOpen}
         >
           <div className="trigger-text-wrapper">
-            <span className="trigger-badge">Direct Communication Channel</span>
-            <h3>Need Direct Assistance? Connect with Flight Operations</h3>
-            <p>Click to toggle direct messaging, telemetry assistance, and regional logistics support.</p>
+            <span className="trigger-badge">Project enquiry</span>
+            <h3>What do you need to understand about your site?</h3>
+            <p>Tell us the objective, general location and intended timeline.</p>
           </div>
           <div className="trigger-icon-wrapper">
             {isOpen ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
@@ -75,8 +75,8 @@ export default function ContactSection() {
                   <div className="message-success-toast">
                     <CheckCircle className="toast-success-icon" size={32} />
                     <div>
-                      <h4>Message Dispatched Successfully</h4>
-                      <p>A flight operations manager or geophysicist will respond within 4 business hours.</p>
+                      <h4>Enquiry received</h4>
+                      <p>Your enquiry has been received. Our team will review the details and contact you to discuss next steps.</p>
                     </div>
                   </div>
                 ) : (
@@ -91,7 +91,7 @@ export default function ContactSection() {
                           value={formData.name}
                           onChange={handleInputChange}
                           className={`form-input ${errors.name ? 'has-error' : ''}`}
-                          placeholder="e.g. Sarah Chen"
+                          placeholder="Your name"
                         />
                         {errors.name && <span className="error-text">{errors.name}</span>}
                       </div>
@@ -112,7 +112,7 @@ export default function ContactSection() {
                     </div>
 
                     <div className="form-field">
-                      <label htmlFor="col-msg" className="required-label">Message / Telemetry Request</label>
+                      <label htmlFor="col-msg" className="required-label">Message</label>
                       <textarea
                         id="col-msg"
                         name="message"
@@ -120,7 +120,7 @@ export default function ContactSection() {
                         onChange={handleInputChange}
                         rows="3"
                         className={`form-textarea ${errors.message ? 'has-error' : ''}`}
-                        placeholder="Detail your request, target airspace coordinates, or custom drone mounting requirements..."
+                        placeholder="For an initial enquiry, do not include sensitive site coordinates, restricted information or confidential technical files."
                       ></textarea>
                       {errors.message && <span className="error-text">{errors.message}</span>}
                     </div>
@@ -134,7 +134,7 @@ export default function ContactSection() {
 
               {/* Direct Info Side */}
               <div className="collapsible-info-wrapper">
-                <h4>Direct Communications Directory</h4>
+                <h4>Contact</h4>
                 <p className="directory-desc">
                   Skip the intake queue if you are working under federal research grants, restricted military ranges, or active exploration grid timelines.
                 </p>
@@ -143,21 +143,21 @@ export default function ContactSection() {
                     <Mail size={16} />
                     <div>
                       <span className="dir-label">Email Support</span>
-                      <a href="mailto:inquiries@3xmag.com" className="dir-val">inquiries@3xmag.com</a>
+                      <a href="mailto:pablo@3xmag.ca" className="dir-val">pablo@3xmag.ca</a>
                     </div>
                   </li>
                   <li>
                     <Phone size={16} />
                     <div>
-                      <span className="dir-label">Flight Operations Hotkey</span>
-                      <span className="dir-val">+1 (800) 555-3XMAG</span>
+                      <span className="dir-label">Industries</span>
+                      <span className="dir-val">Mining & Energy · Defence · Environmental Monitoring</span>
                     </div>
                   </li>
                   <li>
                     <MapPin size={16} />
                     <div>
-                      <span className="dir-label">Operational headquarters</span>
-                      <span className="dir-val">Suite 450, Tech Corridor, Boston, MA</span>
+                      <span className="dir-label">Location</span>
+                      <span className="dir-val">Ottawa, Canada</span>
                     </div>
                   </li>
                 </ul>
