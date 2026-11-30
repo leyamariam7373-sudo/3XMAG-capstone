@@ -41,8 +41,8 @@ after(() => { fs.rmSync(OUT, { recursive: true, force: true }); });
 const answers = {
   name: 'Dr. Sarah Chen', email: 'sarah@example.com', phone: '', preferredContactMethod: 'Email',
   organization: 'Aurora', companyDomain: '', jobTitle: '', industry: 'Mining & Critical Minerals',
-  projectLocation: 'Sudbury, ON', projectType: 'Aeromagnetic survey', timeline: '1-3 Months', budgetRange: 'TBD / Scoping',
-  servicesOfInterest: ['UAV Aeromagnetics'], existingDatasetsAvailable: '', comments: '',
+  projectLocation: 'Sudbury, ON', projectType: 'Aeromagnetic survey', timeline: 'Flexible', budgetRange: 'Not yet defined',
+  servicesOfInterest: ['UAV Aeromagnetics'], comments: '',
 };
 
 /** Render the form as if the visitor had reached `step` (restored from a saved draft). */
@@ -86,22 +86,22 @@ test('the tracker shows five professionally named steps and the current position
 
 test('step 1 Contact: name, email, phone, preferred contact method only', () => {
   const html = renderAt(1);
-  for (const t of ['Full Name', 'Email Address', 'Phone Number', 'Preferred Contact Method']) has(html, t);
+  for (const t of ['Full Name', 'Work Email', 'Phone Number', 'Preferred Contact Method']) has(html, t);
   for (const n of ['name', 'email', 'phone', 'preferredContactMethod']) has(html, `name="${n}"`);
-  lacks(html, 'Organization / Company');
-  lacks(html, 'Project Location');
+  lacks(html, 'name="organization"');
+  lacks(html, 'General Location');
 });
 
 test('step 2 Organization: organization, website, job title, industry', () => {
   const html = renderAt(2);
-  for (const t of ['Organization / Company', 'Company Website', 'Job Title', 'Industry Sector']) has(html, t);
+  for (const t of ['Organisation', 'Company Website', 'Job Title', 'Industry']) has(html, t);
   for (const n of ['organization', 'companyDomain', 'jobTitle', 'industry']) has(html, `name="${n}"`);
   lacks(html, 'Full Name');
 });
 
 test('step 3 Project Scope: location, type, timeline, budget AND the file dropbox', () => {
   const html = renderAt(3);
-  for (const t of ['Project Location', 'Project Type', 'Deployment Timeline', 'Estimated Budget']) has(html, t);
+  for (const t of ['Project Objective', 'General Location', 'Desired Timeline', 'Budget, if known']) has(html, t);
   for (const n of ['projectLocation', 'projectType', 'timeline', 'budgetRange']) has(html, `name="${n}"`);
   // the dropbox
   has(html, 'Area-of-Interest File');
@@ -115,12 +115,11 @@ test('step 3 Project Scope: location, type, timeline, budget AND the file dropbo
   has(html, 'role="button"');
 });
 
-test('step 4 Requirements: services of interest and existing datasets', () => {
+test('step 4 Requirements: services of interest only', () => {
   const html = renderAt(4);
   has(html, 'Services of Interest');
-  for (const srv of ['UAV Aeromagnetics', 'Magnetic Field Mapping', 'Forestry LiDAR', 'Geological Analytics', 'Environmental Monitoring', 'Anomaly Detection', 'Academic Collaborations']) has(html, srv);
-  has(html, 'Existing Datasets Available');
-  has(html, 'name="existingDatasetsAvailable"');
+  for (const srv of ['UAV magnetometry', 'Survey design and feasibility', 'Geophysical processing and GIS', 'Technical interpretation', 'Complementary methods', 'Research and development']) has(html, srv);
+  lacks(html, 'Existing Datasets');
   lacks(html, 'Drag and drop your file here');
 });
 
@@ -129,7 +128,7 @@ test('step 5 Additional: message and the optional marketing choice, then Submit'
   has(html, 'name="comments"');
   has(html, 'name="marketingConsent"');
   has(html, 'does not subscribe you to marketing');
-  has(html, 'Submit Inquiry');
+  has(html, 'Send project enquiry');
   lacks(html, 'Continue');
 });
 
@@ -137,7 +136,7 @@ test('navigation: Back everywhere except step 1; Continue until the last step', 
   for (const s of STEPS) {
     const html = renderAt(s.num);
     if (s.num === 1) lacks(html, '> Back<'); else has(html, 'Back');
-    if (s.num < 5) has(html, 'Continue'); else has(html, 'Submit Inquiry');
+    if (s.num < 5) has(html, 'Continue'); else has(html, 'Send project enquiry');
   }
 });
 
@@ -165,7 +164,6 @@ test('every field on your list is on the form somewhere', () => {
     Name: 'name="name"', Organization: 'name="organization"', Industry: 'name="industry"',
     'Project location': 'name="projectLocation"', 'Project type': 'name="projectType"', Timeline: 'name="timeline"',
     'Budget range': 'name="budgetRange"', 'Services of interest': 'Services of Interest',
-    'Existing datasets available': 'name="existingDatasetsAvailable"',
     'Contact information': 'name="email"', 'File dropbox': 'Drag and drop your file here',
   };
   for (const [what, marker] of Object.entries(wanted)) assert.ok(all.includes(marker), `${what} is missing from the form`);

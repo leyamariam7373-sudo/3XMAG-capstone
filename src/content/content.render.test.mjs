@@ -36,7 +36,10 @@ before(async () => {
 });
 after(() => { fs.rmSync(OUT, { recursive: true, force: true }); });
 
-const marker = (f) => (f.type === 'image' ? `/m/${f.key}~` : `§${f.key}§`);
+const marker = (f) => {
+  if (f.type === 'image') return `/m/${f.key}~`;
+  return f.key.endsWith('_url') ? `https://m.example/§${f.key}§` : `§${f.key}§`; // link fields must look like links
+};
 const markedContent = (except = []) => FIELD_LIST.reduce(
   (c, f) => (except.includes(f.key) ? c : setDraft(c, f.key, marker(f))), buildInitialContent(),
 );
@@ -109,10 +112,10 @@ test('fields that only appear after an interaction are still read by the website
 
 test('a first-time visitor sees the original site, with empty optional slots hidden', () => {
   const html = wholeSite({ content: buildInitialContent(), isPreview: false });
-  for (const text of ['Autonomy For Every Survey', 'Survey Operations Map', 'Mer Bleue Ordnance Mapping', 'Pablo Arzate', 'Start a Consultation', '/method-lidar.png', '/industry-env-forest.png']) {
+  for (const text of ['informed subsurface','Decision-ready delivery', 'Project Map', 'Mer Bleue: UAV magnetic anomaly pilot', 'Pablo Arzate', 'What do you need to understand about your site?', 'pablo@3xmag.ca', '/industry-env-forest.png']) {
     assert.ok(html.includes(text), text);
   }
-  for (const cls of ['nav-logo-img', 'footer-badges', 'drone-photos', 'drone-specs', 'map-reference', 'wizard-banner', 'Sudbury Nickel Deposit Delineation']) {
+  for (const cls of ['nav-logo-img', 'footer-badges', 'drone-photos', 'drone-specs', 'map-reference', 'wizard-banner', 'Elena Rostova', 'Marcus Vance', 'Phone:']) {
     assert.ok(!html.includes(cls), `should be hidden until filled in: ${cls}`);
   }
   assert.ok(!html.includes('src=""'), 'no empty images');

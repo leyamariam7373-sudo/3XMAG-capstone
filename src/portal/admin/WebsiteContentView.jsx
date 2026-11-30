@@ -85,7 +85,7 @@ export default function WebsiteContentView() {
     }
   };
 
-  const handleResetImage = (key) => handleDraftChange(FIELDS[key].section, key, FIELDS[key].def);
+  const handleResetImage = (key) => handleDraftChange(FIELDS[key].section, key, '');
 
   const handlePublish = async () => {
     setPublishing(true);

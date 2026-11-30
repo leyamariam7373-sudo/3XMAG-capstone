@@ -1,32 +1,10 @@
-/** Tabs, status badge, lifecycle buttons, confirmation dialog and preview window for records with a lifecycle. */
+/** Notices, confirmation dialog and preview window for the project manager. */
 import React, { useState } from 'react';
-import { Save, Eye, Send, Archive, Trash2, RotateCcw, X, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { TABS, stateOf } from '../../../content/lifecycle.js';
+import { X, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { usePortalMockState } from '../../../context/PortalMockStateContext';
 import PreviewPane, { DEVICES } from '../content/PreviewPane';
 import '../content/contentManager.css';
 import './records.css';
-
-export function StatusTabs({ tab, counts, onChange }) {
-  return (
-    <div className="rec-tabs" role="tablist" aria-label="Status">
-      {TABS.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-active' : ''} onClick={() => onChange(t.id)}>
-          {t.label} <small>{counts[t.id] || 0}</small>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function StateBadge({ record, toSnapshot }) {
-  const state = stateOf(record, toSnapshot);
-  return <span className={`p-badge ${state.badge} rec-badge`}><span className="p-badge-dot" /> {state.label}</span>;
-}
-
-export const binnedOn = (record) => (record.binned_at
-  ? `Removed ${new Date(record.binned_at).toLocaleDateString('en-CA', { dateStyle: 'medium' })}`
-  : 'Removed');
 
 export function Notice({ notice }) {
   if (!notice) return null;
@@ -38,42 +16,15 @@ export function Notice({ notice }) {
 }
 
 export function LoadProblem({ api }) {
-  const needsSetup = api.items.some((r) => !('published_data' in r));
+  const needsSetup = api.items.some((r) => r.needsSetup);
   if (!api.loadError && !needsSetup) return null;
   return (
     <Notice notice={{
       error: true,
       text: api.loadError
-        || 'The database is not set up for this yet. Run supabase/migrations/002_project_workflow.sql in the Supabase SQL Editor.',
+        || 'Saving needs a database update. Run the scripts 004 to 007 in supabase/migrations in the Supabase SQL Editor.',
     }}
     />
-  );
-}
-
-/** The actions available for the record's current status. */
-export function LifecycleBar({ editor, toSnapshot, onPreview }) {
-  const { form, stored, dirty, busy, save, publish, setStatus, purge } = editor;
-  const status = stored?.status || 'draft';
-  const editable = status === 'draft' || status === 'published';
-  const changed = dirty || (stored && stateOf(stored, toSnapshot).id === 'changed');
-  const button = (label, Icon, onClick, kind = 'secondary', disabled = false) => (
-    <button type="button" className={`p-btn p-btn-${kind} p-btn-sm`} onClick={onClick} disabled={busy || disabled}>
-      <Icon size={13} /> {label}
-    </button>
-  );
-
-  return (
-    <div className="rec-actions">
-      {form.status === 'binned' && stored && <span className="cms-help">{binnedOn(stored)}</span>}
-      {editable && button('Save draft', Save, () => save(), 'secondary', !dirty)}
-      {button('Preview', Eye, onPreview)}
-      {editable && button(status === 'published' ? 'Publish changes' : 'Publish', Send, publish, 'primary', status === 'published' && !changed)}
-      {editable && button('Archive', Archive, () => setStatus('archived'), 'secondary', !stored)}
-      {(editable || status === 'archived') && button('Remove', Trash2, () => setStatus('binned'), 'danger', !stored)}
-      {status === 'archived' && button('Restore to draft', RotateCcw, () => setStatus('draft'), 'primary')}
-      {status === 'binned' && button('Restore', RotateCcw, () => setStatus('draft'), 'primary')}
-      {status === 'binned' && button('Permanently delete', Trash2, purge, 'danger')}
-    </div>
   );
 }
 
@@ -93,7 +44,7 @@ export function ConfirmDialog({ confirm, onClose }) {
   );
 }
 
-/** The real website, showing the records as they would look once published. Nothing is saved or published. */
+/** The real website, showing the project as it would look when saved and active. Nothing is saved. */
 export function RecordPreview({ title, views, records, onClose }) {
   const { siteContent } = usePortalMockState();
   const [viewId, setViewId] = useState(views[0].id);
@@ -115,7 +66,7 @@ export function RecordPreview({ title, views, records, onClose }) {
           </div>
           <button type="button" className="p-btn p-btn-secondary p-btn-sm" onClick={onClose} aria-label="Close preview"><X size={14} /> Close</button>
         </div>
-        <p className="rec-preview-note">This is how visitors will see it after you publish. Nothing has been published.</p>
+        <p className="rec-preview-note">This is how visitors will see it when the project is saved and Active. Nothing has been saved.</p>
         <div className="rec-preview-stage">
           <PreviewPane content={siteContent} records={records} target={view.target} device={device} />
         </div>

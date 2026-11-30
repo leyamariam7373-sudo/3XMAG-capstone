@@ -10,7 +10,7 @@ import {
 
 const REQUIRED_IMAGES = [
   'header.brand_logo_light', 'header.brand_logo_dark', 'home.hero.bg_image',
-  'methods.uav_mag.photo', 'methods.lidar.photo', 'methods.radiometrics.photo',
+  'methods.uav_mag.photo',
   'industries.mining.photo', 'industries.defense.photo', 'industries.env.photo', 'industries.collab.photo',
   'hardware.drone.photo_main', 'hardware.drone.photo_frame', 'hardware.drone.photo_sensor', 'hardware.drone.photo_avionics',
   'about.feature_photo', 'about.sensor_photo', 'about.team1_photo', 'about.team2_photo', 'about.team3_photo',
@@ -127,4 +127,40 @@ test('unpublished drafts from the previous editor are carried over, including re
   });
   assert.equal(readValue(c, 'methods.uav_mag.photo', 'draft'), 'data:image/png;base64,AA');
   assert.equal(readValue(c, 'footer.email', 'draft'), FIELDS['footer.email'].def);
+});
+
+// Website copy review: claims and placeholder content that must not come back.
+test('no prohibited claims or placeholder content in the default copy', () => {
+  const copy = FIELD_LIST.filter((f) => !f.key.startsWith('hardware.chapter.')).map((f) => `${f.def} ${f.alt || ''} ${f.suggestion || ''}`).join('\n');
+  for (const pattern of [/drone services/i, /sub-?nanotesla/i, /drill-ready/i, /lidar/i, /radiometr/i, /thermal leak|thermal anomal/i, /forestry/i, /carbon (audit|offset)/i,
+    /quantum/i, /revolutionary|unprecedented|guaranteed/i, /Elena Rostova|Marcus Vance/i, /Invest Ottawa/i, /Transport Canada/i, /555-0/, /contact@3xmag/i, /3XMAG-X6/, /\bDefense\b/]) {
+    assert.doesNotMatch(copy, pattern);
+  }
+  assert.deepEqual(['mining', 'defense', 'env'].map((s) => FIELDS[`industries.${s}.nav_label`].def), ['Mining & Energy', 'Defence', 'Environmental Monitoring']);
+});
+
+test('the editor holds no default values: empty until saved, and clearing stays empty', () => {
+  let c = buildInitialContent();
+  for (const f of FIELD_LIST) {
+    const item = getItem(c, f.key);
+    assert.equal(item.draft, '', f.key);
+    assert.equal(item.published, '', f.key);
+    if (f.type === 'image') assert.equal(item.alt, '', f.key);
+  }
+  assert.equal(readValue(c, 'home.hero.title', 'editor'), '');
+  assert.equal(readValue(c, 'home.hero.title'), FIELDS['home.hero.title'].def, 'visitors still see the built-in text');
+  c = setDraft(c, 'home.hero.title', 'Typed');
+  c = setDraft(c, 'home.hero.title', '');
+  assert.equal(readValue(c, 'home.hero.title', 'editor'), '');
+  const merged = mergeRemote(buildInitialContent(), { hero: { 'home.hero.bg_image': { draft: '/x.png', published: '/x.png', alt: '' } } });
+  assert.equal(getItem(merged, 'home.hero.bg_image').alt, '', 'a missing alt text is not filled in');
+});
+
+test('the reference copy is exact', () => {
+  assert.equal(FIELDS['home.hero.title'].def, 'Geophysical intelligence for informed subsurface decisions.');
+  assert.equal(FIELDS['home.hero.badge_autonomy'].def, 'AUTONOMOUS UAV GEOPHYSICS');
+  assert.equal(FIELDS['home.hero.badge_est'].def, 'EST. 2018');
+  assert.equal(FIELDS['home.problem' in FIELDS ? 'home.problem' : 'methods.overview.heading'].def, 'Know more before committing resources.');
+  assert.equal(FIELDS['footer.email'].def, 'pablo@3xmag.ca');
+  assert.equal(FIELDS['footer.phone'].def, '', 'the 555 placeholder number is not published');
 });

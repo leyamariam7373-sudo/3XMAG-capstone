@@ -42,6 +42,16 @@ On a project that already has the previous inquiry design, `001` is safe: the ol
 Then run **`supabase/migrations/002_project_workflow.sql`** (map project and case study lifecycle; required). Run it in both
 projects before moving content between them.
 
+Then run **`supabase/migrations/004_single_project_table.sql`** (required). It puts every map pin and case study in the
+`projects` table, with one switch per project: Active or Hidden. (`003` is no longer needed.)
+
+Then run **`supabase/migrations/005_case_study_links.sql`** (required): any number of labelled links on each case study.
+
+Then run **`supabase/migrations/006_project_record_fields.sql`** (required): the remaining project fields and the
+Draft / Active / Archived state.
+
+Then run **`supabase/migrations/007_require_approval.sql`** (required): a project can only be Active when approved.
+
 ### 2. Turn OFF public sign-ups  (required)
 Dashboard -> Authentication -> Sign In / Providers -> **Email** -> switch off **Allow new users to sign up**.
 If this is left on, anyone can register and gets admin write access.

@@ -12,13 +12,11 @@ Conventions every function follows:
 
 | Module | Export | Returns |
 |---|---|---|
-| `projects` | `getProjects()` | admin: every map project, drafts and bin included, or `null` |
-| | `getPublishedProjects()` | public: `{ status: 'ok', items }` (published snapshots), `{ status: 'unavailable' }` (not set up) or `{ status: 'error' }` |
-| | `saveProject(project)` | `{ ok, record?, error? }`: insert or update the draft; never changes status or what is published |
-| | `publishProject(id)` | `{ ok, record?, error? }`: copy the draft to the published snapshot |
-| | `setProjectStatus(id, 'draft'\|'archived'\|'binned')` | `{ ok, record?, error? }`: anything but published removes the snapshot |
+| `projects` | `getProjects()` | admin: every project (map pin, details and case study), hidden ones included, or `null` |
+| | `getPublishedProjects()` | public, active projects only: `{ status: 'ok', items }`, `{ status: 'unavailable' }` (not set up) or `{ status: 'error' }` |
+| | `saveProject(project)` | `{ ok, record?, error? }`: insert or update; `state` is `draft`, `active` or `archived` |
 | | `deleteProject(id)` | `{ ok, error? }`: permanent |
-| `caseStudies` | `getCaseStudies`, `getPublishedCaseStudies`, `saveCaseStudy`, `publishCaseStudy`, `setCaseStudyStatus`, `deleteCaseStudy` | same shapes as `projects` |
+| `caseStudies` | `getPublishedCaseStudies()` | public: the case studies of active projects, same shape as `getPublishedProjects()` |
 | `categories` | `getCategories()` | `Array<{id,name,color}> \| null` |
 | | `saveCategory(category)` | `boolean` |
 | | `setCategoryColor(id, color)` | `boolean` |

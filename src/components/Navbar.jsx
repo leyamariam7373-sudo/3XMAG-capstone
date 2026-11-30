@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useContent } from '../content/useContent';
-import { Menu, X, ChevronDown, Shield, Layers, HardHat, Compass, Target } from 'lucide-react';
+import { Menu, X, ChevronDown, Shield, Layers, HardHat, Target } from 'lucide-react';
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
@@ -13,7 +13,6 @@ export default function Navbar() {
     { label: c.text('industries.mining.nav_label'),  route: 'client-mining',  icon: <HardHat className="nav-dropdown-icon" /> },
     { label: c.text('industries.defense.nav_label'), route: 'client-defense', icon: <Shield  className="nav-dropdown-icon" /> },
     { label: c.text('industries.env.nav_label'),     route: 'client-env',     icon: <Layers  className="nav-dropdown-icon" /> },
-    { label: c.text('industries.collab.nav_label'),  route: 'client-collab',  icon: <Compass className="nav-dropdown-icon" /> },
   ];
 
   const logo = c.image('header.brand_logo_light');

@@ -18,7 +18,7 @@ export default function Footer() {
     ['client-defense', c.text('footer.link_defense')],
     ['client-env', c.text('footer.link_env')],
     ['admin', c.text('footer.link_admin')],
-    ['contact', c.text('header.cta_consultation')],
+    ['contact', c.text('footer.link_contact')],
   ];
 
   return (
@@ -41,9 +41,8 @@ export default function Footer() {
           <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>
             <div>{c.text('footer.address')}</div>
             <div style={{ display: 'flex', gap: '12px', marginTop: '2px', flexWrap: 'wrap' }}>
-              <span>Email: {c.text('footer.email')}</span>
-              <span>·</span>
-              <span>Phone: {c.text('footer.phone')}</span>
+              <span>Contact: {c.text('footer.email')}</span>
+              {c.text('footer.phone') && <span>· Phone: {c.text('footer.phone')}</span>}
             </div>
           </div>
           {badges.length > 0 && (

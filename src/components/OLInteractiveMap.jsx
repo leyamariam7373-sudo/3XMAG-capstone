@@ -1,9 +1,9 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { X, MapPin, ArrowRight } from 'lucide-react';
+import { X, MapPin, ArrowRight, LocateFixed } from 'lucide-react';
 import { AppContext } from '../context/AppContext';
 import { useCategories } from '../context/CategoryContext';
-import { mapProjects } from '../content/projectModel.js';
-import { forProject, safeUrl } from '../content/caseStudyModel.js';
+import { mapProjects, PRECISION_OPTIONS } from '../content/projectModel.js';
+import { forProject } from '../content/caseStudyModel.js';
 
 // OpenLayers imports
 import Map from 'ol/Map';
@@ -20,6 +20,9 @@ import { primaryAction, noModifierKeys } from 'ol/events/condition';
 import 'ol/ol.css';
 
 import { createTechnicalDarkTileLayer } from '../utils/mapTileProvider';
+
+// Where the map starts, and where "Recenter" returns to.
+const START_VIEW = { center: [-88, 33], zoom: 4 };
 
 // Short names for the standard categories; other categories use their own name.
 const SHORT_LABELS = {
@@ -104,8 +107,8 @@ export default function OLInteractiveMap() {
         }),
       ]),
       view: new View({
-        center: fromLonLat([-88, 33]),
-        zoom: 4,
+        center: fromLonLat(START_VIEW.center),
+        zoom: START_VIEW.zoom,
         minZoom: 4,
         maxZoom: 14,
       }),
@@ -156,11 +159,15 @@ export default function OLInteractiveMap() {
 
   const closePanel = () => setSelectedId(null);
 
-  const readStudy = () => {
-    const external = study.mode === 'external' && safeUrl(study.external_url);
-    if (external) window.open(external, '_blank', 'noopener,noreferrer');
-    else openCaseStudy(study.slug);
+  // Back to the starting view, closing any open project, for a visitor who has zoomed or dragged too far.
+  const recenter = () => {
+    closePanel();
+    const view = mapInstanceRef.current?.getView();
+    view?.cancelAnimations();
+    view?.animate({ center: fromLonLat(START_VIEW.center), zoom: START_VIEW.zoom, duration: 600 });
   };
+
+  const readStudy = () => openCaseStudy(study.slug);
 
   return (
     <div>
@@ -178,8 +185,11 @@ export default function OLInteractiveMap() {
       </div>
 
       {/* Map wrapper */}
-      <div className="map-wrapper">
+      <div className="map-wrapper" id="project-map">
         <div ref={mapRef} className="ol-map" style={{ width: '100%', height: '100%' }} />
+        <button type="button" className="map-recenter" onClick={recenter}>
+          <LocateFixed size={14} aria-hidden="true" /> Recenter
+        </button>
 
         {/* Selected Project Panel */}
         {selectedProject && (
@@ -205,6 +215,8 @@ export default function OLInteractiveMap() {
             }}>
               {selectedProject.method}
             </div>
+            {selectedProject.method_tags && <div className="map-panel-note">{selectedProject.method_tags}</div>}
+            <div className="map-panel-note">Map position: {PRECISION_OPTIONS.find((p) => p.id === (selectedProject.location_precision || 'regional'))?.label}</div>
             <div className="map-panel-desc">{selectedProject.public_summary}</div>
             {study && (
               <button type="button" className="map-panel-link" onClick={readStudy}>

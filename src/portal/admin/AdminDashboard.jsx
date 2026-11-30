@@ -39,8 +39,8 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
     return () => { active = false; };
   }, []);
 
-  const mapLayers = projects.filter((p) => p.status === 'published' && p.published_data?.show_on_map);
-  const hiddenCount = projects.filter((p) => p.status !== 'binned').length - mapLayers.length;
+  const mapLayers = projects.filter((p) => p.show_on_map && p.lat !== null && p.lng !== null);
+  const hiddenCount = projects.filter((p) => !p.show_on_map).length;
   const categoryCount = new Set(mapLayers.map((p) => p.category_id)).size;
 
   const pendingRevisions = listChanges(siteContent).length;
@@ -75,13 +75,6 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
           </button>
           <button
             type="button"
-            onClick={() => onSelectTab('cases')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 shadow-xs transition-colors cursor-pointer"
-          >
-            <Pencil size={15} className="text-zinc-500" /> <span>Case Studies</span>
-          </button>
-          <button
-            type="button"
             onClick={() => onSelectTab('content')}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 shadow-xs transition-colors cursor-pointer"
           >
@@ -105,10 +98,10 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
           </div>
           <div style={footerRow}>
             <span style={{ fontSize: '0.74rem', color: '#71717A' }}>
-              {hiddenCount} not on the public map
+              {hiddenCount} draft or archived
             </span>
             <button type="button" style={linkBtn} onClick={() => onSelectTab('map')}>
-              Map Management <ArrowUpRight size={12} />
+              Map &amp; Case Studies <ArrowUpRight size={12} />
             </button>
           </div>
         </div>

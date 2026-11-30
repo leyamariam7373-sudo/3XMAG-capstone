@@ -3,7 +3,7 @@ import { AppContext } from '../context/AppContext';
 import { CheckCircle, AlertCircle, ArrowRight, ArrowLeft, Upload, X as XIcon, FileText } from 'lucide-react';
 import {
   STEPS, TOTAL_STEPS, FILE_RULES, emptyForm, validateStep, firstInvalidStep, addFiles, removeFile,
-  formatBytes, DRAFT_KEY, serializeDraft, restoreDraft,
+  formatBytes, DRAFT_KEY, serializeDraft, restoreDraft, TIMELINE_OPTIONS, BUDGET_OPTIONS, timelineText,
 } from '../lib/inquiryForm';
 import { useContent } from '../content/useContent';
 
@@ -55,7 +55,6 @@ export default function InquiryForm() {
   const [uploadProgress, setUploadProgress] = useState(null); // { done, total } while files upload
   const [submitError, setSubmitError] = useState('');
   const [submittedData, setSubmittedData] = useState(null);
-  const [draftSaved, setDraftSaved] = useState(false);
 
   // Autosave the draft shortly after the visitor stops typing.
   useEffect(() => {
@@ -63,7 +62,6 @@ export default function InquiryForm() {
     const timer = setTimeout(() => {
       try {
         window.localStorage.setItem(DRAFT_KEY, serializeDraft(formData, currentStep));
-        setDraftSaved(true);
       } catch { /* private mode or storage full: the form still works, just without a saved draft */ }
     }, 400);
     return () => clearTimeout(timer);
@@ -130,7 +128,6 @@ export default function InquiryForm() {
     setFileMessages([]);
     setSubmitError('');
     setDraftNotice(false);
-    setDraftSaved(false);
     setMaxStepReached(1);
     setCurrentStep(1);
   };
@@ -152,7 +149,7 @@ export default function InquiryForm() {
     setIsSubmitting(true);
     setUploadProgress(null);
     const response = await addInquiry(
-      { ...formData, consentText: MARKETING_CONSENT_TEXT },
+      { ...formData, timeline: timelineText(formData), consentText: MARKETING_CONSENT_TEXT },
       { onProgress: setUploadProgress },
     );
     setIsSubmitting(false);
@@ -164,7 +161,6 @@ export default function InquiryForm() {
       setIsSubmitted(true);
       setFormData(emptyForm());
       setDraftNotice(false);
-      setDraftSaved(false);
       setMaxStepReached(1);
       setCurrentStep(1);
     } else {
@@ -198,7 +194,7 @@ export default function InquiryForm() {
                 <br />Quote it if you contact us about this request.
               </p>
               <button onClick={() => setIsSubmitted(false)} className="btn btn-primary">
-                Submit Another Inquiry
+                Send Another Enquiry
               </button>
             </div>
           ) : (
@@ -288,25 +284,24 @@ export default function InquiryForm() {
 
                     <div style={twoCol}>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="email">Email Address *</label>
+                        <label className="form-label" htmlFor="email">Work Email *</label>
                         <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder="name@company.com" />
                         {errors.email && <span className="form-error">{errors.email}</span>}
                       </div>
                       <div className="form-group">
                         <label className="form-label" htmlFor="phone">Phone Number {optional}</label>
-                        <input type="tel" id="phone" name="phone" maxLength={50} autoComplete="tel" value={formData.phone} onChange={handleInputChange} className="form-input" placeholder="+1 (555) 000-0000" />
+                        <input type="tel" id="phone" name="phone" maxLength={50} autoComplete="tel" value={formData.phone} onChange={handleInputChange} className="form-input" />
                       </div>
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="preferredContactMethod">Preferred Contact Method *</label>
+                      <label className="form-label" htmlFor="preferredContactMethod">Preferred Contact Method {optional}</label>
                       <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
-                        <option value="">Select method</option>
+                        <option value="">No preference</option>
                         <option value="Email">Email</option>
                         <option value="Phone">Phone</option>
                         <option value="Either">Either</option>
                       </select>
-                      {errors.preferredContactMethod && <span className="form-error">{errors.preferredContactMethod}</span>}
                     </div>
 
                 </div>
@@ -319,7 +314,7 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="organization">Organization / Company {optional}</label>
+                      <label className="form-label" htmlFor="organization">Organisation {optional}</label>
                       <input type="text" id="organization" name="organization" maxLength={200} autoComplete="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder="Your organisation" />
                     </div>
 
@@ -336,9 +331,9 @@ export default function InquiryForm() {
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="industry">Industry Sector *</label>
+                      <label className="form-label" htmlFor="industry">Industry *</label>
                       <select id="industry" name="industry" value={formData.industry} onChange={handleInputChange} className="form-select">
-                        <option value="">Select your sector</option>
+                        <option value="">Select your industry</option>
                         <option value="Mining & Energy">Mining & Energy</option>
                         <option value="Defence">Defence</option>
                         <option value="Environmental Monitoring">Environmental Monitoring</option>
@@ -356,42 +351,38 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="projectLocation">Project Location *</label>
-                      <input type="text" id="projectLocation" name="projectLocation" value={formData.projectLocation} onChange={handleInputChange} className="form-input" placeholder="Country and region are enough to begin" />
-                      {errors.projectLocation && <span className="form-error">{errors.projectLocation}</span>}
+                      <label className="form-label" htmlFor="projectType">Project Objective *</label>
+                      <input type="text" id="projectType" name="projectType" value={formData.projectType} onChange={handleInputChange} className="form-input" />
+                      {errors.projectType && <span className="form-error">{errors.projectType}</span>}
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="projectType">Project Type / Objective *</label>
-                      <input type="text" id="projectType" name="projectType" value={formData.projectType} onChange={handleInputChange} className="form-input" placeholder="What decision should the investigation support?" />
-                      {errors.projectType && <span className="form-error">{errors.projectType}</span>}
+                      <label className="form-label" htmlFor="projectLocation">General Location *</label>
+                      <input type="text" id="projectLocation" name="projectLocation" value={formData.projectLocation} onChange={handleInputChange} className="form-input" />
+                      {errors.projectLocation && <span className="form-error">{errors.projectLocation}</span>}
                     </div>
 
                     <div style={twoCol}>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="timeline">Deployment Timeline *</label>
+                        <label className="form-label" htmlFor="timeline">Desired Timeline *</label>
                         <select id="timeline" name="timeline" value={formData.timeline} onChange={handleInputChange} className="form-select">
                           <option value="">Select timeline</option>
-                          <option value="Immediate (Within 1 Month)">Immediate (Within 1 Month)</option>
-                          <option value="1-3 Months">1–3 Months</option>
-                          <option value="3-6 Months">3–6 Months</option>
-                          <option value="6-12 Months">6–12 Months</option>
-                          <option value="Flexible / Scoping">Flexible / Scoping</option>
+                          {TIMELINE_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
                         {errors.timeline && <span className="form-error">{errors.timeline}</span>}
                       </div>
+                      {formData.timeline === 'Known date' && (
+                        <div className="form-group">
+                          <label className="form-label" htmlFor="timelineDate">Date {optional}</label>
+                          <input type="date" id="timelineDate" name="timelineDate" value={formData.timelineDate} onChange={handleInputChange} className="form-input" />
+                        </div>
+                      )}
                       <div className="form-group">
-                        <label className="form-label" htmlFor="budgetRange">Estimated Budget *</label>
+                        <label className="form-label" htmlFor="budgetRange">Budget, if known {optional}</label>
                         <select id="budgetRange" name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="form-select">
-                          <option value="">Select budget</option>
-                          <option value="Under $25,000">Under $25,000</option>
-                          <option value="$25,000 – $50,000">$25,000 – $50,000</option>
-                          <option value="$50,000 – $100,000">$50,000 – $100,000</option>
-                          <option value="$100,000 – $250,000">$100,000 – $250,000</option>
-                          <option value="$250,000+">$250,000+</option>
-                          <option value="TBD / Scoping">TBD / Scoping</option>
+                          <option value="">Select, if you wish</option>
+                          {BUDGET_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
-                        {errors.budgetRange && <span className="form-error">{errors.budgetRange}</span>}
                       </div>
                     </div>
 
@@ -399,9 +390,9 @@ export default function InquiryForm() {
                     <div className="form-group" style={{ marginTop: '1.75rem' }}>
                       <span className="form-label" id="aoi-label">Area-of-Interest File {optional}</span>
                       <p id="aoi-help" style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem', margin: '0 0 0.75rem', lineHeight: 1.6 }}>
-                        This is how most clients define a project. Drop your boundary file here: a <strong style={{ color: 'var(--text-secondary)' }}>KMZ</strong>,{' '}
+                        If you have a boundary file you can share, drop it here: a <strong style={{ color: 'var(--text-secondary)' }}>KMZ</strong>,{' '}
                         a <strong style={{ color: 'var(--text-secondary)' }}>KML</strong> or a <strong style={{ color: 'var(--text-secondary)' }}>ZIP</strong>.
-                        A shapefile has several parts, so zip them together into one ZIP file.
+                        A shapefile has several parts, so zip them together into one ZIP file. Do not upload restricted or confidential files.
                       </p>
 
                       <div
@@ -474,7 +465,7 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <span className="form-label" id="services-label">Services of Interest *</span>
+                      <span className="form-label" id="services-label">Services of Interest {optional}</span>
                       <div role="group" aria-labelledby="services-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
                         {SERVICES_OPTIONS.map((srv) => {
                           const checked = formData.servicesOfInterest.includes(srv);
@@ -502,16 +493,6 @@ export default function InquiryForm() {
                       </div>
                       {errors.servicesOfInterest && <span className="form-error" style={{ marginTop: '0.5rem' }}>{errors.servicesOfInterest}</span>}
                     </div>
-
-                    <div className="form-group" style={{ marginTop: '1.5rem' }}>
-                      <label className="form-label" htmlFor="existingDatasetsAvailable">Existing Datasets Available {optional}</label>
-                      <textarea
-                        id="existingDatasetsAvailable" name="existingDatasetsAvailable" value={formData.existingDatasetsAvailable}
-                        onChange={handleInputChange} rows="4" maxLength={10000} className="form-textarea"
-                        placeholder="e.g. geological maps, previous survey grids, elevation data"
-                      />
-                    </div>
-
                 </div>
                 )}
 
@@ -525,7 +506,7 @@ export default function InquiryForm() {
                       <label className="form-label" htmlFor="comments">Message {optional}</label>
                       <textarea
                         id="comments" name="comments" value={formData.comments} onChange={handleInputChange}
-                        rows="4" maxLength={4000} className="form-textarea" placeholder="Anything else we should know about your project?"
+                        rows="4" maxLength={4000} className="form-textarea"
                       />
                     </div>
 
@@ -554,10 +535,6 @@ export default function InquiryForm() {
                     </button>
                   ) : <div />}
 
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }} aria-live="polite">
-                    {draftSaved ? 'Draft saved on this device' : ''}
-                  </span>
-
                   {currentStep < TOTAL_STEPS ? (
                     <button type="button" onClick={handleNext} className="btn btn-primary">
                       Continue <ArrowRight size={14} />
@@ -566,7 +543,7 @@ export default function InquiryForm() {
                     <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
                       {isSubmitting
                         ? (uploadProgress ? `Uploading files (${uploadProgress.done} of ${uploadProgress.total})…` : 'Submitting…')
-                        : <> Submit Inquiry <ArrowRight size={14} /> </>}
+                        : <> Send project enquiry <ArrowRight size={14} /> </>}
                     </button>
                   )}
                 </div>

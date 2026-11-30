@@ -16,7 +16,7 @@ export default function Contact() {
           <h1 className="page-hero-title" style={{ margin: '0 auto 1rem' }}>
             {c.text('wizard.page_title')}
           </h1>
-          <p className="page-hero-subtitle" style={{ margin: '0 auto' }}>
+          <p className="page-hero-subtitle" style={{ margin: '0 auto', whiteSpace: 'pre-line' }}>
             {c.text('wizard.subtitle').replace('{steps}', String(TOTAL_STEPS))}
           </p>
         </div>

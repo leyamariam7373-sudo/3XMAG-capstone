@@ -96,14 +96,16 @@ export const AppProvider = ({ children }) => {
     let scrollTimer;
     // Scroll this frame only (scrollIntoView would also scroll the admin page around it). The section may still be
     // rendering after a route change, so retry briefly.
-    const scrollToSection = (id, attempt = 0) => {
+    // Content above the section (photos, the 3D viewer) can still change height, so the position is checked again.
+    const scrollToSection = (id, attempt = 0, corrections = 0) => {
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
         const el = id === 'top' ? document.body : document.getElementById(id);
         if (!el) { if (attempt < 8) scrollToSection(id, attempt + 1); return; }
         const top = id === 'top' ? 0 : el.getBoundingClientRect().top + window.scrollY - 64;
-        window.scrollTo({ top, behavior: 'smooth' });
-      }, 120);
+        if (corrections === 0 || Math.abs(window.scrollY - top) > 4) window.scrollTo({ top, behavior: corrections ? 'auto' : 'smooth' });
+        if (id !== 'top' && corrections < 3) scrollToSection(id, 0, corrections + 1);
+      }, corrections ? 700 : 120);
     };
 
     const handleMessage = (e) => {
@@ -170,7 +172,7 @@ export const AppProvider = ({ children }) => {
       if (!uploaded) {
         return {
           success: false,
-          error: `We could not upload "${plan.name}". Please check your connection and try again, or remove the file and submit without it.`,
+          error: `We could not confirm receipt of your enquiry: "${plan.name}" did not upload. Please try again, remove the file, or email pablo@3xmag.ca.`,
         };
       }
       file = { kmzFilePath: uploaded.path, kmzPublicUrl: uploaded.publicUrl, kmzFileName: plan.name };

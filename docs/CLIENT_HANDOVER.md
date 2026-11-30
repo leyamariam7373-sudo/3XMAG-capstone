@@ -39,7 +39,7 @@ Keep the values in a password manager that more than one trusted person can open
 Admin logins are individual accounts. Create one per person; remove people who leave.
 
 ## 4. Everyday tasks
-- **Edit the site or the map:** sign in at `/admin`. Map Management adds, edits, hides and deletes entries. **Website Content** edits the site's text and
+- **Edit the site or the map:** sign in at `/admin`. **Map & Case Studies** adds, edits, hides and deletes projects (map pins and case studies). **Website Content** edits the site's text and
   photos: **Section Editor** (one section at a time), **Media Gallery** (every image in one grid) and **Global & SEO** (brand names, contact
   details, search listings). The preview shows your drafts; **Publish Live** makes them public. Image slots marked *Not set* stay hidden
   on the website until you upload something.
@@ -80,7 +80,7 @@ The system works without these but should not go live without a decision.
 - Every signed-in admin can do everything; there are no separate roles and no second-step (MFA) sign-in yet.
 - Unpublished drafts are kept only in the browser you edit in: another admin or another computer does not see them until you publish.
 - Some wording is not editable in the content manager: inquiry form field labels, choices and consent sentence, map pins and filters
-  (use Map Management), and the technical labels inside the 3D viewer.
+  (use Map & Case Studies), and the technical labels inside the 3D viewer.
 - Page photos are saved inside the content records rather than as separate files. This works, but very large or many photos make the
   content heavy and each publish stores another copy in the edit history. Moving photos into file storage is a recommended improvement.
 - HubSpot's own setting that links contacts to companies by email domain stays as configured in HubSpot.

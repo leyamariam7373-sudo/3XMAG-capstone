@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STEPS, TOTAL_STEPS, emptyForm, FILE_RULES, addFiles, removeFile, extensionOf, formatBytes,
-  validateStep, firstInvalidStep, looksLikeDomain, serializeDraft, restoreDraft, DRAFT_TTL_MS,
+  validateStep, firstInvalidStep, looksLikeDomain, serializeDraft, restoreDraft, DRAFT_TTL_MS, timelineText,
 } from './inquiryForm.js';
 
 const file = (name, size = 1000) => ({ name, size });
@@ -14,8 +14,8 @@ const MB = 1024 * 1024;
 const validForm = () => ({
   ...emptyForm(),
   name: 'Dr. Sarah Chen', email: 'sarah@example.com', phone: '', preferredContactMethod: 'Email',
-  organization: 'Aurora', companyDomain: '', jobTitle: '', industry: 'Mining & Critical Minerals',
-  projectLocation: 'Sudbury, ON', projectType: 'Aeromagnetic survey', timeline: '1-3 Months', budgetRange: '$50,000 – $100,000',
+  organization: 'Aurora', companyDomain: '', jobTitle: '', industry: 'Mining & Energy',
+  projectLocation: 'Sudbury, ON', projectType: 'Aeromagnetic survey', timeline: 'Flexible', budgetRange: '$50,000 – $100,000',
   servicesOfInterest: ['UAV Aeromagnetics'],
 });
 
@@ -29,14 +29,14 @@ test('the wizard has five short steps: Contact, Organization, Project Scope, Req
 test('every field you asked for is collected in some step', () => {
   const f = emptyForm();
   for (const field of ['name', 'organization', 'industry', 'projectLocation', 'projectType', 'timeline', 'budgetRange',
-    'servicesOfInterest', 'existingDatasetsAvailable', 'email', 'phone', 'preferredContactMethod', 'areaOfInterestFiles']) {
+    'servicesOfInterest', 'email', 'phone', 'preferredContactMethod', 'areaOfInterestFiles']) {
     assert.ok(field in f, `${field} missing from the form`);
   }
 });
 
 // ── validation ──────────────────────────────────────────────────────────────
-test('step 1 (contact) needs name, a valid email and a contact method; phone is optional', () => {
-  assert.deepEqual(Object.keys(validateStep(1, emptyForm())).sort(), ['email', 'name', 'preferredContactMethod']);
+test('step 1 (contact) needs a name and a valid email; phone and contact method are optional', () => {
+  assert.deepEqual(Object.keys(validateStep(1, emptyForm())).sort(), ['email', 'name']);
   assert.deepEqual(validateStep(1, validForm()), {});
   assert.deepEqual(validateStep(1, { ...validForm(), phone: '' }), {});
   assert.ok(validateStep(1, { ...validForm(), email: 'not-an-email' }).email);
@@ -56,14 +56,20 @@ test('step 2 accepts an empty company website but rejects a malformed one', () =
   assert.equal(looksLikeDomain('localhost'), false);
 });
 
-test('step 3 (project scope) needs location, project type, timeline and budget; files are optional', () => {
-  assert.deepEqual(Object.keys(validateStep(3, emptyForm())).sort(), ['budgetRange', 'projectLocation', 'projectType', 'timeline']);
-  assert.deepEqual(validateStep(3, validForm()), {}, 'no file needed');
+test('step 3 (project scope) needs the objective, location and timeline; budget and files are optional', () => {
+  assert.deepEqual(Object.keys(validateStep(3, emptyForm())).sort(), ['projectLocation', 'projectType', 'timeline']);
+  assert.deepEqual(validateStep(3, { ...validForm(), budgetRange: '' }), {}, 'no budget or file needed');
 });
 
-test('step 4 (requirements) needs at least one service; existing datasets are optional', () => {
-  assert.ok(validateStep(4, { ...validForm(), servicesOfInterest: [] }).servicesOfInterest);
-  assert.deepEqual(validateStep(4, { ...validForm(), existingDatasetsAvailable: '' }), {});
+test('step 4 (requirements) is optional: choosing a service never blocks an enquiry', () => {
+  assert.deepEqual(validateStep(4, { ...validForm(), servicesOfInterest: [] }), {});
+});
+
+test('a known date travels with the timeline; choices no longer offered are asked again', () => {
+  assert.equal(timelineText({ timeline: 'Known date', timelineDate: '2027-03-01' }), 'Known date: 2027-03-01');
+  assert.equal(timelineText({ timeline: 'Flexible', timelineDate: '2027-03-01' }), 'Flexible');
+  const old = restoreDraft(serializeDraft({ ...validForm(), timeline: '1-3 Months', budgetRange: 'TBD / Scoping' }, 3, 0), 5);
+  assert.deepEqual([old.data.timeline, old.data.budgetRange], ['', '']);
 });
 
 test('step 5 (additional information) is entirely optional', () => {
@@ -75,7 +81,7 @@ test('firstInvalidStep points a final submit back at the earliest broken step', 
   assert.equal(firstInvalidStep({ ...validForm(), name: '' }).step, 1);
   assert.equal(firstInvalidStep({ ...validForm(), industry: '' }).step, 2);
   assert.equal(firstInvalidStep({ ...validForm(), timeline: '' }).step, 3);
-  assert.equal(firstInvalidStep({ ...validForm(), servicesOfInterest: [] }).step, 4);
+  assert.equal(firstInvalidStep({ ...validForm(), servicesOfInterest: [], budgetRange: '' }), null);
   assert.equal(firstInvalidStep({ ...validForm(), name: '', timeline: '', servicesOfInterest: [] }).step, 1, 'earliest wins');
 });
 

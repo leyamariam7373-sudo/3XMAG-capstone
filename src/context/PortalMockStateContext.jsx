@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import * as projectRepo from '../lib/repositories/projectRepository.js';
-import * as caseRepo from '../lib/repositories/caseStudyRepository.js';
 import { getSiteContent, publishSiteContent } from '../lib/repositories/contentRepository.js';
 import { subscribeToWebsiteChanges } from '../lib/repositories/changeFeedRepository.js';
 import {
@@ -27,43 +26,38 @@ const loadSiteContent = () => {
 };
 
 /**
- * One group of records with a lifecycle. Nothing is shown as changed until the database has accepted it.
- * { items, loaded, loadError, reload, save, publish, setStatus, purge }
+ * The projects. Nothing is shown as changed until the database has accepted it.
+ * { items, loaded, loadError, reload, save, remove }
  */
-function useRecords(label, repo) {
+function useProjects() {
   const [state, setState] = useState({ items: [], loaded: false, loadError: '' });
-  const repoRef = useRef(repo);
 
   const reload = useCallback(async () => {
-    const items = await repoRef.current.load();
+    const items = await projectRepo.getProjects();
     setState((s) => (items
       ? { items, loaded: true, loadError: '' }
-      : { ...s, loaded: true, loadError: `${label} could not be loaded. Check the database connection, and that migration 002 has been run.` }));
-  }, [label]);
+      : { ...s, loaded: true, loadError: 'Projects could not be loaded. Check the database connection.' }));
+  }, []);
 
   useEffect(() => { reload(); }, [reload]);
-
-  const apply = async (request) => {
-    const result = await request;
-    if (result.ok && result.record) {
-      setState((s) => ({
-        ...s,
-        items: s.items.some((r) => r.id === result.record.id)
-          ? s.items.map((r) => (r.id === result.record.id ? result.record : r))
-          : [result.record, ...s.items],
-      }));
-    }
-    return result;
-  };
 
   return {
     ...state,
     reload,
-    save: (record) => apply(repoRef.current.save(record)),
-    publish: (id) => apply(repoRef.current.publish(id)),
-    setStatus: (id, status) => apply(repoRef.current.setStatus(id, status)),
-    purge: async (id) => {
-      const result = await repoRef.current.remove(id);
+    save: async (record) => {
+      const result = await projectRepo.saveProject(record);
+      if (result.ok && result.record) {
+        setState((s) => ({
+          ...s,
+          items: s.items.some((r) => r.id === result.record.id)
+            ? s.items.map((r) => (r.id === result.record.id ? result.record : r))
+            : [result.record, ...s.items],
+        }));
+      }
+      return result;
+    },
+    remove: async (id) => {
+      const result = await projectRepo.deleteProject(id);
       if (result.ok) setState((s) => ({ ...s, items: s.items.filter((r) => r.id !== id) }));
       return result;
     },
@@ -72,14 +66,7 @@ function useRecords(label, repo) {
 
 export function PortalMockStateProvider({ children }) {
   // Data states
-  const projectsApi = useRecords('Projects', {
-    load: projectRepo.getProjects, save: projectRepo.saveProject, publish: projectRepo.publishProject,
-    setStatus: projectRepo.setProjectStatus, remove: projectRepo.deleteProject,
-  });
-  const caseStudiesApi = useRecords('Case studies', {
-    load: caseRepo.getCaseStudies, save: caseRepo.saveCaseStudy, publish: caseRepo.publishCaseStudy,
-    setStatus: caseRepo.setCaseStudyStatus, remove: caseRepo.deleteCaseStudy,
-  });
+  const projectsApi = useProjects();
   const [siteContent, setSiteContent] = useState(loadSiteContent);
   const [storageWarning, setStorageWarning] = useState(false);
 
@@ -108,7 +95,6 @@ export function PortalMockStateProvider({ children }) {
     // Live updates: refresh when map entries or website content change elsewhere
     const unsubscribe = subscribeToWebsiteChanges({
       projects: () => { projectsApi.reload(); },
-      case_studies: () => { caseStudiesApi.reload(); },
       site_content: () => { getSiteContent().then(res => { if (res) setSiteContent(prev => mergeRemote(prev, res)); }); },
     });
 
@@ -144,7 +130,6 @@ export function PortalMockStateProvider({ children }) {
     <PortalMockStateContext.Provider value={{
       projects: projectsApi.items,
       projectsApi,
-      caseStudiesApi,
       siteContent,
       storageWarning,
       // Content actions

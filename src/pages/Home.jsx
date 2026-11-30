@@ -4,16 +4,19 @@ import { useContent } from '../content/useContent';
 import DroneModel3D from '../components/DroneModel3D';
 import OLInteractiveMap from '../components/OLInteractiveMap';
 import CaseStudyCard from '../components/CaseStudyCard';
+import ViewAllCasesTile from '../components/ViewAllCasesTile';
 import { useCategories } from '../context/CategoryContext';
-import { homeTiles } from '../content/caseStudyModel.js';
+import { homeCases } from '../content/caseStudyModel.js';
 import { ArrowRight, Target, Layers, Activity } from 'lucide-react';
 
-const SECTOR_IDS = ['mining', 'defense', 'env', 'collab'];
+const SECTOR_IDS = ['mining', 'defense', 'env'];
 
+// The four service steps, in this order.
 const SERVICES = [
-  { num: '01', key: 'mag', icon: <Target size={16} /> },
-  { num: '02', key: 'lidar', icon: <Layers size={16} /> },
-  { num: '03', key: 'radiometrics', icon: <Activity size={16} /> },
+  { num: '01', step: 1, icon: <Target size={16} /> },
+  { num: '02', step: 2, icon: <Layers size={16} /> },
+  { num: '03', step: 3, icon: <Activity size={16} /> },
+  { num: '04', step: 4, icon: <Activity size={16} /> },
 ];
 
 const DRONE_PHOTOS = ['photo_main', 'photo_frame', 'photo_sensor', 'photo_avionics'];
@@ -32,12 +35,19 @@ export default function Home() {
 
   const sectors = SECTOR_IDS.map((id) => ({
     id: `client-${id}`,
-    name: c.text(`industries.${id}.title`),
+    name: [c.text(`industries.${id}.nav_label`), c.text(`industries.${id}.highlight`)].filter(Boolean).join(' — '),
     photo: c.image(`industries.${id}.photo`),
   }));
 
-  // Published case studies, featured first.
-  const cases = homeTiles(publicCaseStudies);
+  // The case studies ticked "Show on the home page" in the admin.
+  const cases = homeCases(publicCaseStudies);
+
+  // Top row: two wider tiles for the inquiry form and the case studies. Bottom row: the three industries.
+  const tiles = [
+    { id: 'contact', wide: true, name: c.text('home.hero.cta_project'), photo: c.image('industries.collab.photo') },
+    { id: 'case-studies', wide: true, name: c.text('cases.section.tile_label'), photo: c.image('cases.section.tile_photo') },
+    ...sectors,
+  ];
 
   const dronePhotos = DRONE_PHOTOS.map((k) => c.image(`hardware.drone.${k}`)).filter((p) => p.src);
   const droneSpecs = DRONE_SPECS.map(([k, label]) => [label, c.text(`hardware.drone.${k}`)]).filter(([, v]) => v);
@@ -80,76 +90,48 @@ export default function Home() {
           <div className="hero-meta-item">
             <span>{c.text('home.hero.location')}</span>
           </div>
-          <div className="hero-meta-divider" />
-          <button className="hero-meta-cta" onClick={() => navigateTo('methods')}>
-            <span className="hero-arrow">→</span>
-            <span>{c.text('home.hero.cta_methods')}</span>
-          </button>
         </div>
       </section>
 
-      {/* ── PRODUCT / INDUSTRY GRID ── */}
+      {/* ── INDUSTRY, CASE STUDY AND INQUIRY GRID ── */}
       <section className="products-section" id="industries">
-        <div
-          className="products-grid"
-          style={{ gridTemplateColumns: '1fr 1fr 1fr', gridTemplateRows: 'auto auto' }}
-        >
-          {/* Featured tile — full width */}
-          <div
-            className="product-tile product-tile--featured"
-            onClick={() => navigateTo(sectors[0].id)}
-            style={{ gridColumn: '1 / -1' }}
-          >
-            <img src={sectors[0].photo.src} alt={sectors[0].photo.alt} />
-            <div className="product-tile-overlay" />
-            <span className="product-tile-name">{sectors[0].name}</span>
-            <span className="product-tile-arrow">↗</span>
-          </div>
-
-          {/* Three regular tiles */}
-          {sectors.slice(1).map((sector) => (
+        <div className="products-grid">
+          {tiles.map((tile) => (
             <div
-              key={sector.id}
-              className="product-tile product-tile--regular"
-              onClick={() => navigateTo(sector.id)}
+              key={tile.id}
+              className={`product-tile product-tile--regular${tile.wide ? ' product-tile--wide' : ''}`}
+              onClick={() => navigateTo(tile.id)}
             >
-              <img src={sector.photo.src} alt={sector.photo.alt} />
+              <img src={tile.photo.src} alt={tile.photo.alt} />
               <div className="product-tile-overlay" />
-              <span className="product-tile-name">{sector.name}</span>
+              <span className="product-tile-name">{tile.name}</span>
               <span className="product-tile-arrow">↗</span>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ── SERVICES — Numbered list ── */}
+      {/* ── PROBLEM STATEMENT, then the END-TO-END SERVICE in four steps ── */}
       <section className="services-section" id="methods">
         <div className="container">
-          <div className="services-header">
-            <div className="services-header-left">
-              <span className="section-badge">{c.text('methods.overview.badge')}</span>
-              <h2 className="section-title" style={{ marginTop: '0.5rem', whiteSpace: 'pre-line' }}>
-                {c.text('methods.overview.heading')}
-              </h2>
-            </div>
-            <div className="services-header-right">
+          <div className="section-header">
+            <h2 className="section-title" style={{ whiteSpace: 'pre-line' }}>
+              {c.text('methods.overview.heading')}
+            </h2>
+            <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
               {c.text('methods.overview.desc')}
-            </div>
+            </p>
           </div>
 
+          <span className="section-badge">{c.text('methods.overview.badge')}</span>
           <div className="services-list">
             {SERVICES.map((svc) => (
-              <div
-                key={svc.num}
-                className="service-item"
-                onClick={() => navigateTo('methods')}
-              >
+              <div key={svc.num} className="service-item">
                 <span className="service-num">{svc.num}</span>
                 <div className="service-body">
-                  <h3 className="service-title">{c.text(`methods.${svc.key}.title`)}</h3>
-                  <p className="service-desc">{c.text(`methods.${svc.key}.desc`)}</p>
+                  <h3 className="service-title">{c.text(`methods.step${svc.step}_title`)}</h3>
+                  <p className="service-desc">{c.text(`methods.step${svc.step}_desc`)}</p>
                 </div>
-                <span className="service-cta">{c.text('methods.overview.link')}</span>
               </div>
             ))}
           </div>
@@ -159,16 +141,15 @@ export default function Home() {
       {/* ── 3D DRONE MODEL ── */}
       <section className="drone-3d-section" id="drone">
         <div className="container">
-          <div className="section-header text-center" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">{c.text('hardware.drone.badge')}</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <h2 className="section-title">
               {c.text('hardware.drone.model_name')}
             </h2>
-            <p className="section-subtitle" style={{ marginTop: '0.75rem', margin: '0.75rem auto 0' }}>
+            <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
               {c.text('hardware.drone.description')}
             </p>
           </div>
-          <div style={{ maxWidth: '1280px', margin: '3rem auto 0', width: '100%' }}>
+          <div style={{ maxWidth: '1280px', margin: '0 auto', width: '100%' }}>
             <DroneModel3D />
           </div>
           {droneSpecs.length > 0 && (
@@ -195,8 +176,7 @@ export default function Home() {
       <section className="map-section" id="map">
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2rem' }}>
-            <span className="section-badge">{c.text('map.badge')}</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+            <h2 className="section-title">
               {c.text('map.headline')}
             </h2>
             <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
@@ -213,18 +193,17 @@ export default function Home() {
       <section className="cases-section" id="cases">
         <div className="cases-header">
           <div>
-            <span className="section-badge">{c.text('cases.section.badge')}</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+            <h2 className="section-title">
               {c.text('cases.section.heading')}
             </h2>
+            <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
+              {c.text('cases.section.subhead')}
+            </p>
           </div>
-          <button className="btn-arrow" onClick={() => navigateTo('case-studies')}>
-            <span className="arrow">→</span>
-            <span>{c.text('cases.section.all')}</span>
-          </button>
         </div>
 
-        <div className={`cases-grid ${cases.length === 3 ? 'cases-grid--three' : ''}`}>
+        {/* The chosen case studies (two at most), then the tile that always leads to all of them */}
+        <div className="cases-grid cases-grid--home">
           {cases.map((study) => (
             <CaseStudyCard
               key={study.id}
@@ -233,6 +212,7 @@ export default function Home() {
               readLabel={c.text('cases.section.read')}
             />
           ))}
+          <ViewAllCasesTile />
         </div>
       </section>
 
@@ -242,6 +222,9 @@ export default function Home() {
           <h2 className="cta-banner-title">
             {c.text('wizard.header_title')}
           </h2>
+          <p className="section-subtitle" style={{ margin: '0 auto 1.75rem' }}>
+            {c.text('home.hero.cta_text')}
+          </p>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
               {c.text('home.hero.cta_contact')} <ArrowRight size={14} />

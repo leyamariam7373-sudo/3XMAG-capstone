@@ -15,12 +15,13 @@ const RENAMED_KEYS = {
   'hardware.drone.photo_propulsion': 'hardware.drone.photo_frame',
 };
 
+// Nothing is filled in until an admin saves something: '' means "show the built-in text or image" (see readValue).
 const itemFor = (f) => ({
   label: f.label,
   type: f.type,
-  draft: f.def,
-  published: f.def,
-  ...(f.type === 'image' ? { alt: f.alt, publishedAlt: f.alt } : {}),
+  draft: '',
+  published: '',
+  ...(f.type === 'image' ? { alt: '', publishedAlt: '' } : {}),
 });
 
 export function buildInitialContent() {
@@ -115,7 +116,7 @@ export function mergeRemote(local, remote) {
       const published = row.published ?? item.published;
       const merged = { ...item, published, draft: dirtyValue ? item.draft : published };
       if (f.type === 'image') {
-        const publishedAlt = row.alt || f.alt;
+        const publishedAlt = row.alt || '';
         const dirtyAlt = item.publishedAlt !== undefined && item.alt !== item.publishedAlt;
         merged.publishedAlt = publishedAlt;
         merged.alt = dirtyAlt ? item.alt : publishedAlt;
@@ -165,12 +166,14 @@ export function importLegacyDrafts(content, legacy) {
 }
 
 /**
- * The value a page should show. mode 'draft' (admin preview) or 'published' (visitors).
- * An empty value falls back to the built-in default; optional slots have an empty default.
+ * The value of a field.
+ *   'published' (visitors) and 'draft' (admin preview): an empty value falls back to the built-in default.
+ *   'editor': exactly what has been saved, '' when nothing has. Optional slots have an empty default.
  */
 export function readValue(content, key, mode = 'published') {
   const f = FIELDS[key];
   if (!f) return '';
+  if (mode === 'editor') return getItem(content, key)?.draft ?? '';
   const value = getItem(content, key)?.[mode];
   return typeof value === 'string' && value !== '' ? value : f.def;
 }

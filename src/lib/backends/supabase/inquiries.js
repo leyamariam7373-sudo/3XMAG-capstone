@@ -36,7 +36,6 @@ const toRow = (e) => ({
   timeline:                 e.timeline || null,
   budget_range:             e.budgetRange || null,
   services_of_interest:     e.servicesOfInterest || [],
-  existing_datasets:        e.existingDatasetsAvailable || null,
   preferred_contact_method: e.preferredContactMethod || null,
   page_path:                e.pagePath || null,
   referrer:                 e.referrer || null,

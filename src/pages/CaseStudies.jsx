@@ -4,7 +4,7 @@ import { AppContext } from '../context/AppContext';
 import { useCategories } from '../context/CategoryContext';
 import { useContent } from '../content/useContent';
 import CaseStudyCard from '../components/CaseStudyCard';
-import { SECTOR_FILTERS, inSector, findBySlug, formatDate, safeUrl } from '../content/caseStudyModel.js';
+import { SECTOR_FILTERS, inSector, findBySlug, formatDate, safeUrl, linksOf } from '../content/caseStudyModel.js';
 
 /** The survey photo with the anomaly heatmap laid over it: drag the slider to compare. */
 function HeatmapViewer({ study }) {
@@ -38,21 +38,31 @@ function HeatmapViewer({ study }) {
 function Article({ study, categoryName }) {
   const { navigateTo } = useContext(AppContext);
   const c = useContent();
-  const external = study.mode === 'external' ? safeUrl(study.external_url) : '';
   const facts = [
     ['Client / organization', study.organization],
     ['Sector', categoryName],
     ['Survey method', study.method],
+    ['Method tags', study.method_tags],
     ['Location', study.location],
     ['Survey date', formatDate(study.survey_date)],
     ['Flight altitude', study.flight_altitude],
     ['Sensor array', study.sensor_array],
+    ['Attribution', study.attribution],
   ].filter(([, v]) => v);
+  // A paragraph in the findings that starts with "Value:" is shown as its own section.
+  const [findings, value] = String(study.results || '').split(/\n\s*Value:\s*/);
   const sections = [
-    ['01 / CHALLENGE', c.text('industries.common.challenge_heading'), study.challenge],
-    ['02 / METHODOLOGY', c.text('industries.common.solution_heading'), study.methodology],
-    ['03 / RESULTS & IMPACT', c.text('industries.common.results_heading'), study.results],
-  ].filter(([, , body]) => body);
+    [c.text('industries.common.challenge_heading'), study.challenge],
+    [c.text('industries.common.solution_heading'), study.methodology],
+    [c.text('industries.common.results_heading'), findings],
+    [c.text('industries.common.value_heading'), value],
+    ['Limits', study.limits],
+  ].filter(([, body]) => body);
+  // Only ordinary web links are shown. Without a label, the site the link goes to is used.
+  const links = linksOf(study)
+    .map((l) => ({ url: safeUrl(l.url), label: l.label }))
+    .filter((l) => l.url)
+    .map((l) => ({ ...l, site: new URL(l.url).hostname.replace(/^www\./, '') }));
 
   return (
     <article>
@@ -63,9 +73,10 @@ function Article({ study, categoryName }) {
           <button type="button" onClick={() => navigateTo('case-studies')} className="back-btn">
             <ArrowLeft size={14} /> All case studies
           </button>
-          {(study.tag || categoryName) && <span className="page-hero-label">{study.tag || categoryName}</span>}
+          {categoryName && <span className="page-hero-label">{categoryName}</span>}
           <h1>{study.title}</h1>
         </div>
+        {study.image_credit && <span className="case-image-credit">Image: {study.image_credit}</span>}
       </div>
 
       <section className="content-section">
@@ -76,18 +87,28 @@ function Article({ study, categoryName }) {
             </dl>
           )}
           {study.summary && <p className="case-abstract">{study.summary}</p>}
-          {external && (
-            <a className="btn btn-primary" href={external} target="_blank" rel="noopener noreferrer">
-              Open the full report <ExternalLink size={14} />
-            </a>
-          )}
-          {study.mode !== 'external' && sections.map(([num, heading, body]) => (
-            <div className="content-card case-narrative" key={num}>
-              <div className="content-card-num">{num}</div>
+          {sections.map(([heading, body], i) => (
+            <div className="content-card case-narrative" key={heading}>
+              <div className="content-card-num">{`0${i + 1}`}</div>
               <h3 className="content-card-title" style={{ fontSize: '1.25rem' }}>{heading}</h3>
               <p className="content-card-body">{body}</p>
             </div>
           ))}
+          {links.length > 0 && (
+            <ul className="case-links" aria-label="Related links">
+              {links.map((l, i) => (
+                <li key={`${l.url}-${i}`}>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer">
+                    <span>
+                      <strong>{l.label || l.site}</strong>
+                      {l.label && <small>{l.site}</small>}
+                    </span>
+                    <ExternalLink size={16} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <HeatmapViewer study={study} />
         </div>
       </section>

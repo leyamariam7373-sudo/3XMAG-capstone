@@ -1,44 +1,68 @@
 /**
- * backends/supabase/projects.js: map projects (table `projects`). See backends/README.md for the contract.
+ * backends/supabase/projects.js: the main project table (map pins and case studies). See backends/README.md.
  * The app never imports this file directly; it goes through repositories/projectRepository.js.
+ *
+ * Reads return null / a status instead of throwing; writes return { ok, record?, error? } with a message for the admin.
  */
 
-import { lifecycleTable } from './lifecycleTable.js';
+import { supabase, isSupabaseConfigured } from '../../supabase';
+import { toRecord } from '../../../content/projectModel.js';
+import { cleanLinks } from '../../../content/caseStudyModel.js';
+import { readPublic, explain } from './publicRead.js';
 
-const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+const TAG = '[backend:projects]';
+const OFFLINE = { ok: false, error: 'The database is not connected.' };
 
 const fromRow = (row) => ({
   ...row,
-  category_id: row.category_id || '',
-  categoryId: row.category_id || '',
-  sector: row.category_id || '',
-  method: row.method || '',
-  location: row.location || '',
-  public_summary: row.public_summary || '',
-  lat: num(row.latitude ?? row.lat),
-  lng: num(row.longitude ?? row.lng),
-  show_on_map: Boolean(row.show_on_map),
+  ...toRecord({ ...row, lat: row.latitude ?? row.lat, lng: row.longitude ?? row.lng }),
+  // the newest column arrives with migration 007
+  needsSetup: !('approved_at' in row),
 });
 
-const toRow = (p) => ({
-  id: p.id,
-  title: String(p.title || '').trim(),
-  method: p.method || 'UAV Aeromagnetics',
-  location: p.location || '',
-  latitude: num(p.lat),
-  longitude: num(p.lng),
-  lat: num(p.lat),
-  lng: num(p.lng),
-  category_id: p.category_id || p.categoryId || null,
-  public_summary: p.public_summary || '',
-  show_on_map: Boolean(p.show_on_map),
+const toRow = (p) => {
+  const row = toRecord(p);
+  // empty optional values are stored as NULL (a date, a link or a foreign key cannot be '')
+  for (const k of ['category_id', 'slug', 'survey_date', 'approved_on', 'approved_at']) if (!row[k]) row[k] = null;
+  row.title = row.title.trim();
+  row.method = row.method || 'UAV magnetometry';
+  row.links = cleanLinks(row.links);
+  return { ...row, latitude: row.lat, longitude: row.lng };
+};
+
+const write = async (run) => {
+  if (!isSupabaseConfigured || !supabase) return OFFLINE;
+  try {
+    const { data, error } = await run();
+    if (error) {
+      console.warn(TAG, error.code || '', error.message);
+      return { ok: false, error: explain(error) };
+    }
+    return { ok: true, record: data ? fromRow(data) : undefined };
+  } catch (err) {
+    console.warn(TAG, 'exception:', err);
+    return { ok: false, error: 'Could not reach the database. Check your connection and try again.' };
+  }
+};
+
+/** Admin: every project, hidden ones included. null when unavailable. */
+export const getProjects = async () => {
+  if (!isSupabaseConfigured || !supabase) return null;
+  try {
+    const { data, error } = await supabase.from('projects').select('*').order('updated_at', { ascending: false });
+    if (error) { console.warn(TAG, 'read notice:', error.message); return null; }
+    return (data || []).map(fromRow);
+  } catch (err) { console.warn(TAG, 'read exception:', err); return null; }
+};
+
+/** Public: active projects only. */
+export const getPublishedProjects = async () => readPublic('public_projects');
+
+export const saveProject = async (project) => write(() => supabase.from('projects').upsert(toRow(project), { onConflict: 'id' }).select().single());
+
+export const deleteProject = async (id) => write(async () => {
+  const { data, error } = await supabase.from('projects').delete().eq('id', id).select('id');
+  if (error) return { error };
+  if (!data?.length) return { error: { code: 'PGRST116', message: 'nothing deleted' } };
+  return { data: null };
 });
-
-const table = lifecycleTable({ table: 'projects', publishFunction: 'publish_project', publicFunction: 'public_projects', toRow, fromRow });
-
-export const getProjects = table.getAll;
-export const getPublishedProjects = table.getPublished;
-export const saveProject = table.save;
-export const publishProject = table.publish;
-export const setProjectStatus = table.setStatus;
-export const deleteProject = table.remove;

@@ -11,7 +11,7 @@ schedule retries failures with growing delays (5 min, 10, 20 ... up to 6 h, at m
 
 ## What is in HubSpot for each contact
 HubSpot **contact properties**: first and last name, email, phone, company, job title, website, a **Message** (the visitor's notes
-followed by a "Project details" block: industry, project type, location, timeline, budget, services, existing datasets, preferred
+followed by a "Project details" block: industry, project type, location, timeline, budget, services, preferred
 contact method), (the permanent link to the uploaded file is in the inquiry's note). New contacts also get the lifecycle stage
 `lead` and, if configured, an owner. Each inquiry also gets **one note** on the contact (and the company): message, submission time, page, campaign, project details and the
 file link. A person who submits twice has **one** contact and **two** notes. A **company** is linked only when the form's website is a

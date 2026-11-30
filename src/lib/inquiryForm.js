@@ -9,10 +9,16 @@ export const STEPS = [
   { num: 1, key: 'contact', label: 'Contact', title: 'Contact Details', blurb: 'How should our team reach you?' },
   { num: 2, key: 'organization', label: 'Organization', title: 'Your Organization', blurb: 'Tell us about your organization and the industry you work in.' },
   { num: 3, key: 'scope', label: 'Project Scope', title: 'Project Scope', blurb: 'Where is the project and what do you want to achieve? Upload your area-of-interest file here.' },
-  { num: 4, key: 'requirements', label: 'Requirements', title: 'Project Requirements', blurb: 'Which services do you need, and what data already exists?' },
+  { num: 4, key: 'requirements', label: 'Requirements', title: 'Project Requirements', blurb: 'Not sure which services you need? Leave this blank and we will review the options with you.' },
   { num: 5, key: 'additional', label: 'Additional', title: 'Additional Information', blurb: 'Add a message or anything else we should know before we reply.' },
 ];
 export const TOTAL_STEPS = STEPS.length;
+
+export const TIMELINE_OPTIONS = ['Known date', 'Flexible', 'Exploring options'];
+export const BUDGET_OPTIONS = ['Not yet defined', 'Under $25,000', '$25,000 – $50,000', '$50,000 – $100,000', '$100,000 – $250,000', '$250,000+'];
+
+/** The timeline as it is stored and sent to HubSpot: a known date travels with it. */
+export const timelineText = (d) => (d.timeline === 'Known date' && d.timelineDate ? `Known date: ${d.timelineDate}` : d.timeline);
 
 export const emptyForm = () => ({
   // Step 1: Contact
@@ -20,10 +26,10 @@ export const emptyForm = () => ({
   // Step 2: Organization
   organization: '', companyDomain: '', jobTitle: '', industry: '',
   // Step 3: Project scope
-  projectLocation: '', projectType: '', timeline: '', budgetRange: '',
+  projectLocation: '', projectType: '', timeline: '', timelineDate: '', budgetRange: '',
   areaOfInterestFiles: [], // File objects: never saved in the draft (browsers cannot serialise them)
   // Step 4: Requirements
-  servicesOfInterest: [], existingDatasetsAvailable: '',
+  servicesOfInterest: [],
   // Step 5: Additional information
   comments: '',
   marketingConsent: false, // never saved in the draft: consent must be given freshly
@@ -94,22 +100,18 @@ export function validateStep(step, d) {
     if (!d.name.trim()) e.name = 'Your name is required.';
     if (!d.email.trim()) e.email = 'Email address is required.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Please provide a valid email address.';
-    if (!d.preferredContactMethod) e.preferredContactMethod = 'Preferred contact method is required.';
   }
   if (step === 2) {
     if (!d.industry) e.industry = 'Industry selection is required.';
     if (d.companyDomain.trim() && !looksLikeDomain(d.companyDomain)) e.companyDomain = 'Enter a website domain such as example.com, or leave blank.';
   }
   if (step === 3) {
-    if (!d.projectLocation.trim()) e.projectLocation = 'Project location is required.';
     if (!d.projectType.trim()) e.projectType = 'Project objective is required.';
-    if (!d.timeline) e.timeline = 'Deployment timeline is required.';
-    if (!d.budgetRange) e.budgetRange = 'Budget range is required.';
+    if (!d.projectLocation.trim()) e.projectLocation = 'General location is required.';
+    if (!d.timeline) e.timeline = 'Choose a desired timeline.';
+    // budget is optional: it must never block a first enquiry
   }
-  if (step === 4) {
-    if (d.servicesOfInterest.length === 0) e.servicesOfInterest = 'Select at least one service.';
-  }
-  // step 5 (additional information: message, marketing choice) is entirely optional
+  // steps 4 and 5 (services, datasets, message, marketing choice) are entirely optional
   return e;
 }
 
@@ -148,6 +150,9 @@ export function restoreDraft(raw, now = Date.now()) {
     if (Array.isArray(base[key])) { if (Array.isArray(v) && v.every((x) => typeof x === 'string')) data[key] = v; }
     else if (typeof v === 'string') data[key] = v;
   }
+  // a choice that is no longer offered is asked again
+  if (!TIMELINE_OPTIONS.includes(data.timeline)) data.timeline = '';
+  if (!BUDGET_OPTIONS.includes(data.budgetRange)) data.budgetRange = '';
   const step = Number.isInteger(parsed.step) && parsed.step >= 1 && parsed.step <= TOTAL_STEPS ? parsed.step : 1;
   const hasContent = Object.entries(data).some(([k, v]) => (Array.isArray(v) ? v.length : v !== base[k]));
   return hasContent ? { data, step, savedAt: parsed.savedAt } : null;

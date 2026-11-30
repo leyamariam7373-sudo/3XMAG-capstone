@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useContent } from '../content/useContent';
+import { safeUrl } from '../content/caseStudyModel.js';
 import { Award, Eye, Target, BookOpen, ShieldCheck, Cpu, ArrowRight } from 'lucide-react';
 
 export default function About() {
@@ -18,6 +19,7 @@ export default function About() {
     organization: c.text(`about.partner${n}_org`),
     project: c.text(`about.partner${n}_project`),
     summary: c.text(`about.partner${n}_summary`),
+    url: safeUrl(c.text(`about.partner${n}_url`)),
   })).filter((p) => p.organization);
 
   const teamMembers = [1, 2, 3].map((n) => ({
@@ -193,6 +195,7 @@ export default function About() {
                 </div>
                 <div className="content-card-num" style={{ margin: '0.5rem 0' }}>{p.project}</div>
                 <p className="content-card-body">{p.summary}</p>
+                {p.url && <a className="service-cta" href={p.url} target="_blank" rel="noopener noreferrer">Read the article →</a>}
               </div>
             ))}
           </div>

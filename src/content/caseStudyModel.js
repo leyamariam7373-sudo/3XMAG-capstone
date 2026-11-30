@@ -1,9 +1,4 @@
-/** Rules for case studies (pure, unit-tested). */
-
-export const MODES = [
-  { id: 'article', label: 'Written case study' },
-  { id: 'external', label: 'External report link' },
-];
+/** Helpers for the published case studies (pure, unit-tested). A case study is part of its project. */
 
 /** The public industry filter. Ids are category ids. */
 export const SECTOR_FILTERS = [
@@ -18,20 +13,6 @@ export const SECTOR_BY_ROUTE = {
   'client-mining': 'cat_mining', 'client-defense': 'cat_defense', 'client-env': 'cat_environmental', 'client-collab': 'cat_collaboration',
 };
 
-const TEXT = [
-  'id', 'slug', 'mode', 'title', 'tag', 'sector', 'organization', 'method', 'location', 'survey_date', 'summary', 'challenge',
-  'methodology', 'results', 'flight_altitude', 'sensor_array', 'external_url', 'cover_image', 'cover_alt', 'heatmap_image',
-  'heatmap_alt', 'project_id',
-];
-
-/** The public fields. Must match public.case_study_snapshot() in migration 002. */
-export function toSnapshot(c) {
-  const snapshot = {};
-  for (const f of TEXT) snapshot[f] = c?.[f] ?? '';
-  snapshot.featured = Boolean(c?.featured);
-  return snapshot;
-}
-
 export function slugify(title, id = '') {
   const base = String(title || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '') || 'case-study';
@@ -39,41 +20,27 @@ export function slugify(title, id = '') {
   return tail ? `${base}-${tail}` : base;
 }
 
-export const emptyCaseStudy = (now = Date.now()) => ({
-  ...toSnapshot({}), id: `cs_${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, mode: 'article',
-  sector: 'cat_mining', status: 'draft', published_data: null,
-});
-
-/** Fill the form from a map project, so nothing has to be typed twice. Empty project values do not erase anything. */
-export function prefillFromProject(study, project) {
-  const filled = {
-    title: project.title, sector: project.category_id, location: project.location, method: project.method,
-    summary: project.public_summary,
-  };
-  const next = { ...study, project_id: project.id };
-  for (const [k, v] of Object.entries(filled)) if (v) next[k] = v;
-  return next;
-}
-
 /** Only ordinary web links are ever opened. */
 export const safeUrl = (url) => (/^https?:\/\/[^\s]+$/i.test(String(url || '').trim()) ? String(url).trim() : '');
 
-export function saveProblems(c) {
-  const problems = {};
-  if (!String(c.title || '').trim()) problems.title = 'A title is required.';
-  if (c.external_url && !safeUrl(c.external_url)) problems.external_url = 'Enter a full web address starting with https://';
-  return problems;
+/** The links listed on a case study page. (Before migration 005 there was a single `external_url`.) */
+export function linksOf(study) {
+  if (Array.isArray(study?.links)) return study.links;
+  return study?.external_url ? [{ label: '', url: study.external_url }] : [];
 }
 
-export function publishProblems(c) {
-  const problems = saveProblems(c);
-  if (c.mode === 'external' && !safeUrl(c.external_url)) problems.external_url = 'Enter the report link, starting with https://';
-  if (c.mode !== 'external' && !String(c.summary || '').trim()) problems.summary = 'A summary is required before publishing.';
-  return problems;
-}
+/** Rows ready to save: trimmed, without the completely empty ones. */
+export const cleanLinks = (links) => links
+  .map((l) => ({ label: String(l?.label || '').trim(), url: String(l?.url || '').trim() }))
+  .filter((l) => l.label || l.url);
 
 export const inSector = (list, sector) => list.filter((c) => sector === 'all' || c.sector === sector);
 export const findBySlug = (list, slug) => list.find((c) => c.slug === slug) || null;
+/** How many case studies the home page has room for, beside the "view all" tile. */
+export const HOME_LIMIT = 2;
+/** The home page shows exactly the case studies ticked "Show on the home page". */
+export const homeCases = (list) => list.filter((c) => c.featured).slice(0, HOME_LIMIT);
+/** Industry pages: ticked ones first, then the rest. */
 export const homeTiles = (list, max = 3) => [...list.filter((c) => c.featured), ...list.filter((c) => !c.featured)].slice(0, max);
 export const forProject = (list, projectId) => list.find((c) => c.project_id && c.project_id === projectId) || null;
 

@@ -17,8 +17,8 @@ const srcDir = path.resolve(here, '..', '..');
 
 // The contract: module name -> exported names every backend must provide.
 const CONTRACT = {
-  projects: ['getProjects', 'getPublishedProjects', 'saveProject', 'publishProject', 'setProjectStatus', 'deleteProject'],
-  caseStudies: ['getCaseStudies', 'getPublishedCaseStudies', 'saveCaseStudy', 'publishCaseStudy', 'setCaseStudyStatus', 'deleteCaseStudy'],
+  projects: ['getProjects', 'getPublishedProjects', 'saveProject', 'deleteProject'],
+  caseStudies: ['getPublishedCaseStudies'],
   categories: ['getCategories', 'saveCategory', 'setCategoryColor'],
   content: ['getSiteContent', 'publishSiteContent'],
   storage: ['STORAGE_BUCKETS', 'uploadFile', 'getFileUrl'],
