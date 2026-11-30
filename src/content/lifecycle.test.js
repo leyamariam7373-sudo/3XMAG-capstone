@@ -50,11 +50,17 @@ test('the full record: private fields stay private, approval is a switch, only a
 test('active needs approval, and public edits remove it', () => {
   const draft = { ...full, state: 'draft' };
   assert.ok(P.saveProblems({ ...draft, state: 'active' }).approved_on);
-  const approved = P.setApproval(draft, true, 'owner@example.com');
+  const approved = P.APPROVALS.reduce((p, a) => P.setApproval(p, true, 'owner@example.com', undefined, a.prefix), draft);
   assert.equal(P.saveProblems({ ...approved, state: 'active' }).approved_on, undefined);
-  for (const change of [{ title: 'New' }, { lat: 1 }, { limits: 'New' }, { cover_image: '/x.png' }, { links: [{ label: 'A', url: 'https://example.com' }] }, { case_study_type: 'none' }]) {
-    assert.equal(P.keepApproval(approved, { ...approved, ...change }).approved_on, '', Object.keys(change)[0]);
+  // text, pin position and photos each have their own approval
+  for (const [change, prefix] of [
+    [{ title: 'New' }, 'approved'], [{ limits: 'New' }, 'approved'], [{ links: [{ label: 'A', url: 'https://example.com' }] }, 'approved'],
+    [{ case_study_type: 'none' }, 'approved'], [{ lat: 1 }, 'location_approved'], [{ cover_image: '/x.png' }, 'media_approved'],
+  ]) {
+    const after = P.keepApproval(approved, { ...approved, ...change });
+    for (const a of P.APPROVALS) assert.equal(Boolean(after[`${a.prefix}_on`]), a.prefix !== prefix, `${Object.keys(change)[0]} / ${a.prefix}`);
   }
+  assert.match(P.saveProblems({ ...P.setApproval(draft, true, 'owner@example.com'), state: 'active' }).approved_on, /Pin position/);
   for (const change of [{ source_reference: 'note' }, { featured: false }, { state: 'archived' }, { links: [{ label: '', url: '' }] }]) {
     assert.ok(P.keepApproval(approved, { ...approved, ...change }).approved_on, Object.keys(change)[0]);
   }
@@ -65,7 +71,15 @@ test('saving rules', () => {
   assert.ok(P.saveProblems({ title: 'x', lat: 95 }).lat);
   assert.ok(P.saveProblems({ title: 'x', links: [{ label: 'A', url: 'not a link' }] }).links);
   assert.deepEqual(P.saveProblems({ title: 'x', links: [{ label: '', url: '' }, { label: 'A', url: 'https://example.com' }] }), {});
-  assert.ok(P.saveProblems({ title: 'x', show_on_map: true, case_study_type: 'article' }).public_summary);
+  assert.match(P.saveProblems({ title: 'x', show_on_map: true }).governance, /a summary.*a claim owner/);
+  const owned = {
+    title: 'x', state: 'active', public_summary: 's', category_id: 'cat_mining', location: 'l', content_language: 'English',
+    source_reference: 'r', claim_owner: 'o', clearance: 'public', reviewed_on: '2026-01-01', next_review_on: '2027-01-01',
+  };
+  assert.equal(P.saveProblems(owned).governance, undefined);
+  for (const clearance of ['nda', 'partner_review']) assert.match(P.saveProblems({ ...owned, clearance }).governance, /Public/);
+  assert.match(P.saveProblems({ ...owned, next_review_on: '2025-01-01' }).governance, /after/);
+  assert.equal(P.saveProblems({ ...owned, state: 'draft', claim_owner: '' }).governance, undefined);
   assert.ok(P.saveProblems({ title: 'x', state: 'active' }).approved_on);
   assert.equal(P.emptyProject().show_on_map, false);
   assert.equal(P.emptyProject().lat, null);

@@ -73,7 +73,7 @@ export default function Methods() {
           </div>
 
           {/* Supporting capabilities, listed like the steps on the home page */}
-          <span className="section-badge">{c.text('methods.common.cards_badge')}</span>
+          <span className="section-badge" id="method-supporting">{c.text('methods.common.cards_badge')}</span>
           <div className="services-list">
             {SUPPORTING.map(([titleKey, descKey], i) => (
               <div key={titleKey} className="service-item">
@@ -89,7 +89,7 @@ export default function Methods() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="cta-banner-section text-center">
+      <section className="cta-banner-section text-center" id="method-cta">
         <div className="container">
           <h2 className="cta-banner-title">
             {c.text('wizard.header_title')}

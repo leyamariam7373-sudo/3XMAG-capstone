@@ -67,7 +67,7 @@ function render(page, options) {
 function wholeSite(options) {
   return [
     render('navbar', options), render('footer', options), render('home', options), render('about', options),
-    ...['mining', 'defense', 'env', 'collab'].map((id) => render('client', { ...options, route: `client-${id}` })),
+    ...['mining', 'defense', 'env'].map((id) => render('client', { ...options, route: `client-${id}` })),
     ...['method-uav-mag', 'method-lidar', 'method-radiometrics'].map((method) => render('methods', { ...options, method })),
     render('procedures', options),
     render('cases', options), render('cases', { ...options, caseSlug: SAMPLE_PUBLIC_CASE_STUDIES[0].slug }),
@@ -78,20 +78,23 @@ function wholeSite(options) {
 // Only visible after a click, on submit, on a failed 3D load, or in <head>. Each must still be read by the code.
 const AFTER_INTERACTION = new Set([
   'header.nav_all_methods', 'header.cta_mobile', 'header.brand_logo_dark', // mobile menu
-  ...['mining', 'defense', 'env', 'collab'].map((s) => `industries.${s}.nav_label`), // dropdown
+  ...['mining', 'defense', 'env'].map((s) => `industries.${s}.nav_label`), // dropdown
   'wizard.success_title', 'wizard.success_message', // after submitting
   ...CHAPTER_IDS.flatMap((id) => ['eyebrow', 'title', 'description', 'insight', 'next'].map((p) => `hardware.chapter.${id}_${p}`)),
   'hardware.viewer.fallback_hero', 'hardware.viewer.fallback_surface', 'hardware.viewer.fallback_payload',
   ...Array.from({ length: TIMELINE_COUNT }, (_, i) => ['status', 'summary', 'team', 'client', 'outputs'].map((p) => `procedures.step${i + 1}_${p}`)).flat(),
   ...FIELD_LIST.filter((f) => f.key.startsWith('seo.')).map((f) => f.key), // document <head>
+  ...FIELD_LIST.filter((f) => f.later).map((f) => f.key), // a form step, a message, an open window
 ]);
 // Replaced by an uploaded logo, so checked in a second render without the logos.
 const WORDMARKS = ['header.brand_name', 'footer.brand'];
+// Never printed: it only decides the order the team is shown in.
+const NOT_PRINTED = ['about.team_order'];
 
 test('every editable field is shown somewhere on the website', () => {
   const html = wholeSite({ content: markedContent() });
   const wordmarks = wholeSite({ content: markedContent(['header.brand_logo_light', 'footer.secondary_logo', 'header.brand_name']) });
-  const missing = FIELD_LIST.filter((f) => !AFTER_INTERACTION.has(f.key) && !WORDMARKS.includes(f.key))
+  const missing = FIELD_LIST.filter((f) => !AFTER_INTERACTION.has(f.key) && !WORDMARKS.includes(f.key) && !NOT_PRINTED.includes(f.key))
     .filter((f) => !html.includes(marker(f))).map((f) => f.key);
   assert.deepEqual(missing, []);
   assert.ok(wordmarks.includes(marker(FIELDS['footer.brand'])), 'footer wordmark');
@@ -112,7 +115,7 @@ test('fields that only appear after an interaction are still read by the website
 
 test('a first-time visitor sees the original site, with empty optional slots hidden', () => {
   const html = wholeSite({ content: buildInitialContent(), isPreview: false });
-  for (const text of ['informed subsurface','Decision-ready delivery', 'Project Map', 'Mer Bleue: UAV magnetic anomaly pilot', 'Pablo Arzate', 'What do you need to understand about your site?', 'pablo@3xmag.ca', '/industry-env-forest.png']) {
+  for (const text of ['informed subsurface','Decision-ready delivery', 'Project Map', 'Mer Bleue: UAV magnetic anomaly pilot', 'Pablo Arzate', 'What do you need to understand about your site?', 'pablo@3xmag.ca', '/industry-defense-wetlands.png']) {
     assert.ok(html.includes(text), text);
   }
   for (const cls of ['nav-logo-img', 'footer-badges', 'drone-photos', 'drone-specs', 'map-reference', 'wizard-banner', 'Elena Rostova', 'Marcus Vance', 'Phone:']) {

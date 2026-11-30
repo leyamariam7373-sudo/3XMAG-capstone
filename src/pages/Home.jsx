@@ -20,13 +20,7 @@ const SERVICES = [
 ];
 
 const DRONE_PHOTOS = ['photo_main', 'photo_frame', 'photo_sensor', 'photo_avionics'];
-const DRONE_SPECS = [
-  ['wingspan', 'Wingspan'],
-  ['endurance', 'Endurance'],
-  ['payload_capacity', 'Payload'],
-  ['noise_compensation', 'Noise compensation'],
-  ['flight_speed', 'Survey speed'],
-];
+const DRONE_SPECS = ['wingspan', 'endurance', 'payload_capacity', 'noise_compensation', 'flight_speed'];
 
 export default function Home() {
   const { navigateTo, publicCaseStudies = [] } = useContext(AppContext);
@@ -50,7 +44,7 @@ export default function Home() {
   ];
 
   const dronePhotos = DRONE_PHOTOS.map((k) => c.image(`hardware.drone.${k}`)).filter((p) => p.src);
-  const droneSpecs = DRONE_SPECS.map(([k, label]) => [label, c.text(`hardware.drone.${k}`)]).filter(([, v]) => v);
+  const droneSpecs = DRONE_SPECS.map((k) => [c.text(`hardware.drone.${k}_label`), c.text(`hardware.drone.${k}`)]).filter(([, v]) => v);
   const hero = c.image('home.hero.bg_image');
   const mapReference = c.image('map.reference_photo');
   const disclaimer = c.text('map.disclaimer');
@@ -76,21 +70,6 @@ export default function Home() {
             {c.text('home.hero.title')}
           </h1>
         </div>
-
-        {/* Bottom info strip — Anduril style */}
-        <div className="hero-meta-strip animate-fade-in-delay">
-          <div className="hero-meta-item">
-            <span>{c.text('home.hero.badge_autonomy')}</span>
-          </div>
-          <div className="hero-meta-divider" />
-          <div className="hero-meta-item">
-            <span>{c.text('home.hero.badge_est')}</span>
-          </div>
-          <div className="hero-meta-divider" />
-          <div className="hero-meta-item">
-            <span>{c.text('home.hero.location')}</span>
-          </div>
-        </div>
       </section>
 
       {/* ── INDUSTRY, CASE STUDY AND INQUIRY GRID ── */}
@@ -104,9 +83,7 @@ export default function Home() {
             >
               <img src={tile.photo.src} alt={tile.photo.alt} />
               <div className="product-tile-overlay" />
-              <span className="product-tile-name">{tile.name}</span>
-              <span className="product-tile-arrow">↗</span>
-            </div>
+              <span className="product-tile-name">{tile.name}</span>            </div>
           ))}
         </div>
       </section>

@@ -17,7 +17,7 @@ import { usePortalMockState } from '../../context/PortalMockStateContext';
 import { useCategories } from '../../context/CategoryContext';
 import { createTechnicalDarkTileLayer } from '../../utils/mapTileProvider';
 import {
-  METHOD_OPTIONS, CASE_TYPES, STATES, PRECISION_OPTIONS, setApproval, isApproved, keepApproval, toRecord, emptyProject, withSlug, saveProblems, previewRecords,
+  METHOD_OPTIONS, CASE_TYPES, STATES, PRECISION_OPTIONS, CLEARANCE_OPTIONS, LANGUAGES, governanceGaps, reviewDue, setApproval, APPROVALS, isApproved, keepApproval, toRecord, emptyProject, withSlug, saveProblems, previewRecords,
 } from '../../content/projectModel.js';
 import { SECTOR_BY_ROUTE, HOME_LIMIT } from '../../content/caseStudyModel.js';
 import { ImageField } from './content/fields';
@@ -312,7 +312,6 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
       <div className="portal-page-header" style={{ marginBottom: 0 }}>
         <div>
           <h1>Map &amp; Case Studies</h1>
-          <p className="portal-page-subtitle">Every pin and case study comes from this one project list. Only Active projects are on the website.</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <span className="p-badge p-badge-green"><span className="p-badge-dot" /> {inState('active').length} active</span>
@@ -339,14 +338,13 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
               <button key={p.id} type="button" className={`rec-item ${form?.id === p.id ? 'is-active' : ''}`} onClick={() => open(p)}>
                 <strong><span className="rec-dot" style={{ background: getCategoryColor(p.category_id) }} /> {p.title}</strong>
                 <span><MapPin size={11} /> {p.location || 'No location'} · {getCategoryName(p.category_id)}</span>
-                <span>{CASE_TYPES.find((t) => t.id === (p.case_study_type === 'none' || !p.case_study_type ? 'none' : 'article')).label}{hasPosition(p) ? '' : ' · no pin'}{isApproved(p) ? '' : ' · not approved'}</span>
+                <span>{CASE_TYPES.find((t) => t.id === (p.case_study_type === 'none' || !p.case_study_type ? 'none' : 'article')).label}{hasPosition(p) ? '' : ' · no pin'}{isApproved(p) ? '' : ' · not approved'}{stateOf(p) === 'active' && governanceGaps(p) ? ' · record incomplete' : ''}{reviewDue(p) ? ' · review due' : ''}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div className="rec-map">
-          <div className="rec-map-note">Solid pins are active · dashed pins are drafts · click a pin to edit it</div>
           <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
           <button type="button" className="map-recenter" onClick={recenter}>
             <LocateFixed size={14} aria-hidden="true" /> Recenter
@@ -354,7 +352,7 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
         </div>
 
         <div className="p-card rec-editor" ref={editorRef} style={{ minHeight: heldHeight || undefined }}>
-          {!form && <div className="rec-empty">Select a project or a pin, or create a new project.</div>}
+          {!form && <div className="rec-empty">No project selected</div>}
           {form && (
             <div className="rec-form">
               <div className="rec-editor-head">
@@ -409,7 +407,7 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
               {caseType !== 'none' && (
                 <>
                   <div className="rec-row">
-                    {input('organization', 'Organization / client name', { placeholder: 'Only if the client agreed to be named' })}
+                    {input('organization', 'Organization named on the page', { placeholder: 'Only with permission; being involved is not a client contract' })}
                     {input('survey_date', 'Survey date', { type: 'date' })}
                   </div>
                   {area('challenge', 'Question', 3)}
@@ -429,17 +427,13 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                   <label className="rec-check">
                     <input type="checkbox" id="pr-featured" checked={Boolean(form.featured)} disabled={!form.featured && homeFull} onChange={(e) => set('featured', e.target.checked)} /> Show on the home page
                   </label>
-                  <p className="cms-help">
-                    {homeFull
-                      ? `The home page has room for ${HOME_LIMIT}, already taken by: ${onHome.map((p) => p.title).join('; ')}. Untick one of those first.`
-                      : `The home page shows up to ${HOME_LIMIT} ticked case studies. Press Save to apply.`}
-                  </p>
+                  {homeFull && <p className="cms-help">Home page is full ({HOME_LIMIT}): {onHome.map((p) => p.title).join('; ')}</p>}
                   {form.slug && <p className="cms-help">Web address: /case-studies/{form.slug}</p>}
                 </>
               )}
 
               <fieldset className="rec-record">
-                <legend className="p-label">Record details (never shown to visitors)</legend>
+                <legend className="p-label">Record details</legend>
                 <div className="rec-row">
                   <div>
                     <label className="p-label" htmlFor="pr-id">Project ID</label>
@@ -447,16 +441,41 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                   </div>
                   {input('source_reference', 'Source reference', { placeholder: 'e.g. case study document, pages 1–3' })}
                 </div>
-                <label className="rec-check">
-                  <input type="checkbox" id="pr-approved" checked={Boolean(form.approved_on)} onChange={(e) => setForm((f) => setApproval(f, e.target.checked, userEmail || ''))} /> Approved
-                </label>
-                <p className="cms-help">Required to make a project Active. Changing anything visitors see unticks it.</p>
-                {form.approved_on && (
-                  <div className="rec-row">
-                    {input('approved_by', 'Approved by')}
-                    {input('approved_on', 'Approval date', { type: 'date' })}
+                <div className="rec-row">
+                  {input('claim_owner', 'Claim owner', { placeholder: 'Person responsible for what this says' })}
+                  <div>
+                    <label className="p-label" htmlFor="pr-clearance">Clearance</label>
+                    <select id="pr-clearance" className="p-select" value={form.clearance || ''} onChange={(e) => set('clearance', e.target.value)}>
+                      <option value="">Choose…</option>
+                      {CLEARANCE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
                   </div>
-                )}
+                  <div>
+                    <label className="p-label" htmlFor="pr-content_language">Language</label>
+                    <select id="pr-content_language" className="p-select" value={form.content_language || LANGUAGES[0]} onChange={(e) => set('content_language', e.target.value)}>
+                      {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="rec-row">
+                  {input('reviewed_on', 'Last technical review', { type: 'date' })}
+                  {input('next_review_on', 'Next review date', { type: 'date' })}
+                </div>
+                {reviewDue(form) && <p className="cms-help">This project is due for review.</p>}
+                {APPROVALS.map(({ prefix, label, needed }) => (
+                  <div className="rec-approval" key={prefix}>
+                    <label className="rec-check">
+                      <input type="checkbox" id={`pr-${prefix}`} checked={Boolean(form[`${prefix}_on`])} disabled={!needed(form) && !form[`${prefix}_on`]} onChange={(e) => setForm((f) => setApproval(f, e.target.checked, userEmail || '', undefined, prefix))} /> {label}
+                      {!needed(form) && <span className="cms-help">nothing to approve yet</span>}
+                    </label>
+                    {form[`${prefix}_on`] && (
+                      <div className="rec-row">
+                        {input(`${prefix}_by`, 'Approved by')}
+                        {input(`${prefix}_on`, 'Approval date', { type: 'date' })}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </fieldset>
 
               <div className="rec-actions">

@@ -70,7 +70,7 @@ export default function TimelineVisualizer() {
           </div>
         </div>
 
-        <h3 className="content-step-title">Step {currentStep.id}: {currentStep.title}</h3>
+        <h3 className="content-step-title">{c.text('procedures.step_word')} {currentStep.id}: {currentStep.title}</h3>
         <p className="content-step-summary">{currentStep.summary}</p>
 
         <div className="content-details-grid">

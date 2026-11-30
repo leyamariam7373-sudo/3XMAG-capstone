@@ -22,7 +22,7 @@ export function LoadProblem({ api }) {
     <Notice notice={{
       error: true,
       text: api.loadError
-        || 'Saving needs a database update. Run the scripts 004 to 007 in supabase/migrations in the Supabase SQL Editor.',
+        || 'Saving needs a database update. Run the scripts 004 to 009 in supabase/migrations in the Supabase SQL Editor.',
     }}
     />
   );
@@ -61,7 +61,7 @@ export function RecordPreview({ title, views, records, onClose }) {
           </div>
           <div className="cms-segment">
             {Object.entries(DEVICES).map(([id, d]) => (
-              <button key={id} type="button" className={device === id ? 'is-active' : ''} onClick={() => setDevice(id)}>{d.width ? `${d.width}px` : '100%'}</button>
+              <button key={id} type="button" className={device === id ? 'is-active' : ''} onClick={() => setDevice(id)}>{d.label}</button>
             ))}
           </div>
           <button type="button" className="p-btn p-btn-secondary p-btn-sm" onClick={onClose} aria-label="Close preview"><X size={14} /> Close</button>

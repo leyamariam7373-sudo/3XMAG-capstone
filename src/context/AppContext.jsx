@@ -24,6 +24,17 @@ const getInitialRoute = () => {
     window.history.replaceState(null, '', '/');
     return 'home';
   }
+  // old addresses of two method pages keep working, under their new names
+  const renamed = { '/methods/lidar': ['method-lidar', '/methods/complementary'], '/methods/radiometrics': ['method-radiometrics', '/methods/research'] }[path];
+  if (renamed) {
+    window.history.replaceState(null, '', renamed[1]);
+    return renamed[0];
+  }
+  // the cross-sector page no longer exists: anyone using its old address is taken to the enquiry form
+  if (path === '/industries/research-collaboration') {
+    window.history.replaceState(null, '', '/contact');
+    return 'contact';
+  }
   if (path === '/admin' || path.startsWith('/admin/')) {
     return 'admin';
   }
@@ -32,12 +43,11 @@ const getInitialRoute = () => {
     '/procedures': 'procedures',
     '/methods': 'methods',
     '/methods/uav-aeromagnetics': 'method-uav-mag',
-    '/methods/lidar': 'method-lidar',
-    '/methods/radiometrics': 'method-radiometrics',
+    '/methods/complementary': 'method-lidar',
+    '/methods/research': 'method-radiometrics',
     '/industries/mining-critical-minerals': 'client-mining',
     '/industries/defense-government': 'client-defense',
     '/industries/environmental-infrastructure': 'client-env',
-    '/industries/research-collaboration': 'client-collab',
     '/contact': 'contact',
     '/case-studies': 'case-studies',
   };

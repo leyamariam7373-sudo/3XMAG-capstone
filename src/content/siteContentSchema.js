@@ -13,6 +13,9 @@
  * Pure data: no React, no network.
  */
 
+import { editorLayout } from './editorLayout.js';
+import { VIEWER_TEXT, viewerKey } from './viewerText.js';
+
 // ── field helpers ───────────────────────────────────────────────────────────
 // card: which editor card the field sits in ('media' | 'copy' | 'meta')
 
@@ -55,7 +58,7 @@ const methodPageFields = [
   image('methods.uav_mag.photo', 'UAV magnetometry photo', '/method-mag.png', 'UAV flying a magnetic survey', 'methods', SIZE.wide),
   meta('methods.mag.tag', 'Flagship: small tag on the photo', 'Flagship capability'),
   text('methods.mag.page_title', 'Flagship: headline', 'UAV Magnetometry'),
-  long('methods.mag.page_overview', 'Flagship: description', 'UAV magnetometry measures variations in the Earth’s magnetic field using a sensor carried by an unmanned aircraft. Flying controlled survey lines at project-specific spacing and altitude allows 3XMAG to collect dense magnetic observations over areas that may be slow, hazardous or disruptive to traverse on foot. The measurements are corrected, processed and interpreted to map magnetic patterns and prioritize anomalies for further investigation.'),
+  long('methods.mag.page_overview', 'Flagship: description', 'UAV magnetometry measures variations in the Earth’s magnetic field using a sensor carried by an unmanned aircraft. Flying controlled survey lines at project-specific spacing and altitude allows 3XMAG to collect dense magnetic observations over areas that may be slow, hazardous or disruptive to traverse on foot. The measurements are corrected, processed and interpreted to map magnetic patterns and prioritise anomalies for further investigation.'),
   meta('methods.mag.specs', 'Flagship: sensor specs line', '', { suggestion: 'Only verified specifications' }),
   ...blocks('methods.mag.card', SUPPORTING),
   text('methods.lidar.page_title', 'Capability 4: title', 'Complementary Methods'),
@@ -71,7 +74,7 @@ const SECTORS = [
     id: 'mining', label: 'Mining', nav: 'Mining & Energy',
     photo: '/sector-mining.png', accent: '/industry-mining-aerial.png', alt: 'Exploration terrain viewed from the air', photoLabel: 'Mining & Energy tile photo',
     hook: 'Map geological structures and magnetic anomalies to focus exploration and guide follow-up.', title: 'Geophysical insight for focused exploration.',
-    overview: '3XMAG supports mining and energy projects with regional and focused magnetic surveys, processing and interpretation. We help teams investigate geological structures and prioritise areas for complementary surveys and follow-up work.',
+    overview: 'Drawing on commercial exploration experience, 3XMAG supports mining and energy projects with regional and focused magnetic surveys, processing and interpretation. We help teams investigate geological structures and prioritise areas for complementary surveys and follow-up work.',
     detail: [
       'Map magnetic contrasts associated with contacts, faults and intrusive bodies. Support mineral characterisation studies by relating geophysical responses to geological evidence. Investigate structural controls relevant to mineral and geothermal exploration.',
       'The agreed scope may include magnetic maps, interpreted anomaly zones, GIS-compatible datasets and technical reporting. Magnetic interpretation does not replace sampling, drilling or resource evaluation.',
@@ -91,23 +94,12 @@ const SECTORS = [
   },
   {
     id: 'env', label: 'Environmental', nav: 'Environmental Monitoring',
-    photo: '/sector-env.png', accent: '/industry-env-forest.png', alt: 'Natural terrain viewed from the air', photoLabel: 'Environmental Monitoring tile photo',
+    photo: '/sector-env.png', accent: '/industry-defense-wetlands.png', alt: 'Natural terrain viewed from the air', photoLabel: 'Environmental Monitoring tile photo',
     hook: 'Use geophysical interpretation to support hydrological assessment and sensitive-site planning.', title: 'Geophysical evidence for environmental decisions.',
     overview: '3XMAG supports hydrological investigations and sensitive-site assessment through UAV geophysics and spatial interpretation. We help teams investigate subsurface conditions and identify where further field verification is needed.',
     detail: [
       'Where suitable contrasts exist, geophysical interpretation can contribute to assessments of bedrock, sediment distribution and structural variation. Combined with site information and field verification, it can support hydrological planning and follow-up investigation.',
       'UAV acquisition can reduce the need to traverse sensitive terrain. It does not eliminate environmental or operational constraints.',
-    ],
-    cta: 'Discuss a project',
-  },
-  {
-    id: 'collab', label: 'Cross-sector enquiry', nav: 'Cross-sector or research enquiry',
-    photo: '/sector-collab.png', accent: '/industry-collab-lab.png', alt: 'Applied research work', photoLabel: 'Inquiry tile and cross-sector page photo',
-    hook: '', title: 'Cross-sector or research enquiry',
-    overview: 'We are seeking partners for controlled trials, reference datasets and field-validation opportunities.',
-    detail: [
-      'Collaboration to evaluate performance in challenging environments. Opportunities to compare interpretation with reference information.',
-      'Findings require ground-truthing or complementary investigation.',
     ],
     cta: 'Discuss a project',
   },
@@ -119,39 +111,35 @@ const sectorFields = (s) => [
   meta(`industries.${s.id}.nav_label`, 'Menu label (navigation dropdown)', s.nav),
   text(`industries.${s.id}.title`, 'Page headline', s.title),
   long(`industries.${s.id}.overview`, 'Page introduction (first paragraph under the photo)', s.overview),
-  // the home page has a tile for each industry; cross-sector has none, so no tile line
-  ...(s.id === 'collab' ? [] : [meta(`industries.${s.id}.highlight`, 'Home tile line', s.hook, { suggestion: 'Optional' })]),
+  meta(`industries.${s.id}.highlight`, 'Home tile line', s.hook, { suggestion: 'Optional' }),
   meta(`industries.${s.id}.cta`, 'Button', s.cta),
   ...s.detail.map((paragraph, i) => long(`industries.${s.id}.detail_${i + 1}`, `Page paragraph ${i + 1}`, paragraph)),
 ];
 
-// ── about: team, values, partners ───────────────────────────────────────────
+// ── about: team ───────────────────────────────────────────
 
 const TEAM = [
   ['Pablo Arzate', 'Founder', 'Pablo is a product developer with more than a decade of experience in industrial design, prototyping and advanced manufacturing. At 3XMAG, his work connects applied R&D, UAV sensing and the development of tools for geophysical investigation.', '/hero-bg.png', 'Founder headshot'],
-  ['', '', '', '', 'Team member 2 headshot'],
-  ['', '', '', '', 'Team member 3 headshot'],
+  // empty places for people who join later
+  ...Array.from({ length: 11 }, (_, i) => ['', '', '', '', `Team member ${i + 2} headshot`]),
 ];
 
+export const TEAM_SIZE = TEAM.length;
+
+/** Every team place in the order to show it: the saved list ("3,1,2") first, then any place it does not mention. */
+export function teamOrder(saved) {
+  const places = TEAM.map((_, i) => i + 1);
+  const listed = String(saved || '').split(',').map(Number).filter((n) => places.includes(n));
+  return [...new Set([...listed, ...places])];
+}
+
+// `person` lets the editor group each person's fields and keep unused places out of the way.
 const teamFields = TEAM.flatMap(([name, role, bio, photo, photoLabel], i) => [
   image(`about.team${i + 1}_photo`, `${photoLabel}${name ? `: ${name}` : ''}`, photo, name || 'Team member', 'team', SIZE.portrait),
   text(`about.team${i + 1}_name`, `Person ${i + 1}: name`, name),
   meta(`about.team${i + 1}_role`, `Person ${i + 1}: role`, role),
   long(`about.team${i + 1}_bio`, `Person ${i + 1}: biography`, bio),
-]);
-
-const VALUES = [
-  ['Decision-focused design', 'We design geophysical investigations around the decision you need to make.'],
-  ['Documented procedures', 'Deploy calibrated UAV and geophysical systems using documented flight, safety and quality-control procedures.'],
-  ['Stated limits', 'Magnetic anomalies are interpreted in context and require ground-truthing or complementary investigation.'],
-  ['Applied research', 'Sensor integration and more automated processing are ongoing development priorities.'],
-];
-
-const PARTNERS = [
-  ['Carleton News', 'Mer Bleue pilot', '3XMAG’s Mer Bleue pilot featured by Carleton News.'],
-  ['', '', ''],
-  ['', '', ''],
-];
+].map((field) => ({ ...field, person: i + 1 })));
 
 // ── 3D viewer chapters ──────────────────────────────────────────────────────
 
@@ -218,13 +206,12 @@ export const SEO_PAGES = [
   ['about', 'About', 'About Us | 3XMAG Technologies Inc.', '3XMAG Technologies Inc. is an Ottawa-based geophysics and subsurface-intelligence company. We combine UAV-enabled surveying, geophysical processing and technical interpretation to support mining and energy, defence, and environmental decisions.'],
   ['procedures', 'Procedures', 'Survey Procedures | 3XMAG', 'Survey design, field acquisition, processing, interpretation and decision-ready delivery from 3XMAG.'],
   ['methods', 'Methods', 'UAV Magnetometry & Geophysical Methods | 3XMAG', 'UAV magnetometry, survey planning, geophysical processing, GIS and technical interpretation from 3XMAG.'],
-  ['method-uav-mag', 'UAV Magnetometry', 'UAV Magnetometry | 3XMAG', 'Controlled UAV survey lines, processing and interpretation to map magnetic patterns and prioritize anomalies.'],
+  ['method-uav-mag', 'UAV Magnetometry', 'UAV Magnetometry | 3XMAG', 'Controlled UAV survey lines, processing and interpretation to map magnetic patterns and prioritise anomalies.'],
   ['method-lidar', 'Complementary Methods', 'Complementary Geophysical Methods | 3XMAG', 'Ground magnetometry, gravity surveying or audio-magnetotellurics, defined in project scoping.'],
   ['method-radiometrics', 'Research & Development', 'Research and Development | 3XMAG', 'Sensor integration and more automated processing are ongoing development priorities.'],
   ['client-mining', 'Mining & Energy', 'Mining & Energy Geophysics | 3XMAG', 'Regional and focused magnetic surveys, processing and interpretation for mining and energy projects.'],
   ['client-defense', 'Defence', 'Defence Geophysics & Field Validation | 3XMAG', 'UAV-enabled magnetometry for the investigation of potential buried ferrous targets, with field pilots and validation.'],
   ['client-env', 'Environmental Monitoring', 'Environmental Geophysics | 3XMAG', 'UAV geophysics and spatial interpretation for hydrological investigations and sensitive-site assessment.'],
-  ['client-collab', 'Cross-sector', 'Cross-sector & Research Enquiries | 3XMAG', 'Controlled trials, reference datasets and field-validation opportunities.'],
   ['case-studies', 'Case Studies', 'Geophysical Case Studies & Field Pilots | 3XMAG', 'Selected project summaries and technical context from 3XMAG.'],
   ['contact', 'Contact', 'Discuss a Project | 3XMAG', 'Share your objective, general location and intended timeline. 3XMAG will assess method fit with you.'],
 ];
@@ -237,7 +224,8 @@ const tab = (id, label, route, anchor, fields) => ({ id, label, route, anchor, f
 const LOREM_SHORT = 'Method selection, operational planning and acquisition organised around the project objective.';
 const LOREM_LONG = 'We design geophysical investigations around the decision you need to make, from survey design and field acquisition to processing, interpretation and decision-ready delivery.';
 
-export const EDITOR_SECTIONS = [
+// Fields by topic. Where each one appears in the editor is decided in editorLayout.js.
+const BY_TOPIC = [
   {
     id: 'header', label: 'Header & Branding', description: 'Logos and navigation menu',
     tabs: [tab('main', 'Header', 'home', 'top', [
@@ -253,15 +241,14 @@ export const EDITOR_SECTIONS = [
     ])],
   },
   {
-    id: 'hero', label: 'Home / Hero', description: 'Landing headline, badges, buttons and backdrop',
+    id: 'hero', label: 'Home / Hero', description: 'Landing headline, banner and backdrop',
     tabs: [
       tab('main', 'Hero', 'home', 'hero', [
-        image('home.hero.bg_image', 'Hero cinematic backdrop photo', '/hero-bg.png', '3XMAG survey drone flying over terrain', 'hero', SIZE.hero),
+        image('home.hero.bg_image', 'Hero cinematic backdrop photo', '/hero-bg.png', 'Survey drone flying over terrain', 'hero', SIZE.hero),
         long('home.hero.title', 'Main headline', 'Geophysical intelligence for informed subsurface decisions.', { max: 80, help: 'Each new line starts a new headline line.' }),
         meta('home.hero.cta_project', 'Home tile that opens the inquiry form: label', 'Discuss a project'),
-        meta('home.hero.badge_autonomy', 'Badge: capability', 'AUTONOMOUS UAV GEOPHYSICS'),
-        meta('home.hero.badge_est', 'Badge: founded', 'EST. 2018'),
-        meta('home.hero.location', 'Badge: location', 'OTTAWA, CANADA'),
+        // keeps its old name so a photo already uploaded stays in place
+        image('industries.collab.photo', 'Home tile that opens the inquiry form: photo', '/sector-collab.png', 'Applied research work', 'industries', SIZE.hero),
       ]),
       tab('banner', 'Call-to-action banner', 'home', 'contact', [
         text('wizard.header_title', 'Banner headline (all pages)', 'What do you need to understand about your site?', { max: 90 }),
@@ -273,47 +260,26 @@ export const EDITOR_SECTIONS = [
     ],
   },
   {
-    id: 'about', label: 'About Us', description: 'Story, mission, team, values and partners',
+    id: 'about', label: 'About Us', description: 'Story, mission and team',
     tabs: [
       tab('story', 'Story & Mission', 'about', 'about', [
-        image('about.feature_photo', 'Origin story field survey photo', '/about-drone-field.png', '3XMAG UAV survey drone flying over Canadian Shield terrain', 'other', SIZE.hero),
+        image('about.feature_photo', 'Origin story field survey photo', '/about-drone-field.png', 'UAV survey drone over forested terrain', 'other', SIZE.hero),
         image('about.sensor_photo', 'Sensor array detail photo', '/about-sensor-detail.png', 'Triaxial magnetometer sensor on UAV boom', 'other', SIZE.tile),
-        image('about.banner_photo', 'Wide banner photo', '/about-drone-field.png', 'Aerial survey operations', 'other', SIZE.hero),
-        meta('about.label', 'Page label', 'About 3XMAG'),
-        text('about.title', 'Page title', 'Pioneering High-Resolution Aerial Diagnostics', { max: 70 }),
-        long('about.subtitle', 'Page subtitle', '3XMAG Technologies Inc. is an Ottawa-based geophysics and subsurface-intelligence company. We combine UAV-enabled surveying, geophysical processing and technical interpretation to support mining and energy, defence, and environmental decisions.'),
+        text('about.title', 'Page title', 'Who We Are', { max: 70 }),
+        long('about.subtitle', 'Introduction above the story boxes', '3XMAG Technologies Inc. is an Ottawa-based geophysics and subsurface-intelligence company. We combine UAV-enabled surveying, geophysical processing and technical interpretation to support mining and energy, defence, and environmental decisions.'),
         text('about.story_heading', 'Story heading', 'Built on Field Experience'),
         long('about.story', 'Company story', '3XMAG grew from a background in geophysical exploration and the practical challenge of collecting useful data in demanding environments. That experience continues through survey delivery, sensor integration and collaborative field validation.'),
         text('about.mission_heading', 'Focus heading', 'Our Focus'),
         long('about.mission', 'Focus statement', '3XMAG Technologies Inc. is an Ottawa-based geophysics company combining field-survey experience with product development and applied research. Our focus is practical subsurface information for mining and energy, defence and environmental applications.'),
         list('about.mission_points', 'Focus points', ['Mining and energy', 'Defence', 'Environmental applications']),
         meta('about.sensor_caption', 'Sensor photo caption', 'Triaxial magnetometer'),
-        long('about.banner_text', 'Wide banner text', 'Geophysics and\nsubsurface intelligence'),
       ]),
       tab('team', 'Team', 'about', 'about-team', [
-        meta('about.team_badge', 'Section label', 'Leadership'),
-        text('about.team_heading', 'Section heading', 'Founder'),
+        text('about.team_heading', 'Section heading', 'Founder', { help: '"Founder" changes to "Team" on its own once you add another person. Any other heading you type stays as written.' }),
         long('about.team_subtitle', 'Section subtitle', 'Applied R&D, UAV sensing and tools for geophysical investigation.'),
         ...teamFields,
-      ]),
-      tab('values', 'Core Values', 'about', 'about-values', [
-        meta('about.values_badge', 'Section label', 'Core Principles'),
-        text('about.values_heading', 'Section heading', 'How We Work'),
-        ...VALUES.flatMap(([t, d], i) => [
-          text(`about.val${i + 1}_title`, `Value ${i + 1}: title`, t),
-          long(`about.val${i + 1}_desc`, `Value ${i + 1}: description`, d),
-        ]),
-      ]),
-      tab('partners', 'Partnerships', 'about', 'about-partners', [
-        meta('about.partners_badge', 'Section label', 'Resources'),
-        text('about.partners_heading', 'Section heading', 'Media Reference'),
-        long('about.partners_subtitle', 'Section subtitle', 'Read about the field investigation and the development of UAV-enabled geophysics.'),
-        ...PARTNERS.flatMap(([org, project, summary], i) => [
-          text(`about.partner${i + 1}_org`, `Partner ${i + 1}: organisation`, org),
-          meta(`about.partner${i + 1}_project`, `Partner ${i + 1}: project`, project),
-          long(`about.partner${i + 1}_summary`, `Partner ${i + 1}: summary`, summary),
-          meta(`about.partner${i + 1}_url`, `Partner ${i + 1}: link (https://)`, i === 0 ? 'https://carleton.ca/news/story/3xmag-drones-mer-bleue-bog/' : ''),
-        ]),
+        // set with the Move up and Move down buttons, so it has no box of its own
+        text('about.team_order', 'Order of people', '', { card: 'hidden' }),
       ]),
     ],
   },
@@ -395,6 +361,7 @@ export const EDITOR_SECTIONS = [
         text('cases.page.title', 'Page title', 'Geophysical Case Studies & Survey Deliverables'),
         long('cases.page.intro', 'Page introduction', 'Explore selected case studies and explanations of our survey approach, interpretation process and application limits.'),
         text('cases.page.related', 'Heading on industry pages', 'Related Case Studies'),
+        long('cases.page.related_text', 'Text under the heading', ''),
       ]),
     ],
   },
@@ -469,6 +436,137 @@ export const EDITOR_SECTIONS = [
   },
 ];
 
+// Fixed wording that used to be written into the pages. These show only in certain states (a form step, a message,
+// an open window), so they are marked `later` for the content check.
+const SMALL_TEXT = [
+  image('header.favicon', 'Browser tab icon', '', 'Browser tab icon', 'brand', 'Square PNG or SVG, about 64 × 64', { note: 'Shown on the browser tab.' }),
+  meta('hardware.drone.wingspan_label', 'Wingspan: name', 'Wingspan'),
+  meta('hardware.drone.endurance_label', 'Endurance: name', 'Endurance'),
+  meta('hardware.drone.payload_capacity_label', 'Payload: name', 'Payload'),
+  meta('hardware.drone.noise_compensation_label', 'Noise compensation: name', 'Noise compensation'),
+  meta('hardware.drone.flight_speed_label', 'Survey speed: name', 'Survey speed'),
+  ...VIEWER_TEXT.map(([name, , label, def, kind]) => (def.length > 60 ? long : text)(viewerKey(name), label, def,
+    kind === 'figure' ? { help: 'A figure from the model behind the illustration. Change it only if it is still true.' } : {})),
+  text('map.filter_all', 'Filter: all projects', 'All Projects'),
+  text('map.label_mining', 'Name: mining', 'Mining & Energy'),
+  text('map.label_defense', 'Name: defence', 'Defence'),
+  text('map.label_env', 'Name: environmental', 'Environmental Monitoring'),
+  text('map.recenter', 'Recenter button', 'Recenter'),
+  text('map.position_label', 'Pin details: position label', 'Map position'),
+  text('map.precision_regional', 'Position wording: regional', 'Regional (approximate)'),
+  text('map.precision_local', 'Position wording: local', 'Local area'),
+  text('map.precision_exact', 'Position wording: exact', 'Exact site'),
+  text('map.read_study', 'Pin details: case study link', 'Read case study'),
+  text('cases.filter_all', 'Filter: all', 'All'),
+  text('cases.filter_mining', 'Filter: mining', 'Mining & Energy'),
+  text('cases.filter_defense', 'Filter: defence', 'Defence'),
+  text('cases.filter_env', 'Filter: environmental', 'Environmental Monitoring'),
+  text('cases.notice_loading', 'While loading', 'Loading case studies…'),
+  text('cases.notice_error', 'Cannot load', 'Case studies are temporarily unavailable. Please try again shortly.'),
+  text('cases.notice_missing', 'Case study removed', 'That case study is no longer available.'),
+  text('cases.notice_empty', 'None in a sector', 'No case studies in this sector yet.'),
+  text('cases.article.back', 'Back button', 'All case studies'),
+  text('cases.article.image_credit', 'Word before the image credit', 'Image'),
+  text('cases.article.fact_organization', 'Organization', 'Organization'),
+  text('cases.article.fact_sector', 'Sector', 'Sector'),
+  text('cases.article.fact_method', 'Survey method', 'Survey method'),
+  text('cases.article.fact_tags', 'Method tags', 'Method tags'),
+  text('cases.article.fact_location', 'Location', 'Location'),
+  text('cases.article.fact_date', 'Survey date', 'Survey date'),
+  text('cases.article.fact_altitude', 'Flight altitude', 'Flight altitude'),
+  text('cases.article.fact_sensor', 'Sensor array', 'Sensor array'),
+  text('cases.article.fact_attribution', 'Attribution', 'Attribution'),
+  text('cases.article.limits', 'Limits heading', 'Limits'),
+  text('cases.article.slider_photo', 'Slider: left word', 'Survey photo'),
+  text('cases.article.slider_heatmap', 'Slider: right word', 'Heatmap'),
+  text('cases.article.map_caption', 'Caption when the map has no description', 'Magnetic survey map'),
+  text('wizard.step1_label', 'Step 1 name', 'Contact'),
+  text('wizard.step2_label', 'Step 2 name', 'Organization'),
+  text('wizard.step3_label', 'Step 3 name', 'Project Scope'),
+  text('wizard.step4_label', 'Step 4 name', 'Requirements'),
+  text('wizard.step5_label', 'Step 5 name', 'Additional'),
+  text('wizard.step_counter', 'Step counter ({step} and {total} are filled in)', 'Step {step} of {total}'),
+  text('wizard.optional', 'Mark on optional questions', '(Optional)'),
+  text('wizard.back', 'Back button', 'Back'),
+  text('wizard.continue', 'Continue button', 'Continue'),
+  text('wizard.send', 'Send button', 'Send project enquiry'),
+  text('wizard.submitting', 'While sending', 'Submitting…'),
+  text('wizard.uploading', 'While uploading ({done} and {total})', 'Uploading files ({done} of {total})…'),
+  long('wizard.restored', 'Restored answers notice', 'We restored the answers you saved on this device. Files and the marketing choice are not saved, so please add them again if needed.'),
+  text('wizard.start_over', 'Start over button', 'Start over'),
+  text('wizard.error_name', 'Missing name', 'Your name is required.'),
+  text('wizard.error_email', 'Missing email', 'Email address is required.'),
+  text('wizard.error_email_invalid', 'Wrong email', 'Please provide a valid email address.'),
+  text('wizard.error_industry', 'Missing industry', 'Industry selection is required.'),
+  text('wizard.error_domain', 'Wrong website', 'Enter a website domain such as example.com, or leave blank.'),
+  text('wizard.error_objective', 'Missing objective', 'Project objective is required.'),
+  text('wizard.error_location', 'Missing location', 'General location is required.'),
+  text('wizard.error_timeline', 'Missing timeline', 'Choose a desired timeline.'),
+  text('wizard.error_incomplete', 'Form not complete', 'Please complete the highlighted fields before submitting.'),
+  text('wizard.name_label', 'Name: question', 'Full Name *'),
+  text('wizard.name_placeholder', 'Name: grey example', 'Your name'),
+  text('wizard.email_label', 'Email: question', 'Work Email *'),
+  text('wizard.email_placeholder', 'Email: grey example', 'name@company.com'),
+  text('wizard.phone_label', 'Phone: question', 'Phone Number'),
+  text('wizard.contact_method_label', 'Contact method: question', 'Preferred Contact Method'),
+  text('wizard.contact_none', 'Contact method: no choice', 'No preference'),
+  text('wizard.contact_1', 'Contact method: choice 1', 'Email'),
+  text('wizard.contact_2', 'Contact method: choice 2', 'Phone'),
+  text('wizard.contact_3', 'Contact method: choice 3', 'Either'),
+  text('wizard.organization_label', 'Organisation: question', 'Organisation'),
+  text('wizard.organization_placeholder', 'Organisation: grey example', 'Your organisation'),
+  text('wizard.website_label', 'Website: question', 'Company Website'),
+  text('wizard.website_placeholder', 'Website: grey example', 'e.g. example.com'),
+  text('wizard.job_label', 'Job title: question', 'Job Title'),
+  text('wizard.job_placeholder', 'Job title: grey example', 'e.g. Exploration Manager'),
+  text('wizard.industry_label', 'Industry: question', 'Industry *'),
+  text('wizard.industry_placeholder', 'Industry: before choosing', 'Select your industry'),
+  text('wizard.industry_1', 'Industry: choice 1', 'Mining & Energy'),
+  text('wizard.industry_2', 'Industry: choice 2', 'Defence'),
+  text('wizard.industry_3', 'Industry: choice 3', 'Environmental Monitoring'),
+  text('wizard.industry_4', 'Industry: choice 4', 'Cross-sector or research enquiry'),
+  text('wizard.objective_label', 'Objective: question', 'Project Objective *'),
+  text('wizard.location_label', 'Location: question', 'General Location *'),
+  text('wizard.timeline_label', 'Timeline: question', 'Desired Timeline *'),
+  text('wizard.timeline_placeholder', 'Timeline: before choosing', 'Select timeline'),
+  text('wizard.timeline_1', 'Timeline: choice 1 (shows the date box)', 'Known date'),
+  text('wizard.timeline_2', 'Timeline: choice 2', 'Flexible'),
+  text('wizard.timeline_3', 'Timeline: choice 3', 'Exploring options'),
+  text('wizard.date_label', 'Date: question', 'Date'),
+  text('wizard.budget_label', 'Budget: question', 'Budget, if known'),
+  text('wizard.budget_placeholder', 'Budget: before choosing', 'Select, if you wish'),
+  text('wizard.budget_1', 'Budget: choice 1', 'Not yet defined'),
+  text('wizard.budget_2', 'Budget: choice 2', 'Under $25,000'),
+  text('wizard.budget_3', 'Budget: choice 3', '$25,000 – $50,000'),
+  text('wizard.budget_4', 'Budget: choice 4', '$50,000 – $100,000'),
+  text('wizard.budget_5', 'Budget: choice 5', '$100,000 – $250,000'),
+  text('wizard.budget_6', 'Budget: choice 6', '$250,000+'),
+  text('wizard.file_label', 'File: question', 'Area-of-Interest File'),
+  long('wizard.file_help', 'File: explanation', 'If you have a boundary file you can share, drop it here: a KMZ, a KML or a ZIP. A shapefile has several parts, so zip them together into one ZIP file. Do not upload restricted or confidential files.'),
+  text('wizard.file_drag', 'File box: invitation', 'Drag and drop your file here, or'),
+  text('wizard.file_browse', 'File box: browse word', 'browse'),
+  text('wizard.file_dropping', 'File box: while dragging', 'Drop to add your file'),
+  text('wizard.file_rules', 'File box: rules ({size} is filled in)', 'KMZ · KML · ZIP — one file, up to {size}'),
+  text('wizard.services_label', 'Services: question', 'Services of Interest'),
+  text('wizard.service_1', 'Service 1', 'UAV magnetometry'),
+  text('wizard.service_2', 'Service 2', 'Survey design and feasibility'),
+  text('wizard.service_3', 'Service 3', 'Geophysical processing and GIS'),
+  text('wizard.service_4', 'Service 4', 'Technical interpretation'),
+  text('wizard.service_5', 'Service 5', 'Complementary methods'),
+  text('wizard.service_6', 'Service 6', 'Research and development'),
+  text('wizard.message_label', 'Message: question', 'Message'),
+  long('wizard.consent_text', 'Marketing consent sentence (saved with each enquiry)', 'I would like to receive occasional news and updates from 3XMAG Technologies by email. I can unsubscribe at any time.'),
+  long('wizard.consent_note', 'Note under the consent', 'Optional. Submitting this inquiry does not subscribe you to marketing communications.'),
+  text('wizard.success_thanks', 'Thank-you line ({name} is filled in)', 'Thank you, {name}.'),
+  text('wizard.success_file', 'Line shown when a file was sent', 'We received your file.'),
+  text('wizard.reference_label', 'Reference label', 'Your reference:'),
+  text('wizard.reference_note', 'Reference note', 'Quote it if you contact us about this request.'),
+  text('wizard.another', 'Send another button', 'Send Another Enquiry'),
+  text('footer.contact_label', 'Word before the email', 'Contact'),
+  text('footer.phone_label', 'Word before the phone number', 'Phone'),
+  text('procedures.step_word', 'Word before the milestone number', 'Step'),
+].map((field) => ({ ...field, later: true }));
+
 /** The "Global & SEO" screen. */
 export const GLOBAL_GROUPS = [
   {
@@ -482,7 +580,6 @@ export const GLOBAL_GROUPS = [
       text('footer.address', 'Tagline and location', 'Geophysics and subsurface intelligence. · Ottawa, Canada'),
       text('footer.email', 'Contact email', 'pablo@3xmag.ca'),
       text('footer.phone', 'Phone', '', { suggestion: 'Shown only when filled in' }),
-      text('footer.compliance', 'Industries line', 'Industries: Mining & Energy · Defence · Environmental Monitoring'),
       text('footer.copyright', 'Copyright line', '© {year} 3XMAG Technologies Inc. All rights reserved.', { help: '{year} is replaced with the current year.' }),
     ],
   },
@@ -493,6 +590,32 @@ export const GLOBAL_GROUPS = [
     ],
   })),
 ];
+
+const DEFINED = new Map([...BY_TOPIC.flatMap((s) => s.tabs.flatMap((t) => t.fields)), ...SMALL_TEXT].map((f) => [f.key, f]));
+const GLOBAL = new Map(GLOBAL_GROUPS.flatMap((g) => g.fields).map((f) => [f.key, f]));
+
+// one entry of a layout box: "name", or "+name" for a field that belongs to another tab or to Global & SEO
+const boxField = (entry) => {
+  const shared = entry.startsWith('+');
+  const key = shared ? entry.slice(1) : entry;
+  const field = DEFINED.get(key) || (shared ? GLOBAL.get(key) : undefined);
+  if (!field) throw new Error(`The editor layout names a field that does not exist: ${key}`);
+  return { ...field, shared };
+};
+
+/** The editor: pages -> tabs. `boxes` is what a tab shows; `fields` are the ones that belong to it. */
+export const EDITOR_SECTIONS = editorLayout({ chapters: CHAPTERS, teamKeys: [...teamFields.map((f) => f.key), 'about.team_order'] })
+  .map((section) => ({
+    ...section,
+    tabs: section.tabs.map(({ groups, ...info }) => {
+      const boxes = groups.map(([title, entries]) => ({ title, fields: entries.map(boxField) }));
+      return { ...info, boxes, fields: boxes.flatMap((box) => box.fields).filter((f) => !f.shared) };
+    }),
+  }));
+
+const placed = new Set(EDITOR_SECTIONS.flatMap((s) => s.tabs.flatMap((t) => t.fields.map((f) => f.key))));
+const unplaced = [...DEFINED.keys()].filter((key) => !placed.has(key));
+if (unplaced.length) throw new Error(`Fields with no place in the editor: ${unplaced.join(', ')}`);
 
 // ── flat registry ───────────────────────────────────────────────────────────
 

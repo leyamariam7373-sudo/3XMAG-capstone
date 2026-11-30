@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
 import {
-  EDITOR_SECTIONS, GLOBAL_GROUPS, FIELDS, IMAGE_FIELDS, GALLERY_FILTERS, storeSectionFor,
+  EDITOR_SECTIONS, GLOBAL_GROUPS, FIELDS, IMAGE_FIELDS, GALLERY_FILTERS, storeSectionFor, teamOrder,
 } from '../../content/siteContentSchema.js';
 import { getItem, listChanges, readValue } from '../../content/contentModel.js';
 import { ImageField, TextField } from './content/fields';
@@ -9,7 +9,7 @@ import PreviewPane, { DEVICES } from './content/PreviewPane';
 import { prepareImage } from './content/imageFile.js';
 import './content/contentManager.css';
 import {
-  LayoutList, Images, Globe, Send, Eye, EyeOff, Monitor, Tablet, Smartphone, CheckCircle2, AlertTriangle, X, ArrowRight,
+  LayoutList, Images, Globe, Send, Eye, EyeOff, Monitor, Tablet, Smartphone, CheckCircle2, AlertTriangle, X, ArrowRight, ArrowUp, ArrowDown, ChevronDown,
 } from 'lucide-react';
 
 const MODES = [
@@ -20,35 +20,34 @@ const MODES = [
 
 const DEVICE_ICONS = { desktop: Monitor, tablet: Tablet, mobile: Smartphone };
 
-const CARDS = [
-  { id: 'media', title: 'Visual Media & Photos', className: 'cms-media' },
-  { id: 'copy', title: 'Headlines & Copy', className: 'cms-stack' },
-  { id: 'meta', title: 'Metrics, Badges & CTAs', className: 'cms-compact' },
-];
 
 // A field with its store section, as the controls expect it.
 const withSection = (field) => ({ ...field, section: storeSectionFor(field.key) });
 
-const sectionTarget = (sectionId, tabId) => {
+// Where the preview goes for a tab. A tab about the single case study page opens the first published one.
+const sectionTarget = (sectionId, tabId, projects = []) => {
   const section = EDITOR_SECTIONS.find((s) => s.id === sectionId);
   const tab = section.tabs.find((t) => t.id === tabId) || section.tabs[0];
-  return { route: tab.route, anchor: tab.anchor };
+  const slug = tab.firstCase ? projects.find((p) => p.show_on_map && p.slug && p.case_study_type !== 'none')?.slug : undefined;
+  return { route: tab.route, anchor: tab.anchor, slug };
 };
 
 export default function WebsiteContentView() {
-  const { siteContent, updateContentDraft, discardContentDraft, publishAllContent, storageWarning } = usePortalMockState();
+  const { siteContent, updateContentDraft, discardContentDraft, publishAllContent, storageWarning, projectsApi } = usePortalMockState();
 
   const [mode, setMode] = useState('editor');
-  const [sectionId, setSectionId] = useState('hero');
-  const [tabId, setTabId] = useState('main');
+  const [sectionId, setSectionId] = useState('header');
+  const [tabId, setTabId] = useState('logos');
+  const [openPage, setOpenPage] = useState('header'); // the page whose parts are listed in the side list
   const [galleryFilter, setGalleryFilter] = useState('all');
   const [previewOpen, setPreviewOpen] = useState(true);
   const [device, setDevice] = useState('desktop');
-  const [target, setTarget] = useState(() => sectionTarget('hero', 'main'));
+  const [target, setTarget] = useState(() => sectionTarget('header', 'logos'));
   const [notice, setNotice] = useState(null); // { text, error }
   const [changesOpen, setChangesOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [jumpKey, setJumpKey] = useState(null);
+  const [openedPeople, setOpenedPeople] = useState([]); // team places opened for editing
 
   const changes = useMemo(() => listChanges(siteContent), [siteContent]);
   const section = EDITOR_SECTIONS.find((s) => s.id === sectionId);
@@ -72,7 +71,12 @@ export default function WebsiteContentView() {
   }, [jumpKey, mode, sectionId, tabId]);
 
   /* ── content changes (the preview pane forwards every change to the frame) ── */
-  const handleDraftChange = (sec, key, value) => updateContentDraft(sec, key, value);
+  const handleDraftChange = (sec, key, value) => {
+    // a person being edited stays listed, even while their boxes are empty
+    const person = FIELDS[key]?.person;
+    if (person) setOpenedPeople((list) => (list.includes(person) ? list : [...list, person]));
+    updateContentDraft(sec, key, value);
+  };
   const handleAltChange = (sec, key, alt) => updateContentDraft(sec, key, undefined, alt);
 
   const handleImageUpload = async (file, sec, key) => {
@@ -102,7 +106,15 @@ export default function WebsiteContentView() {
     const t = nextTab || chosen.tabs[0].id;
     setSectionId(nextSection);
     setTabId(t);
-    setTarget(sectionTarget(nextSection, t));
+    setOpenPage(nextSection);
+    setTarget(sectionTarget(nextSection, t, projectsApi?.items));
+  };
+
+  // Clicking a page opens or closes its list of parts; opening another page goes to its first part.
+  const togglePage = (page) => {
+    if (page.tabs.length > 1 && openPage === page.id) setOpenPage(null);
+    else if (page.id === sectionId) setOpenPage(page.id);
+    else openSection(page.id);
   };
 
   const jumpTo = (field) => {
@@ -128,14 +140,44 @@ export default function WebsiteContentView() {
       : <TextField key={f.key} field={f} item={item} onChange={handleDraftChange} />;
   };
 
-  const galleryImages = IMAGE_FIELDS.filter((f) => galleryFilter === 'all' || f.gallery === galleryFilter);
+  // Team places are listed once they hold something, or after "Add team member" is pressed.
+  const personFields = (n) => EDITOR_SECTIONS.flatMap((s) => s.tabs.flatMap((t) => t.fields)).filter((f) => f.person === n);
+  const personInUse = (n) => openedPeople.includes(n) || personFields(n).some((f) => f.def || readValue(siteContent, f.key, 'editor'));
+  const listedImages = IMAGE_FIELDS.filter((f) => !f.person || personInUse(f.person));
+  const galleryImages = listedImages.filter((f) => galleryFilter === 'all' || f.gallery === galleryFilter);
+
+  const people = [...new Set(tab.fields.filter((f) => f.person).map((f) => f.person))];
+  const nextPerson = people.find((n) => !personInUse(n));
+  // the people on screen, in the order the website shows them
+  const shownPeople = teamOrder(readValue(siteContent, 'about.team_order', 'editor')).filter((n) => people.includes(n) && personInUse(n));
+  const saveOrder = (list) => {
+    // nothing needs saving while people are still in the order they were added
+    const asAdded = list.every((n, i) => i === 0 || n > list[i - 1]);
+    updateContentDraft(storeSectionFor('about.team_order'), 'about.team_order', asAdded ? '' : list.join(','));
+  };
+  const movePerson = (n, step) => {
+    const list = [...shownPeople];
+    const from = list.indexOf(n);
+    [list[from], list[from + step]] = [list[from + step], list[from]];
+    saveOrder(list);
+  };
+  const addPerson = (n) => {
+    setOpenedPeople((list) => [...list, n]);
+    saveOrder([...shownPeople, n]); // new people go to the end
+  };
+  const removePerson = (n) => {
+    personFields(n).forEach((f) => updateContentDraft(storeSectionFor(f.key), f.key, ''));
+    setOpenedPeople((list) => list.filter((x) => x !== n));
+    saveOrder(shownPeople.filter((x) => x !== n));
+  };
+  // inside a person's own card the labels do not need to say which person
+  const shortLabel = (f) => (f.type === 'image' ? 'Photo' : f.label.replace(/^Person \d+: /, '').replace(/^./, (ch) => ch.toUpperCase()));
 
   return (
     <div className="cms">
       <div className="portal-page-header" style={{ marginBottom: 0 }}>
         <div>
           <h1>Website Content</h1>
-          <p className="portal-page-subtitle">Edit every headline, paragraph and photo, preview it, then publish.</p>
         </div>
       </div>
 
@@ -161,8 +203,8 @@ export default function WebsiteContentView() {
               {Object.entries(DEVICES).map(([id, d]) => {
                 const Icon = DEVICE_ICONS[id];
                 return (
-                  <button key={id} type="button" className={device === id ? 'is-active' : ''} onClick={() => setDevice(id)} title={`${d.label} (${d.width ? `${d.width}px` : '100%'})`}>
-                    <Icon size={13} /> {d.width ? `${d.width}px` : '100%'}
+                  <button key={id} type="button" className={device === id ? 'is-active' : ''} onClick={() => setDevice(id)} title={`${d.label}: ${d.width} × ${d.height} screen`}>
+                    <Icon size={13} /> {d.label}
                   </button>
                 );
               })}
@@ -191,26 +233,39 @@ export default function WebsiteContentView() {
           <nav className="cms-panel cms-nav" aria-label="Content navigation">
             {mode === 'editor' && (
               <>
-                <div className="cms-nav-title">Site sections</div>
-                {EDITOR_SECTIONS.map((s) => (
-                  <button key={s.id} type="button" className={s.id === sectionId ? 'is-active' : ''} onClick={() => openSection(s.id)}>{s.label}</button>
-                ))}
+                {EDITOR_SECTIONS.map((s) => {
+                  const many = s.tabs.length > 1;
+                  const open = many && openPage === s.id;
+                  const current = s.id === sectionId;
+                  return (
+                    <div className="cms-page" key={s.id}>
+                      <button type="button" className={current ? (many ? 'is-current' : 'is-active') : ''} aria-expanded={many ? open : undefined} onClick={() => togglePage(s)}>
+                        {s.label}{many && <ChevronDown size={13} aria-hidden="true" />}
+                      </button>
+                      {open && (
+                        <div className="cms-subnav">
+                          {s.tabs.map((t) => (
+                            <button key={t.id} type="button" className={current && t.id === tab.id ? 'is-active' : ''} onClick={() => openSection(s.id, t.id)}>{t.label}</button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </>
             )}
             {mode === 'gallery' && (
               <>
-                <div className="cms-nav-title">Filter images</div>
                 {GALLERY_FILTERS.map((f) => (
                   <button key={f.id} type="button" className={f.id === galleryFilter ? 'is-active' : ''} onClick={() => setGalleryFilter(f.id)}>
                     {f.label}
-                    <small>{f.id === 'all' ? IMAGE_FIELDS.length : IMAGE_FIELDS.filter((i) => i.gallery === f.id).length}</small>
+                    <small>{f.id === 'all' ? listedImages.length : listedImages.filter((i) => i.gallery === f.id).length}</small>
                   </button>
                 ))}
               </>
             )}
             {mode === 'global' && (
               <>
-                <div className="cms-nav-title">Global settings</div>
                 {GLOBAL_GROUPS.map((g) => (
                   <button key={g.id} type="button" onClick={() => openGlobalGroup(g)}>{g.label}</button>
                 ))}
@@ -223,59 +278,77 @@ export default function WebsiteContentView() {
             {mode === 'editor' && (
               <>
                 <header>
-                  <h2>{section.label}</h2>
-                  <p>{section.description}</p>
+                  <h2>{section.tabs.length > 1 ? `${section.label} › ${tab.label}` : section.label}</h2>
                 </header>
-                {section.tabs.length > 1 && (
-                  <div className="cms-tabs">
-                    {section.tabs.map((t) => (
-                      <button key={t.id} type="button" className={t.id === tab.id ? 'is-active' : ''} onClick={() => openSection(section.id, t.id)}>{t.label}</button>
-                    ))}
-                  </div>
-                )}
-                {CARDS.map((card) => {
-                  const fields = tab.fields.filter((f) => f.card === card.id);
-                  if (!fields.length) return null;
-                  return (
-                    <div className="cms-card" key={card.id}>
-                      <h3>{card.title}</h3>
-                      <div className={card.className}>{fields.map(control)}</div>
+                {tab.boxes.map(({ title, fields }) => {
+                  const shown = fields.filter((f) => !f.person && f.card !== 'hidden');
+                  return shown.length === 0 ? null : (
+                    <div className="cms-card" key={title}>
+                      <h3>{title}</h3>
+                      <div className="cms-stack">{shown.map(control)}</div>
                     </div>
                   );
                 })}
+                {shownPeople.map((n, i) => (
+                  <div className="cms-card" key={`person-${n}`}>
+                    <h3>{readValue(siteContent, `about.team${n}_name`, 'draft') || 'New person'}</h3>
+                    {shownPeople.length > 1 && (
+                      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                        <button type="button" className="p-btn p-btn-secondary p-btn-sm" disabled={i === 0} onClick={() => movePerson(n, -1)}><ArrowUp size={12} /> Move up</button>
+                        <button type="button" className="p-btn p-btn-secondary p-btn-sm" disabled={i === shownPeople.length - 1} onClick={() => movePerson(n, 1)}><ArrowDown size={12} /> Move down</button>
+                      </div>
+                    )}
+                    <div className="cms-stack">{tab.fields.filter((f) => f.person === n).map((f) => control({ ...f, label: shortLabel(f) }))}</div>
+                    {/* the first place has built-in text, so it is edited rather than removed */}
+                    {!tab.fields.some((f) => f.person === n && f.def) && (
+                      <button type="button" className="p-btn p-btn-secondary p-btn-sm" style={{ alignSelf: 'flex-start', marginTop: 12 }} onClick={() => removePerson(n)}>Remove this person</button>
+                    )}
+                  </div>
+                ))}
+                {people.length > 0 && (
+                  <div className="cms-card">
+                    {nextPerson
+                      ? <button type="button" className="p-btn p-btn-primary p-btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => addPerson(nextPerson)}>Add team member</button>
+                      : <p className="cms-help">All {people.length} team places are in use.</p>}
+                  </div>
+                )}
               </>
             )}
 
             {mode === 'gallery' && (
               <>
                 <header>
-                  <h2>All Media / Image Switcher</h2>
-                  <p>{galleryImages.length} image{galleryImages.length === 1 ? '' : 's'}. Click or drop a file on any card to replace it.</p>
+                  <h2>Media Gallery</h2>
                 </header>
-                <div className="cms-media">
-                  {galleryImages.map((field) => {
-                    const f = withSection(field);
-                    return (
-                      <div className="cms-card" key={f.key}>
-                        <ImageField
-                          field={f}
-                          item={getItem(siteContent, f.key)}
-                          onImageUpload={handleImageUpload}
-                          onAltChange={handleAltChange}
-                          onReset={handleResetImage}
-                          footer={(
-                            <>
-                              <span className="cms-gallery-tag">{FIELDS[f.key].editor.tabLabel} · {FIELDS[f.key].editor.sectionLabel}</span>
-                              <button type="button" className="p-btn p-btn-secondary p-btn-sm" onClick={() => jumpTo(FIELDS[f.key])}>
-                                Jump to section in editor <ArrowRight size={12} />
-                              </button>
-                            </>
-                          )}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
+                {[...new Set(galleryImages.map((f) => `${FIELDS[f.key].editor.sectionLabel} · ${FIELDS[f.key].editor.tabLabel}`))].map((where) => (
+                  <div className="cms-gallery-group" key={where}>
+                    <h3>{where}</h3>
+                    <div className="cms-media">
+                      {galleryImages.filter((f) => `${FIELDS[f.key].editor.sectionLabel} · ${FIELDS[f.key].editor.tabLabel}` === where).map((field) => {
+                        const f = withSection(field);
+                        return (
+                          <div className="cms-card" key={f.key}>
+                            <ImageField
+                              field={f}
+                              item={getItem(siteContent, f.key)}
+                              onImageUpload={handleImageUpload}
+                              onAltChange={handleAltChange}
+                              onReset={handleResetImage}
+                              footer={(
+                                <>
+                                  <span className="cms-gallery-tag">{FIELDS[f.key].editor.tabLabel} · {FIELDS[f.key].editor.sectionLabel}</span>
+                                  <button type="button" className="p-btn p-btn-secondary p-btn-sm" onClick={() => jumpTo(FIELDS[f.key])}>
+                                    Jump to section in editor <ArrowRight size={12} />
+                                  </button>
+                                </>
+                              )}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </>
             )}
 
@@ -283,7 +356,6 @@ export default function WebsiteContentView() {
               <>
                 <header>
                   <h2>Global &amp; SEO</h2>
-                  <p>Brand titles, contact details and how each page appears in search results.</p>
                 </header>
                 {GLOBAL_GROUPS.map((group) => (
                   <div className="cms-card" key={group.id} id={`group-${group.id}`}>
@@ -307,8 +379,7 @@ export default function WebsiteContentView() {
           {previewOpen && (
             <div className="cms-panel cms-preview">
               <div className="cms-preview-bar">
-                <span>Live preview (drafts)</span>
-                <span className="cms-help">{DEVICES[device].label}</span>
+                <span>Preview</span>
               </div>
               <PreviewPane content={siteContent} target={target} device={device} />
             </div>

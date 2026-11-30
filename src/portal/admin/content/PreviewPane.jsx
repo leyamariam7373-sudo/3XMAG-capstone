@@ -6,9 +6,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 export const DEVICES = {
-  desktop: { label: 'Desktop', width: null }, // 100% of the pane
-  tablet: { label: 'Tablet', width: 768 },
-  mobile: { label: 'Mobile', width: 375 },
+  desktop: { label: 'Desktop', width: 1440, height: 900 },
+  tablet: { label: 'Tablet', width: 768, height: 1024 },
+  mobile: { label: 'Mobile', width: 375, height: 812 },
 };
 
 export default function PreviewPane({ content, target, device, records }) {
@@ -56,17 +56,15 @@ export default function PreviewPane({ content, target, device, records }) {
     return () => observer.disconnect();
   }, []);
 
-  // A device wider than the pane is scaled down to fit, so the page still lays out at its true width.
-  const deviceWidth = DEVICES[device].width;
-  const scale = deviceWidth && stage.width ? Math.min(1, stage.width / deviceWidth) : 1;
-  const frameStyle = deviceWidth
-    ? { width: deviceWidth, height: stage.height ? stage.height / scale : '100%', transform: `scale(${scale})`, transformOrigin: 'top left' }
-    : { width: '100%', height: '100%' };
+  // The page is laid out on a screen of the chosen device's size, then shrunk as a whole to fit the pane. Both the
+  // width and the height matter: screen-height sections would stretch if the frame simply filled the pane.
+  const { width, height } = DEVICES[device];
+  const scale = stage.width && stage.height ? Math.min(1, stage.width / width, stage.height / height) : 1;
 
   return (
     <div className="cms-stage" ref={stageRef}>
-      <div className="cms-device" style={{ width: deviceWidth ? deviceWidth * scale : '100%' }}>
-        <iframe ref={frameRef} src="/?preview=true" title="Live website preview" style={frameStyle} onLoad={() => { sendContent(); sendRecords(); sendTarget(); }} />
+      <div className="cms-device" style={{ width: width * scale, height: height * scale }}>
+        <iframe ref={frameRef} src="/?preview=true" title="Live website preview" style={{ width, height, transform: `scale(${scale})`, transformOrigin: 'top left' }} onLoad={() => { sendContent(); sendRecords(); sendTarget(); }} />
       </div>
     </div>
   );

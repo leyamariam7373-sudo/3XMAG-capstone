@@ -60,9 +60,6 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
         <div>
           <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#18181B' }}>Website Dashboard</h1>
-          <p style={{ fontSize: '0.82rem', color: '#71717A', marginTop: '2px' }}>
-            Manage the public 3XMAG website: the interactive map and the page content.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">

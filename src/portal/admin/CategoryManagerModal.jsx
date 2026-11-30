@@ -135,9 +135,6 @@ export default function CategoryManagerModal({
               <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#18181B', margin: 0 }}>
                 Manage Map Categories &amp; Colors
               </h3>
-              <p style={{ fontSize: '0.72rem', color: '#71717A', margin: 0 }}>
-                Configure sectors and assign uniform pin colors across the public map
-              </p>
             </div>
           </div>
           <button

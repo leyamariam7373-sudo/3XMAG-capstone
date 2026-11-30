@@ -2,7 +2,8 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { X, MapPin, ArrowRight, LocateFixed } from 'lucide-react';
 import { AppContext } from '../context/AppContext';
 import { useCategories } from '../context/CategoryContext';
-import { mapProjects, PRECISION_OPTIONS } from '../content/projectModel.js';
+import { mapProjects } from '../content/projectModel.js';
+import { useContent } from '../content/useContent';
 import { forProject } from '../content/caseStudyModel.js';
 
 // OpenLayers imports
@@ -24,12 +25,8 @@ import { createTechnicalDarkTileLayer } from '../utils/mapTileProvider';
 // Where the map starts, and where "Recenter" returns to.
 const START_VIEW = { center: [-88, 33], zoom: 4 };
 
-// Short names for the standard categories; other categories use their own name.
-const SHORT_LABELS = {
-  cat_mining: { filter: 'Mining & Energy', legend: 'Mining & Energy' },
-  cat_defense: { filter: 'Defence', legend: 'Defence' },
-  cat_environmental: { filter: 'Environmental Monitoring', legend: 'Environmental Monitoring' },
-};
+// The standard categories have editable names; other categories use their own name.
+const NAME_KEYS = { cat_mining: 'map.label_mining', cat_defense: 'map.label_defense', cat_environmental: 'map.label_env' };
 
 function makeStyle(color, selected = false) {
   return new Style({
@@ -47,6 +44,7 @@ function makeStyle(color, selected = false) {
 export default function OLInteractiveMap() {
   const { publicProjects = [], publicCaseStudies = [], focusProjectId, openCaseStudy } = useContext(AppContext);
   const { categories, getCategoryColor, getCategoryName } = useCategories();
+  const c = useContent();
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const vectorSourceRef = useRef(null);
@@ -58,10 +56,10 @@ export default function OLInteractiveMap() {
   const selectedProject = pins.find((p) => p.id === selectedId) || null;
   const study = selectedProject ? forProject(publicCaseStudies, selectedProject.id) : null;
 
-  const standard = Object.keys(SHORT_LABELS);
-  const extra = categories.map((c) => c.id).filter((id) => !standard.includes(id) && pins.some((p) => p.category_id === id));
-  const label = (id, kind) => SHORT_LABELS[id]?.[kind] || getCategoryName(id);
-  const filters = [{ key: 'all', label: 'All Projects' }, ...[...standard, ...extra].map((id) => ({ key: id, label: label(id, 'filter') }))];
+  const standard = Object.keys(NAME_KEYS);
+  const extra = categories.map((category) => category.id).filter((id) => !standard.includes(id) && pins.some((p) => p.category_id === id));
+  const label = (id) => (NAME_KEYS[id] ? c.text(NAME_KEYS[id]) : getCategoryName(id));
+  const filters = [{ key: 'all', label: c.text('map.filter_all') }, ...[...standard, ...extra].map((id) => ({ key: id, label: label(id) }))];
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -188,7 +186,7 @@ export default function OLInteractiveMap() {
       <div className="map-wrapper" id="project-map">
         <div ref={mapRef} className="ol-map" style={{ width: '100%', height: '100%' }} />
         <button type="button" className="map-recenter" onClick={recenter}>
-          <LocateFixed size={14} aria-hidden="true" /> Recenter
+          <LocateFixed size={14} aria-hidden="true" /> {c.text('map.recenter')}
         </button>
 
         {/* Selected Project Panel */}
@@ -197,7 +195,7 @@ export default function OLInteractiveMap() {
             <button className="map-panel-close" onClick={closePanel}>
               <X size={16} />
             </button>
-            <div className="map-panel-badge">{label(selectedProject.category_id, 'legend')}</div>
+            <div className="map-panel-badge">{label(selectedProject.category_id)}</div>
             <div className="map-panel-title">{selectedProject.title}</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '4px' }}>
               <MapPin size={12} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} /> {selectedProject.location}
@@ -216,11 +214,11 @@ export default function OLInteractiveMap() {
               {selectedProject.method}
             </div>
             {selectedProject.method_tags && <div className="map-panel-note">{selectedProject.method_tags}</div>}
-            <div className="map-panel-note">Map position: {PRECISION_OPTIONS.find((p) => p.id === (selectedProject.location_precision || 'regional'))?.label}</div>
+            <div className="map-panel-note">{c.text('map.position_label')}: {c.text(`map.precision_${selectedProject.location_precision || 'regional'}`)}</div>
             <div className="map-panel-desc">{selectedProject.public_summary}</div>
             {study && (
               <button type="button" className="map-panel-link" onClick={readStudy}>
-                Read case study <ArrowRight size={13} />
+                {c.text('map.read_study')} <ArrowRight size={13} />
               </button>
             )}
           </div>
@@ -232,7 +230,7 @@ export default function OLInteractiveMap() {
         {[...standard, ...extra].map((id) => (
           <div key={id} className="pin-legend-item">
             <div className="pin-dot" style={{ background: getCategoryColor(id) }} />
-            <span>{label(id, 'legend')}</span>
+            <span>{label(id)}</span>
           </div>
         ))}
       </div>

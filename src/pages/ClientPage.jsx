@@ -10,7 +10,6 @@ const SECTOR_BY_ROUTE = {
   'client-mining': 'mining',
   'client-defense': 'defense',
   'client-env': 'env',
-  'client-collab': 'collab',
 };
 
 /** Everything on an industry page, read from the website content. */
@@ -90,6 +89,7 @@ export default function ClientPage() {
           <div className="container">
             <div className="section-header" style={{ marginBottom: '2rem' }}>
               <h2 className="section-title">{c.text('cases.page.related')}</h2>
+              {c.text('cases.page.related_text') && <p className="section-subtitle" style={{ marginTop: '0.75rem', whiteSpace: 'pre-line' }}>{c.text('cases.page.related_text')}</p>}
             </div>
           </div>
           {/* One large case study from this industry (featured first), edge to edge */}

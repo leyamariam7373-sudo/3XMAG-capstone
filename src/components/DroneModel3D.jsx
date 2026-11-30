@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import './DroneModel3D.css';
+import { VIEWER_KEY_BY_TEXT, viewerKey } from '../content/viewerText.js';
 import { useContent } from '../content/useContent';
 
 // Pre-computed flight points along line north_m = -14 from synthetic_survey.csv
@@ -145,6 +146,9 @@ const FALLBACK_KEYS = {
 
 export default function DroneModel3D() {
   const c = useContent();
+  // the viewer's own wording, replaced by whatever is saved in Website Content
+  const say = (english) => (VIEWER_KEY_BY_TEXT[english] ? c.text(VIEWER_KEY_BY_TEXT[english]) : english);
+  const figure = (name) => c.text(viewerKey(name));
   const containerRef = useRef(null);
   const wrapperRef = useRef(null);
 
@@ -833,8 +837,8 @@ export default function DroneModel3D() {
       {/* Top Experience Masthead */}
       <div className="drone-masthead">
         <div className="drone-masthead-title">
-          <span>FIELD ATLAS /</span>
-          <b>SUBSURFACE INTELLIGENCE</b>
+          <span>{say('FIELD ATLAS /')}</span>
+          <b>{say('SUBSURFACE INTELLIGENCE')}</b>
         </div>
         <div className="drone-masthead-actions">
           <button
@@ -843,7 +847,7 @@ export default function DroneModel3D() {
             onClick={() => setNotesModalOpen(true)}
             aria-label="Open model notes"
           >
-            Model notes
+            {say('Model notes')}
           </button>
           <button
             type="button"
@@ -851,7 +855,7 @@ export default function DroneModel3D() {
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
           >
-            {isFullscreen ? 'Exit full screen ↙' : 'Full screen ↗'}
+            {say(isFullscreen ? 'Exit full screen ↙' : 'Full screen ↗')}
           </button>
         </div>
       </div>
@@ -875,8 +879,8 @@ export default function DroneModel3D() {
               <div className="drone-metrics">
                 {currentStep.metrics.map((m, idx) => (
                   <div key={idx} className="drone-metric">
-                    <strong>{m.value}</strong>
-                    <small>{m.label}</small>
+                    <strong>{figure(`value_${currentStep.id}_${idx + 1}`)}</strong>
+                    <small>{say(m.label)}</small>
                   </div>
                 ))}
               </div>
@@ -904,13 +908,13 @@ export default function DroneModel3D() {
                               : 'Play simulated flight animation'
                           }
                         >
-                          {isFlightReplaying
+                          {say(isFlightReplaying
                             ? '⏸ Pause Animation'
                             : flightProgress >= 100
                             ? '↺ Replay Flight'
                             : flightProgress > 0
                             ? '▶ Resume Flight'
-                            : '▶ Play Simulated Flight'}
+                            : '▶ Play Simulated Flight')}
                         </button>
                         <button
                           type="button"
@@ -923,10 +927,10 @@ export default function DroneModel3D() {
                             !isReady ||
                             (flightProgress === 0 && !isFlightReplaying)
                           }
-                          title="Restart flight to beginning"
-                          aria-label="Restart flight to beginning"
+                          title={say('Restart flight to beginning')}
+                          aria-label={say('Restart flight to beginning')}
                         >
-                          ↺ Restart
+                          {say('↺ Restart')}
                         </button>
                       </div>
 
@@ -954,7 +958,7 @@ export default function DroneModel3D() {
                           />
                         </div>
                         <div className="drone-flight-time-row">
-                          <span className="drone-flight-time-label">REPLAY</span>
+                          <span className="drone-flight-time-label">{say('REPLAY')}</span>
                           <div className="drone-flight-time-values">
                             <span className="drone-flight-time-curr">
                               {formatTime(
@@ -980,20 +984,20 @@ export default function DroneModel3D() {
                           className={`drone-source-btn ${selectedTarget === 'T01' ? 'active' : ''}`}
                           onClick={() => handleSelectTarget('T01')}
                         >
-                          T01 · Extended
+                          {say('T01 · Extended')}
                         </button>
                         <button
                           type="button"
                           className={`drone-source-btn ${selectedTarget === 'T02' ? 'active' : ''}`}
                           onClick={() => handleSelectTarget('T02')}
                         >
-                          T02 · Compact
+                          {say('T02 · Compact')}
                         </button>
                       </div>
                       <div className="drone-target-note">
-                        {selectedTarget === 'T01'
+                        {say(selectedTarget === 'T01'
                           ? 'ASSUMED VOLUME / 6,744 m³'
-                          : 'ASSUMED VOLUME / 544 m³'}
+                          : 'ASSUMED VOLUME / 544 m³')}
                       </div>
                     </div>
                   )}
@@ -1001,9 +1005,9 @@ export default function DroneModel3D() {
                   {/* Step 6: Reading List */}
                   {stepIndex === 5 && (
                     <div className="drone-reading-list">
-                      <span>Geological context</span>
-                      <span>Complementary methods</span>
-                      <span>Ground validation</span>
+                      <span>{say('Geological context')}</span>
+                      <span>{say('Complementary methods')}</span>
+                      <span>{say('Ground validation')}</span>
                     </div>
                   )}
                 </div>
@@ -1034,7 +1038,7 @@ export default function DroneModel3D() {
               onClick={handleNavNext}
               aria-label={stepIndex === 0 && !isActivated ? 'Start Journey' : 'Next step'}
             >
-              <span>{stepIndex === 0 && !isActivated ? 'Start Journey' : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
+              <span>{stepIndex === 0 && !isActivated ? say('Start Journey') : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
               <span>→</span>
             </button>
           </div>
@@ -1058,7 +1062,7 @@ export default function DroneModel3D() {
               className="drone-preview-overlay"
               onClick={handleActivatePreview}
               aria-label="Activate interactive 3D model viewer"
-              title="Click or tap to activate interactive 3D model"
+              title={say('Click or tap to activate interactive 3D model')}
             >
               <div className="drone-preview-card">
                 <div className="drone-preview-icon-wrap">
@@ -1080,8 +1084,8 @@ export default function DroneModel3D() {
                   </svg>
                 </div>
                 <div className="drone-preview-text-wrap">
-                  <span className="drone-preview-title">ACTIVATE 3D VIEWER</span>
-                  <span className="drone-preview-subtitle">Click or tap to inspect model in 3D</span>
+                  <span className="drone-preview-title">{say('ACTIVATE 3D VIEWER')}</span>
+                  <span className="drone-preview-subtitle">{say('Click or tap to inspect model in 3D')}</span>
                 </div>
               </div>
             </button>
@@ -1094,7 +1098,7 @@ export default function DroneModel3D() {
           <div className="drone-viewer-top">
             <div className="drone-status">
               <span className={`drone-status-dot ${isFallback ? 'error' : ''}`} />
-              <span>{viewStatusText}</span>
+              <span>{say(viewStatusText)}</span>
             </div>
 
             <div className="drone-viewer-top-actions">
@@ -1105,7 +1109,7 @@ export default function DroneModel3D() {
                 aria-expanded={layersPanelOpen}
                 disabled={isFallback || !isActivated || !isReady}
               >
-                Layers <span>≡</span>
+                {say('Layers')} <span>≡</span>
               </button>
             </div>
           </div>
@@ -1114,7 +1118,7 @@ export default function DroneModel3D() {
           {layersPanelOpen && !isFallback && (
             <div className="drone-layers-panel">
               <div className="drone-panel-header">
-                <span>SCENE LAYERS</span>
+                <span>{say('SCENE LAYERS')}</span>
                 <button
                   type="button"
                   className="drone-close-btn"
@@ -1126,7 +1130,7 @@ export default function DroneModel3D() {
               </div>
 
               <label className="drone-layer-label">
-                <span>Terrain & contours</span>
+                <span>{say('Terrain & contours')}</span>
                 <input
                   type="checkbox"
                   checked={layers.terrain}
@@ -1135,7 +1139,7 @@ export default function DroneModel3D() {
               </label>
 
               <label className="drone-layer-label">
-                <span>Survey & UAV</span>
+                <span>{say('Survey & UAV')}</span>
                 <input
                   type="checkbox"
                   checked={layers.survey}
@@ -1144,7 +1148,7 @@ export default function DroneModel3D() {
               </label>
 
               <label className="drone-layer-label">
-                <span>Magnetic response</span>
+                <span>{say('Magnetic response')}</span>
                 <input
                   type="checkbox"
                   checked={layers.magnetic}
@@ -1153,7 +1157,7 @@ export default function DroneModel3D() {
               </label>
 
               <label className="drone-layer-label">
-                <span>Subsurface targets</span>
+                <span>{say('Subsurface targets')}</span>
                 <input
                   type="checkbox"
                   checked={layers.targets}
@@ -1162,7 +1166,7 @@ export default function DroneModel3D() {
               </label>
 
               <label className="drone-layer-label">
-                <span>Geological shell</span>
+                <span>{say('Geological shell')}</span>
                 <input
                   type="checkbox"
                   checked={layers.geology}
@@ -1172,7 +1176,7 @@ export default function DroneModel3D() {
 
               <div className="drone-opacity-control">
                 <div className="drone-opacity-label">
-                  <span>Shell opacity</span>
+                  <span>{say('Shell opacity')}</span>
                   <span>{Math.round(shellOpacity * 100)}%</span>
                 </div>
                 <input
@@ -1190,7 +1194,7 @@ export default function DroneModel3D() {
                 className="drone-restore-btn"
                 onClick={handleRestoreLayers}
               >
-                Restore step layers
+                {say('Restore step layers')}
               </button>
             </div>
           )}
@@ -1210,7 +1214,7 @@ export default function DroneModel3D() {
               </div>
               <div className="drone-hotspot-line" />
               <div className="drone-hotspot-card">
-                <span className="drone-hotspot-text">{hotspotLabel}</span>
+                <span className="drone-hotspot-text">{say(hotspotLabel)}</span>
               </div>
             </div>
           )}
@@ -1218,12 +1222,12 @@ export default function DroneModel3D() {
           {/* Map Anomaly Legend (visible when magnetic layer is on) */}
           {layers.magnetic && isActivated && !isFallback && (
             <div className="drone-map-legend">
-              <span>CALCULATED ΔT / nT</span>
+              <span>{say('CALCULATED ΔT / nT')}</span>
               <div className="drone-legend-bar" />
               <div className="drone-legend-ticks">
-                <span>−4.3</span>
-                <span>0</span>
-                <span>+29.2</span>
+                <span>{figure('tick_low')}</span>
+                <span>{figure('tick_mid')}</span>
+                <span>{figure('tick_high')}</span>
               </div>
             </div>
           )}
@@ -1231,7 +1235,7 @@ export default function DroneModel3D() {
           {/* Loading Indicator */}
           {isLoading && isActivated && !isFallback && (
             <div className="drone-loading">
-              <span>Preparing the field atlas</span>
+              <span>{say('Preparing the field atlas')}</span>
               <progress max="100" value={loadProgress} />
             </div>
           )}
@@ -1239,8 +1243,8 @@ export default function DroneModel3D() {
           {/* Viewer Bottom Status & Navigation */}
           <div className="drone-viewer-bottom">
             <div className="drone-coord-label">
-              <span>LOCAL ENU</span>
-              <b>{currentStep.viewLabel}</b>
+              <span>{say('LOCAL ENU')}</span>
+              <b>{say(currentStep.viewLabel)}</b>
             </div>
 
             <div className="drone-view-tools">
@@ -1249,22 +1253,22 @@ export default function DroneModel3D() {
                 className="drone-tool-btn"
                 onClick={handleResetView}
                 disabled={isFallback || !isActivated || !isReady}
-                title="Reset to this step's camera"
+                title={say("Reset to this step's camera")}
               >
-                Reset view
+                {say('Reset view')}
               </button>
             </div>
           </div>
 
           {/* Interaction Hint */}
           <div className={`drone-interaction-hint ${!isActivated ? 'preview-mode' : ''}`}>
-            {isFallback
+            {say(isFallback
               ? 'SLIDE NAVIGATION REMAINS AVAILABLE'
               : !isActivated
               ? 'CLICK PREVIEW OR START JOURNEY TO ACTIVATE 3D'
               : !isReady
               ? 'LOADING 3D MODEL...'
-              : 'DRAG TO ORBIT · SCROLL / PINCH TO ZOOM'}
+              : 'DRAG TO ORBIT · SCROLL / PINCH TO ZOOM')}
           </div>
         </div>
       </div>
@@ -1272,8 +1276,8 @@ export default function DroneModel3D() {
       {/* Bottom Timeline Bar */}
       <footer className="drone-timeline">
         <div className="drone-timeline-top">
-          <span>FROM MEASUREMENT TO INTERPRETATION</span>
-          <span className="synthetic">SYNTHETIC DEMONSTRATION</span>
+          <span>{say('FROM MEASUREMENT TO INTERPRETATION')}</span>
+          <span className="synthetic">{say('SYNTHETIC DEMONSTRATION')}</span>
         </div>
 
         <nav className="drone-timeline-steps" aria-label="Presentation steps">
@@ -1298,8 +1302,8 @@ export default function DroneModel3D() {
           <span>
             {String(stepIndex + 1).padStart(2, '0')} / {String(STEPS.length).padStart(2, '0')}
           </span>
-          <span>Use ← → keys to move through the story</span>
-          <span>3XMAG TECHNOLOGIES INC.</span>
+          <span>{say('Use ← → keys to move through the story')}</span>
+          <span>{say('3XMAG TECHNOLOGIES INC.')}</span>
         </div>
       </footer>
 
@@ -1316,7 +1320,7 @@ export default function DroneModel3D() {
             aria-modal="true"
           >
             <div className="drone-modal-header">
-              <span className="drone-modal-eyebrow">MODEL NOTES</span>
+              <span className="drone-modal-eyebrow">{say('MODEL NOTES')}</span>
               <button
                 type="button"
                 className="drone-close-btn"
@@ -1327,55 +1331,34 @@ export default function DroneModel3D() {
               </button>
             </div>
 
-            <h2>
-              A scientific illustration.
-              <br />A transparent set of assumptions.
-            </h2>
-            <p>
-              This scene demonstrates the logic of UAV magnetometry using a synthetic local
-              site. It contains no measured survey data or confirmed mineral deposit.
-            </p>
+            <h2 style={{ whiteSpace: 'pre-line' }}>{say('A scientific illustration.\nA transparent set of assumptions.')}</h2>
+            <p>{say("This scene demonstrates the logic of UAV magnetometry using a synthetic local site. It contains no measured survey data or confirmed mineral deposit.")}</p>
 
             <div className="drone-modal-grid">
               <div>
-                <h3>The calculation</h3>
-                <p>
-                  911 uniformly magnetized, 2 m cells. Geoana’s analytic rectangular-prism
-                  solver sums the secondary field vectors. The displayed anomaly is the exact
-                  scalar difference |B₀ + Bₛ| − |B₀|.
-                </p>
+                <h3>{say('The calculation')}</h3>
+                <p>{say("911 uniformly magnetized, 2 m cells. Geoana’s analytic rectangular-prism solver sums the secondary field vectors. The displayed anomaly is the exact scalar difference |B₀ + Bₛ| − |B₀|.")}</p>
                 <dl>
-                  <dt>Background field</dt>
-                  <dd>50,000 nT</dd>
-                  <dt>Inclination / declination</dt>
-                  <dd>65° down / 0°</dd>
-                  <dt>Sensor clearance</dt>
-                  <dd>15 m above terrain</dd>
-                  <dt>Map sampling</dt>
-                  <dd>2 m</dd>
+                  <dt>{say('Background field')}</dt>
+                  <dd>{figure('modal_field_value')}</dd>
+                  <dt>{say('Inclination / declination')}</dt>
+                  <dd>{figure('modal_angle_value')}</dd>
+                  <dt>{say('Sensor clearance')}</dt>
+                  <dd>{figure('modal_clearance_value')}</dd>
+                  <dt>{say('Map sampling')}</dt>
+                  <dd>{figure('modal_sampling_value')}</dd>
                 </dl>
               </div>
 
               <div>
-                <h3>The representation</h3>
-                <p>
-                  The anomaly is draped near the surface for readability; it was calculated at
-                  sensor height. Textured target envelopes illustrate assumed susceptibility
-                  contrasts, not mineral identity or exact cell boundaries.
-                </p>
-                <p>
-                  The UAV is schematic. Terrain is fictional. Rock scans and materials are CC0
-                  assets from Poly Haven; brand artwork was supplied by 3XMAG.
-                </p>
+                <h3>{say('The representation')}</h3>
+                <p>{say("The anomaly is draped near the surface for readability; it was calculated at sensor height. Textured target envelopes illustrate assumed susceptibility contrasts, not mineral identity or exact cell boundaries.")}</p>
+                <p>{say("The UAV is schematic. Terrain is fictional. Rock scans and materials are CC0 assets from Poly Haven; brand artwork was supplied by 3XMAG.")}</p>
               </div>
             </div>
 
-            <h3>Limits</h3>
-            <p>
-              No remanence, self-demagnetization, interactions, noise, instrument drift or
-              survey-error model. This is a forward model, not an inversion. Ground validation
-              and complementary evidence are needed to interpret a field anomaly.
-            </p>
+            <h3>{say('Limits')}</h3>
+            <p>{say("No remanence, self-demagnetization, interactions, noise, instrument drift or survey-error model. This is a forward model, not an inversion. Ground validation and complementary evidence are needed to interpret a field anomaly.")}</p>
 
             <div className="drone-modal-links">
               <a
@@ -1383,21 +1366,21 @@ export default function DroneModel3D() {
                 download="SCIENTIFIC_MODEL.md"
                 className="drone-modal-link"
               >
-                Scientific model notes ↓
+                {say('Scientific model notes ↓')}
               </a>
               <a
                 href="/models/synthetic_survey.csv"
                 download="synthetic_survey.csv"
                 className="drone-modal-link"
               >
-                Synthetic data CSV ↓
+                {say('Synthetic data CSV ↓')}
               </a>
               <a
                 href="/models/ASSET_CREDITS.md"
                 download="ASSET_CREDITS.md"
                 className="drone-modal-link"
               >
-                Asset credits ↓
+                {say('Asset credits ↓')}
               </a>
             </div>
           </div>

@@ -158,8 +158,6 @@ test('the editor holds no default values: empty until saved, and clearing stays 
 
 test('the reference copy is exact', () => {
   assert.equal(FIELDS['home.hero.title'].def, 'Geophysical intelligence for informed subsurface decisions.');
-  assert.equal(FIELDS['home.hero.badge_autonomy'].def, 'AUTONOMOUS UAV GEOPHYSICS');
-  assert.equal(FIELDS['home.hero.badge_est'].def, 'EST. 2018');
   assert.equal(FIELDS['home.problem' in FIELDS ? 'home.problem' : 'methods.overview.heading'].def, 'Know more before committing resources.');
   assert.equal(FIELDS['footer.email'].def, 'pablo@3xmag.ca');
   assert.equal(FIELDS['footer.phone'].def, '', 'the 555 placeholder number is not published');

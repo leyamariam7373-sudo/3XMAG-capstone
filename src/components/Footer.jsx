@@ -41,8 +41,8 @@ export default function Footer() {
           <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>
             <div>{c.text('footer.address')}</div>
             <div style={{ display: 'flex', gap: '12px', marginTop: '2px', flexWrap: 'wrap' }}>
-              <span>Contact: {c.text('footer.email')}</span>
-              {c.text('footer.phone') && <span>· Phone: {c.text('footer.phone')}</span>}
+              <span>{c.text('footer.contact_label')}: {c.text('footer.email')}</span>
+              {c.text('footer.phone') && <span>· {c.text('footer.phone_label')}: {c.text('footer.phone')}</span>}
             </div>
           </div>
           {badges.length > 0 && (
@@ -59,11 +59,8 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Compliance and Copyright */}
+        {/* Copyright */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-          <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', textAlign: 'right', maxWidth: '340px' }}>
-            {c.text('footer.compliance')}
-          </span>
           <span className="footer-copy">
             {c.text('footer.copyright').replace('{year}', String(new Date().getFullYear()))}
           </span>

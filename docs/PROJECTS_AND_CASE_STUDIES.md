@@ -13,12 +13,18 @@ tags, location, location precision, coordinates and summary and, if you choose, 
 | **Archived** | Admins only, kept for the record | **Archive** |
 | **Deleted** | Gone for good | **Delete** (asks you to confirm) |
 
-**Record details** (never shown to visitors) hold the project ID, source reference and approval. Ticking **Approved** records
-who approved it and when; you can change both, and unticking removes them.
+**Record details** (never shown to visitors) hold the project ID, source reference, claim owner, clearance (Public, NDA or
+partner review), language, last technical review date, next review date and approvals. Each approval records who
+gave it and when; you can change both, and unticking removes them.
 
-**A project can only be Active with Approved ticked.** Changing anything visitors see (text, pin position, photos, links)
-unticks it, so get approval again before saving an active project, or move it to draft while you wait. The tick records
-who put their name to it; it cannot check that 3XMAG agreed.
+**A project can only be Active with a complete record:** summary, category, location, source reference, claim owner, Public
+clearance and both review dates. The list shows **record incomplete** and **review due** where they apply. Nothing is taken
+off the website automatically when a review date passes: review it, or **Archive** it.
+
+**Text, pin position and photos are approved separately** (**Text approved**, **Pin position approved**, **Photos
+approved**). A project can only be Active with every tick it needs: a pin position only if it has coordinates, photos only
+if it has any. Changing one of these unticks only its own approval, so get that approval again before saving an active
+project, or move it to draft while you wait. A tick records who put their name to it; it cannot check that 3XMAG agreed.
 
 - **Saving an active project updates the website immediately.** To work on something privately, move it to draft first.
 - **Preview** shows the website as it would look with the project saved and active. It saves nothing.
@@ -45,6 +51,6 @@ Confidential notes do not belong here: keep them in HubSpot.
 
 ## One-time setup (technical)
 In the Supabase SQL Editor run, in order, `supabase/migrations/002_project_workflow.sql` (if not already run),
-`004_single_project_table.sql`, `005_case_study_links.sql`, `006_project_record_fields.sql` and `007_require_approval.sql`. They keep every project, pin and case study in the
+`004_single_project_table.sql`, `005_case_study_links.sql`, `006_project_record_fields.sql`, `007_require_approval.sql`, `008_content_governance.sql` and `009_separate_approvals.sql`. They keep every project, pin and case study in the
 `projects` table, keeping a copy of the old data (`projects_before_merge`, and the unchanged `case_studies` table).
 Each administrator needs their own account (`node scripts/create-admin.mjs their@email`), with public sign-ups switched off.

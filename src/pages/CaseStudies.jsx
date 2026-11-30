@@ -6,9 +6,12 @@ import { useContent } from '../content/useContent';
 import CaseStudyCard from '../components/CaseStudyCard';
 import { SECTOR_FILTERS, inSector, findBySlug, formatDate, safeUrl, linksOf } from '../content/caseStudyModel.js';
 
+const FILTER_KEYS = { all: 'cases.filter_all', cat_mining: 'cases.filter_mining', cat_defense: 'cases.filter_defense', cat_environmental: 'cases.filter_env' };
+
 /** The survey photo with the anomaly heatmap laid over it: drag the slider to compare. */
 function HeatmapViewer({ study }) {
   const [reveal, setReveal] = useState(50);
+  const c = useContent();
   const photo = study.cover_image;
   const heatmap = study.heatmap_image;
   if (!heatmap) return null;
@@ -25,12 +28,12 @@ function HeatmapViewer({ study }) {
       </div>
       {photo && (
         <label className="case-viewer-control">
-          <span>Survey photo</span>
+          <span>{c.text('cases.article.slider_photo')}</span>
           <input type="range" min="0" max="100" value={reveal} onChange={(e) => setReveal(Number(e.target.value))} aria-label="Compare survey photo and heatmap" />
-          <span>Heatmap</span>
+          <span>{c.text('cases.article.slider_heatmap')}</span>
         </label>
       )}
-      <figcaption>{study.heatmap_alt || 'Magnetic survey map'}</figcaption>
+      <figcaption>{study.heatmap_alt || c.text('cases.article.map_caption')}</figcaption>
     </figure>
   );
 }
@@ -39,15 +42,15 @@ function Article({ study, categoryName }) {
   const { navigateTo } = useContext(AppContext);
   const c = useContent();
   const facts = [
-    ['Client / organization', study.organization],
-    ['Sector', categoryName],
-    ['Survey method', study.method],
-    ['Method tags', study.method_tags],
-    ['Location', study.location],
-    ['Survey date', formatDate(study.survey_date)],
-    ['Flight altitude', study.flight_altitude],
-    ['Sensor array', study.sensor_array],
-    ['Attribution', study.attribution],
+    [c.text('cases.article.fact_organization'), study.organization],
+    [c.text('cases.article.fact_sector'), categoryName],
+    [c.text('cases.article.fact_method'), study.method],
+    [c.text('cases.article.fact_tags'), study.method_tags],
+    [c.text('cases.article.fact_location'), study.location],
+    [c.text('cases.article.fact_date'), formatDate(study.survey_date)],
+    [c.text('cases.article.fact_altitude'), study.flight_altitude],
+    [c.text('cases.article.fact_sensor'), study.sensor_array],
+    [c.text('cases.article.fact_attribution'), study.attribution],
   ].filter(([, v]) => v);
   // A paragraph in the findings that starts with "Value:" is shown as its own section.
   const [findings, value] = String(study.results || '').split(/\n\s*Value:\s*/);
@@ -56,7 +59,7 @@ function Article({ study, categoryName }) {
     [c.text('industries.common.solution_heading'), study.methodology],
     [c.text('industries.common.results_heading'), findings],
     [c.text('industries.common.value_heading'), value],
-    ['Limits', study.limits],
+    [c.text('cases.article.limits'), study.limits],
   ].filter(([, body]) => body);
   // Only ordinary web links are shown. Without a label, the site the link goes to is used.
   const links = linksOf(study)
@@ -70,45 +73,45 @@ function Article({ study, categoryName }) {
         {study.cover_image && <img src={study.cover_image} alt={study.cover_alt || study.title} />}
         <div className="case-hero-shade" />
         <div className="case-hero-text">
-          <button type="button" onClick={() => navigateTo('case-studies')} className="back-btn">
-            <ArrowLeft size={14} /> All case studies
-          </button>
-          {categoryName && <span className="page-hero-label">{categoryName}</span>}
           <h1>{study.title}</h1>
         </div>
-        {study.image_credit && <span className="case-image-credit">Image: {study.image_credit}</span>}
+        {study.image_credit && <span className="case-image-credit">{c.text('cases.article.image_credit')}: {study.image_credit}</span>}
       </div>
 
-      <section className="content-section">
-        <div className="container">
-          {facts.length > 0 && (
-            <dl className="case-facts">
-              {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-            </dl>
-          )}
-          {study.summary && <p className="case-abstract">{study.summary}</p>}
-          {sections.map(([heading, body], i) => (
-            <div className="content-card case-narrative" key={heading}>
-              <div className="content-card-num">{`0${i + 1}`}</div>
-              <h3 className="content-card-title" style={{ fontSize: '1.25rem' }}>{heading}</h3>
-              <p className="content-card-body">{body}</p>
+      <section className="content-section case-article">
+        <div className="container case-layout">
+          <button type="button" onClick={() => navigateTo('case-studies')} className="btn-arrow case-back">
+            <ArrowLeft size={14} aria-hidden="true" /> {c.text('cases.article.back')}
+          </button>
+          {study.summary && <p className="case-lead">{study.summary}</p>}
+          {(facts.length > 0 || links.length > 0) && (
+            <div className="case-meta">
+              {facts.length > 0 && (
+                <dl className="case-facts">
+                  {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                </dl>
+              )}
+              {links.length > 0 && (
+                <ul className="case-links" aria-label="Related links">
+                  {links.map((l, i) => (
+                    <li key={`${l.url}-${i}`}>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer">
+                        {l.label || l.site} <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          ))}
-          {links.length > 0 && (
-            <ul className="case-links" aria-label="Related links">
-              {links.map((l, i) => (
-                <li key={`${l.url}-${i}`}>
-                  <a href={l.url} target="_blank" rel="noopener noreferrer">
-                    <span>
-                      <strong>{l.label || l.site}</strong>
-                      {l.label && <small>{l.site}</small>}
-                    </span>
-                    <ExternalLink size={16} aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ul>
           )}
+          <div className="case-grid">
+            {sections.map(([heading, body]) => (
+              <div className="case-row" key={heading}>
+                <h2>{heading}</h2>
+                <p>{body}</p>
+              </div>
+            ))}
+          </div>
           <HeatmapViewer study={study} />
         </div>
       </section>
@@ -148,10 +151,10 @@ export default function CaseStudies() {
 
   const visible = inSector(publicCaseStudies, sector);
   let notice = '';
-  if (caseStudiesStatus === 'loading') notice = 'Loading case studies…';
-  else if (caseStudiesStatus === 'error') notice = 'Case studies are temporarily unavailable. Please try again shortly.';
-  else if (caseSlug) notice = 'That case study is no longer available.';
-  else if (!visible.length) notice = 'No case studies in this sector yet.';
+  if (caseStudiesStatus === 'loading') notice = c.text('cases.notice_loading');
+  else if (caseStudiesStatus === 'error') notice = c.text('cases.notice_error');
+  else if (caseSlug) notice = c.text('cases.notice_missing');
+  else if (!visible.length) notice = c.text('cases.notice_empty');
 
   return (
     <div className="case-studies-page page-layout" id="case-studies">
@@ -163,7 +166,7 @@ export default function CaseStudies() {
           <div className="map-filter-bar case-filters" role="group" aria-label="Filter by sector">
             {SECTOR_FILTERS.map((f) => (
               <button key={f.id} type="button" aria-pressed={sector === f.id} className={`map-filter-btn ${sector === f.id ? 'active' : ''}`} onClick={() => setSector(f.id)}>
-                {f.label}
+                {FILTER_KEYS[f.id] ? c.text(FILTER_KEYS[f.id]) : f.label}
               </button>
             ))}
           </div>

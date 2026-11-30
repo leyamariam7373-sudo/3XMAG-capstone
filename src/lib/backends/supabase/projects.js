@@ -16,14 +16,15 @@ const OFFLINE = { ok: false, error: 'The database is not connected.' };
 const fromRow = (row) => ({
   ...row,
   ...toRecord({ ...row, lat: row.latitude ?? row.lat, lng: row.longitude ?? row.lng }),
-  // the newest column arrives with migration 007
-  needsSetup: !('approved_at' in row),
+  // the newest columns arrive with migration 009
+  needsSetup: !('media_approved_at' in row),
 });
 
 const toRow = (p) => {
   const row = toRecord(p);
   // empty optional values are stored as NULL (a date, a link or a foreign key cannot be '')
-  for (const k of ['category_id', 'slug', 'survey_date', 'approved_on', 'approved_at']) if (!row[k]) row[k] = null;
+  for (const k of ['category_id', 'slug', 'survey_date', 'approved_on', 'approved_at', 'clearance', 'reviewed_on', 'next_review_on', 'location_approved_on', 'location_approved_at', 'media_approved_on', 'media_approved_at']) if (!row[k]) row[k] = null;
+  row.content_language = row.content_language || 'English';
   row.title = row.title.trim();
   row.method = row.method || 'UAV magnetometry';
   row.links = cleanLinks(row.links);

@@ -19,12 +19,11 @@ const ROUTE_PATHS = {
   procedures: '/procedures',
   methods: '/methods',
   'method-uav-mag': '/methods/uav-aeromagnetics',
-  'method-lidar': '/methods/lidar',
-  'method-radiometrics': '/methods/radiometrics',
+  'method-lidar': '/methods/complementary',
+  'method-radiometrics': '/methods/research',
   'client-mining': '/industries/mining-critical-minerals',
   'client-defense': '/industries/defense-government',
   'client-env': '/industries/environmental-infrastructure',
-  'client-collab': '/industries/research-collaboration',
   contact: '/contact',
   'case-studies': '/case-studies',
   admin: '/admin',
@@ -57,7 +56,6 @@ export default function App() {
       case 'client-mining':
       case 'client-defense':
       case 'client-env':
-      case 'client-collab':
         return <ClientPage />;
       case 'methods':
       case 'method-uav-mag':

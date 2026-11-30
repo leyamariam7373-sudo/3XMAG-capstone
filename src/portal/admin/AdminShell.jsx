@@ -53,9 +53,6 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, us
       <div className="portal-shell-body">
         <aside className={`portal-sidebar ${mobileMenuOpen ? 'open' : ''}`}>
           <div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#71717A', padding: '6px 10px 8px', fontFamily: 'monospace' }}>
-              Navigation
-            </div>
             <nav className="portal-sidebar-nav">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -64,11 +61,9 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, us
                   <button
                     key={item.id}
                     onClick={() => { onSelectTab(item.id); setMobileMenuOpen(false); }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors portal-nav-item ${
-                      isActive ? 'active bg-zinc-900 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
-                    }`}
+                    className={`portal-nav-item${isActive ? ' active' : ''}`}
                   >
-                    <Icon size={16} className="flex-shrink-0" />
+                    <Icon size={14} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -76,12 +71,6 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, us
             </nav>
           </div>
 
-          <div style={{ marginTop: 'auto', paddingTop: '10px', borderTop: '1px solid #E4E4E7' }}>
-            <div style={{ padding: '7px 9px', background: '#FAFAFA', border: '1px solid #E4E4E7', borderRadius: '8px', fontSize: '0.72rem', color: '#71717A' }}>
-              <div style={{ fontWeight: 700, color: '#000000', fontSize: '0.75rem' }}>Website Administration</div>
-              <div style={{ fontSize: '0.68rem', color: '#71717A' }}>Contacts &amp; deals live in HubSpot</div>
-            </div>
-          </div>
         </aside>
 
         <main className="portal-main-content">{children}</main>

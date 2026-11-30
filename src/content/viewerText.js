@@ -1,0 +1,133 @@
+/**
+ * Every piece of wording and every figure inside the 3D survey viewer, apart from the main text of the six story
+ * steps (which has its own fields). The viewer writes its text in English in the code; each line here makes one of
+ * those lines editable.
+ *
+ * [field name, box in the "controls" tab ('Story step' = shown in that step's box), label, the text used in the viewer,
+ *  'figure' for a number: the viewer asks for it by name, because the same number appears in more than one place]
+ */
+export const VIEWER_TEXT = [
+  ['masthead_small', 'Top bar', 'Small title', 'FIELD ATLAS /'],
+  ['masthead_title', 'Top bar', 'Main title', 'SUBSURFACE INTELLIGENCE'],
+  ['notes_button', 'Top bar', 'Model notes button', 'Model notes'],
+  ['fullscreen', 'Top bar', 'Full screen button', 'Full screen ↗'],
+  ['fullscreen_exit', 'Top bar', 'Exit full screen button', 'Exit full screen ↙'],
+
+  ['start', 'Start and preview', 'First step button', 'Start Journey'],
+  ['activate_title', 'Start and preview', 'Activate 3D: title', 'ACTIVATE 3D VIEWER'],
+  ['activate_text', 'Start and preview', 'Activate 3D: instructions', 'Click or tap to inspect model in 3D'],
+
+  ['layers_button', 'Layers panel', 'Layers button', 'Layers'],
+  ['layers_title', 'Layers panel', 'Panel title', 'SCENE LAYERS'],
+  ['layer_terrain', 'Layers panel', 'Layer: terrain', 'Terrain & contours'],
+  ['layer_survey', 'Layers panel', 'Layer: survey', 'Survey & UAV'],
+  ['layer_magnetic', 'Layers panel', 'Layer: magnetic', 'Magnetic response'],
+  ['layer_targets', 'Layers panel', 'Layer: targets', 'Subsurface targets'],
+  ['layer_geology', 'Layers panel', 'Layer: geology', 'Geological shell'],
+  ['opacity', 'Layers panel', 'Opacity slider', 'Shell opacity'],
+  ['restore', 'Layers panel', 'Restore button', 'Restore step layers'],
+
+  ['flight_play', 'Story step', 'Play button', '▶ Play Simulated Flight'],
+  ['flight_pause', 'Story step', 'Pause button', '⏸ Pause Animation'],
+  ['flight_resume', 'Story step', 'Resume button', '▶ Resume Flight'],
+  ['flight_replay', 'Story step', 'Replay button', '↺ Replay Flight'],
+  ['flight_restart', 'Story step', 'Restart button', '↺ Restart'],
+  ['flight_label', 'Story step', 'Time label', 'REPLAY'],
+
+  ['source_1', 'Story step', 'First source button', 'T01 · Extended'],
+  ['source_2', 'Story step', 'Second source button', 'T02 · Compact'],
+  ['volume_1', 'Story step', 'First source note', 'ASSUMED VOLUME / 6,744 m³'],
+  ['volume_2', 'Story step', 'Second source note', 'ASSUMED VOLUME / 544 m³'],
+  ['reading_1', 'Story step', 'Last step: item 1', 'Geological context'],
+  ['reading_2', 'Story step', 'Last step: item 2', 'Complementary methods'],
+  ['reading_3', 'Story step', 'Last step: item 3', 'Ground validation'],
+
+  ['metric_terrain_size', 'Story step', 'Overview: caption 1', 'metres of terrain'],
+  ['metric_overview', 'Story step', 'Overview: caption 2', 'survey to subsurface'],
+  ['metric_frame', 'Story step', 'Terrain: caption 1', 'metres · local frame'],
+  ['metric_contour', 'Story step', 'Terrain: caption 2', 'minor contour interval'],
+  ['metric_height', 'Story step', 'Acquire: caption 1', 'modeled sensor AGL'],
+  ['metric_line', 'Story step', 'Acquire: caption 2', 'selected survey line'],
+  ['metric_anomaly', 'Story step', 'Response: caption 1', 'calculated ΔT · nT'],
+  ['metric_spacing', 'Story step', 'Response: caption 2', 'map sample spacing'],
+  ['metric_source_1', 'Story step', 'Targets: caption 1', 'T01 susceptibility · SI'],
+  ['metric_source_2', 'Story step', 'Targets: caption 2', 'T02 susceptibility · SI'],
+  ['metric_cells', 'Story step', 'Interpret: caption 1', 'source cells modeled'],
+  ['metric_cell_size', 'Story step', 'Interpret: caption 2', 'computational cell size'],
+
+  ['pointer_outcrop', 'Story step', 'Pointer: rock outcrop', 'SCANNED ROCK OUTCROP'],
+  ['pointer_sensor', 'Story step', 'Pointer: sensor', 'SUSPENDED MAGNETOMETER'],
+  ['pointer_response', 'Story step', 'Pointer: response', 'CALCULATED MAGNETIC RESPONSE'],
+  ['pointer_source_1', 'Story step', 'Pointer: first source', 'T01 / EXTENDED SOURCE'],
+  ['pointer_source_2', 'Story step', 'Pointer: second source', 'T02 / COMPACT SOURCE'],
+  ['view_site', 'Story step', 'View name: whole site', '100 × 84 m · Synthetic site'],
+  ['view_sensor', 'Story step', 'View name: sensor', 'Sensor +15 m AGL · P01'],
+  ['view_anomaly', 'Story step', 'View name: anomaly', 'Total-field anomaly · nT'],
+  ['view_sources', 'Story step', 'View name: sources', 'Illustrative source envelopes'],
+  ['view_frame', 'Status and hints', 'Coordinate label', 'LOCAL ENU'],
+  ['legend', 'Story step', 'Colour key title', 'CALCULATED ΔT / nT'],
+
+  ['status_preview', 'Status and hints', 'Status: ready to activate', '3D PREVIEW / READY TO ACTIVATE'],
+  ['status_loading', 'Status and hints', 'Status: loading', 'LOADING 3D SCENE'],
+  ['status_ready', 'Status and hints', 'Status: ready', 'INTERACTIVE 3D / READY'],
+  ['status_static', 'Status and hints', 'Status: 3D unavailable', 'STATIC VIEW / 3D UNAVAILABLE'],
+  ['status_lost', 'Status and hints', 'Status: display lost', 'STATIC VIEW / CONTEXT LOST'],
+  ['loading', 'Status and hints', 'Loading message', 'Preparing the field atlas'],
+  ['reset_view', 'Status and hints', 'Reset view button', 'Reset view'],
+  ['hint_fallback', 'Status and hints', 'Hint: 3D unavailable', 'SLIDE NAVIGATION REMAINS AVAILABLE'],
+  ['hint_inactive', 'Status and hints', 'Hint: not yet started', 'CLICK PREVIEW OR START JOURNEY TO ACTIVATE 3D'],
+  ['hint_loading', 'Status and hints', 'Hint: loading', 'LOADING 3D MODEL...'],
+  ['hint_ready', 'Status and hints', 'Hint: ready', 'DRAG TO ORBIT · SCROLL / PINCH TO ZOOM'],
+
+  ['flight_restart_tip', 'Story step', 'Restart button: hover tip', 'Restart flight to beginning'],
+  ['activate_tip', 'Start and preview', 'Activate 3D: hover tip', 'Click or tap to activate interactive 3D model'],
+  ['reset_tip', 'Status and hints', 'Reset view: hover tip', 'Reset to this step\'s camera'],
+
+  ['value_overview_1', 'Story step', 'Figure 1', '100 × 84', 'figure'],
+  ['value_overview_2', 'Story step', 'Figure 2', '3D', 'figure'],
+  ['value_terrain_1', 'Story step', 'Figure 1', '100 × 84', 'figure'],
+  ['value_terrain_2', 'Story step', 'Figure 2', '1 m', 'figure'],
+  ['value_acquisition_1', 'Story step', 'Figure 1', '15 m', 'figure'],
+  ['value_acquisition_2', 'Story step', 'Figure 2', 'P01', 'figure'],
+  ['value_response_1', 'Story step', 'Figure 1', '−4.3 to +29.2', 'figure'],
+  ['value_response_2', 'Story step', 'Figure 2', '2 m', 'figure'],
+  ['value_targets_1', 'Story step', 'Figure 1', '0.025', 'figure'],
+  ['value_targets_2', 'Story step', 'Figure 2', '0.050', 'figure'],
+  ['value_interpretation_1', 'Story step', 'Figure 1', '911', 'figure'],
+  ['value_interpretation_2', 'Story step', 'Figure 2', '2 m', 'figure'],
+  ['tick_low', 'Story step', 'Colour key: lowest value', '−4.3', 'figure'],
+  ['tick_mid', 'Story step', 'Colour key: middle value', '0', 'figure'],
+  ['tick_high', 'Story step', 'Colour key: highest value', '+29.2', 'figure'],
+  ['modal_field_value', 'Model notes window', 'List: field value', '50,000 nT', 'figure'],
+  ['modal_angle_value', 'Model notes window', 'List: angles value', '65° down / 0°', 'figure'],
+  ['modal_clearance_value', 'Model notes window', 'List: clearance value', '15 m above terrain', 'figure'],
+  ['modal_sampling_value', 'Model notes window', 'List: sampling value', '2 m', 'figure'],
+
+  ['timeline_title', 'Bottom bar', 'Bar title', 'FROM MEASUREMENT TO INTERPRETATION'],
+  ['synthetic', 'Bottom bar', 'Demonstration notice', 'SYNTHETIC DEMONSTRATION'],
+  ['keys_hint', 'Bottom bar', 'Keyboard hint', 'Use ← → keys to move through the story'],
+  ['company', 'Bottom bar', 'Company name', '3XMAG TECHNOLOGIES INC.'],
+
+  ['modal_label', 'Model notes window', 'Small label', 'MODEL NOTES'],
+  ['modal_title', 'Model notes window', 'Headline', 'A scientific illustration.\nA transparent set of assumptions.'],
+  ['modal_intro', 'Model notes window', 'Introduction', 'This scene demonstrates the logic of UAV magnetometry using a synthetic local site. It contains no measured survey data or confirmed mineral deposit.'],
+  ['modal_calc_title', 'Model notes window', 'Calculation: heading', 'The calculation'],
+  ['modal_calc', 'Model notes window', 'Calculation: text', '911 uniformly magnetized, 2 m cells. Geoana’s analytic rectangular-prism solver sums the secondary field vectors. The displayed anomaly is the exact scalar difference |B₀ + Bₛ| − |B₀|.'],
+  ['modal_field', 'Model notes window', 'List: field', 'Background field'],
+  ['modal_angle', 'Model notes window', 'List: angles', 'Inclination / declination'],
+  ['modal_clearance', 'Model notes window', 'List: clearance', 'Sensor clearance'],
+  ['modal_sampling', 'Model notes window', 'List: sampling', 'Map sampling'],
+  ['modal_show_title', 'Model notes window', 'Representation: heading', 'The representation'],
+  ['modal_show_1', 'Model notes window', 'Representation: text 1', 'The anomaly is draped near the surface for readability; it was calculated at sensor height. Textured target envelopes illustrate assumed susceptibility contrasts, not mineral identity or exact cell boundaries.'],
+  ['modal_show_2', 'Model notes window', 'Representation: text 2', 'The UAV is schematic. Terrain is fictional. Rock scans and materials are CC0 assets from Poly Haven; brand artwork was supplied by 3XMAG.'],
+  ['modal_limits_title', 'Model notes window', 'Limits: heading', 'Limits'],
+  ['modal_limits', 'Model notes window', 'Limits: text', 'No remanence, self-demagnetization, interactions, noise, instrument drift or survey-error model. This is a forward model, not an inversion. Ground validation and complementary evidence are needed to interpret a field anomaly.'],
+  ['modal_link_notes', 'Model notes window', 'Download: model notes', 'Scientific model notes ↓'],
+  ['modal_link_data', 'Model notes window', 'Download: data', 'Synthetic data CSV ↓'],
+  ['modal_link_credits', 'Model notes window', 'Download: credits', 'Asset credits ↓'],
+];
+
+export const viewerKey = (name) => `hardware.viewer.${name}`;
+
+/** The viewer's own English text -> the field that can replace it. */
+export const VIEWER_KEY_BY_TEXT = Object.fromEntries(VIEWER_TEXT.filter((v) => v[4] !== 'figure').map(([name, , , text]) => [text, viewerKey(name)]));

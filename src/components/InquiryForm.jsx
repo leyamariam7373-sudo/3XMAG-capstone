@@ -7,6 +7,7 @@ import {
 } from '../lib/inquiryForm';
 import { useContent } from '../content/useContent';
 
+// The values below are what gets saved with an enquiry; the words visitors see are editable in Website Content.
 const SERVICES_OPTIONS = [
   'UAV magnetometry',
   'Survey design and feasibility',
@@ -15,12 +16,22 @@ const SERVICES_OPTIONS = [
   'Complementary methods',
   'Research and development',
 ];
+const INDUSTRY_OPTIONS = ['Mining & Energy', 'Defence', 'Environmental Monitoring', 'Cross-sector or research enquiry'];
+const CONTACT_OPTIONS = ['Email', 'Phone', 'Either'];
 
-// Stored verbatim with the inquiry as consent evidence.
-const MARKETING_CONSENT_TEXT =
-  'I would like to receive occasional news and updates from 3XMAG Technologies by email. I can unsubscribe at any time.';
+// validation message -> the field that words it
+const ERROR_KEYS = {
+  'Your name is required.': 'error_name',
+  'Email address is required.': 'error_email',
+  'Please provide a valid email address.': 'error_email_invalid',
+  'Industry selection is required.': 'error_industry',
+  'Enter a website domain such as example.com, or leave blank.': 'error_domain',
+  'Project objective is required.': 'error_objective',
+  'General location is required.': 'error_location',
+  'Choose a desired timeline.': 'error_timeline',
+};
+const fill = (template, values) => template.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 
-const optional = <span style={{ color: 'var(--text-tertiary)' }}>(Optional)</span>;
 const twoCol = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' };
 const stepTitle = { fontFamily: 'var(--font-display)', fontSize: '1.35rem', textTransform: 'uppercase', color: '#fff', marginBottom: '0.4rem', outline: 'none' };
 const stepBlurb = { color: 'var(--text-tertiary)', fontSize: '0.85rem', marginBottom: '2rem' };
@@ -33,8 +44,11 @@ const clearDraft = () => {
 };
 
 export default function InquiryForm() {
-  const { addInquiry } = useContext(AppContext);
+  const { addInquiry, isPreview } = useContext(AppContext);
   const c = useContent();
+  const t = (name) => c.text(`wizard.${name}`);
+  const errorText = (message) => (ERROR_KEYS[message] ? t(ERROR_KEYS[message]) : message);
+  const optional = <span style={{ color: 'var(--text-tertiary)' }}>{t('optional')}</span>;
   const fileInputRef = useRef(null);
   const headingRef = useRef(null);
   const cardRef = useRef(null);
@@ -55,6 +69,18 @@ export default function InquiryForm() {
   const [uploadProgress, setUploadProgress] = useState(null); // { done, total } while files upload
   const [submitError, setSubmitError] = useState('');
   const [submittedData, setSubmittedData] = useState(null);
+
+  // In the admin preview, opening a "Step N" tab in the editor shows that step.
+  useEffect(() => {
+    if (!isPreview) return undefined;
+    const onMessage = (e) => {
+      if (e.origin !== window.location.origin || e.data?.type !== '3XMAG_CMS_NAVIGATE') return;
+      const step = Number(String(e.data.sectionId).match(/^form-step-([1-5])$/)?.[1]);
+      if (step) setCurrentStep(step);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [isPreview]);
 
   // Autosave the draft shortly after the visitor stops typing.
   useEffect(() => {
@@ -141,7 +167,7 @@ export default function InquiryForm() {
     const bad = firstInvalidStep(formData);
     if (bad) {
       setErrors(bad.errors);
-      setSubmitError('Please complete the highlighted fields before submitting.');
+      setSubmitError(t('error_incomplete'));
       goToStep(bad.step);
       return;
     }
@@ -149,7 +175,7 @@ export default function InquiryForm() {
     setIsSubmitting(true);
     setUploadProgress(null);
     const response = await addInquiry(
-      { ...formData, timeline: timelineText(formData), consentText: MARKETING_CONSENT_TEXT },
+      { ...formData, timeline: timelineText(formData), consentText: t('consent_text') },
       { onProgress: setUploadProgress },
     );
     setIsSubmitting(false);
@@ -172,6 +198,7 @@ export default function InquiryForm() {
   // Step headings and instructions are editable in the content manager.
   const stepMeta = {
     ...STEPS[currentStep - 1],
+    label: t(`step${currentStep}_label`),
     title: c.text(`wizard.step${currentStep}_title`),
     blurb: c.text(`wizard.step${currentStep}_blurb`),
   };
@@ -186,24 +213,24 @@ export default function InquiryForm() {
                 {c.text('wizard.success_title')}
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', maxWidth: '520px', margin: '0 auto 1.25rem', lineHeight: 1.7 }}>
-                Thank you, <strong>{submittedData?.name}</strong>. {c.text('wizard.success_message')}
-                {submittedData?.fileCount ? ` We received ${submittedData.fileCount} file${submittedData.fileCount === 1 ? '' : 's'}.` : ''}
+                {t('success_thanks').split('{name}')[0]}<strong>{submittedData?.name}</strong>{t('success_thanks').split('{name}')[1]} {c.text('wizard.success_message')}
+                {submittedData?.fileCount ? ` ${t('success_file')}` : ''}
               </p>
               <p style={{ color: 'var(--text-tertiary)', fontSize: '0.85rem', margin: '0 auto 2rem' }}>
-                Your reference: <strong style={{ color: '#fff', letterSpacing: '0.04em' }}>{submittedData?.reference}</strong>
-                <br />Quote it if you contact us about this request.
+                {t('reference_label')} <strong style={{ color: '#fff', letterSpacing: '0.04em' }}>{submittedData?.reference}</strong>
+                <br />{t('reference_note')}
               </p>
               <button onClick={() => setIsSubmitted(false)} className="btn btn-primary">
-                Send Another Enquiry
+                {t('another')}
               </button>
             </div>
           ) : (
-            <div className="content-card" style={{ padding: '2.5rem 2.5rem 3rem' }} ref={cardRef}>
+            <div className="content-card" id={`form-step-${currentStep}`} style={{ padding: '2.5rem 2.5rem 3rem' }} ref={cardRef}>
 
               {/* ── PROGRESS TRACKER ── */}
               <div style={{ marginBottom: '2.5rem' }}>
                 <p aria-live="polite" style={{ margin: '0 0 1rem', fontFamily: 'var(--font-display)', fontSize: '0.75rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-                  Step {currentStep} of {TOTAL_STEPS} <span style={{ color: 'var(--text-tertiary)' }}>·</span> {stepMeta.label}
+                  {fill(t('step_counter'), { step: currentStep, total: TOTAL_STEPS })} <span style={{ color: 'var(--text-tertiary)' }}>·</span> {stepMeta.label}
                 </p>
 
                 <ol style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', listStyle: 'none', padding: 0, gap: '0.5rem' }}>
@@ -211,17 +238,19 @@ export default function InquiryForm() {
                     const isCurrent = currentStep === s.num;
                     const reachable = s.num <= maxStepReached;
                     const complete = !isCurrent && reachable && Object.keys(validateStep(s.num, formData)).length === 0;
+                    const clickable = reachable || isPreview; // the admin preview can open any step
+                    const stepLabel = t(`step${s.num}_label`);
                     return (
                       <li key={s.num} style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
                         <button
                           type="button"
-                          onClick={() => reachable && !isCurrent && goToStep(s.num)}
-                          disabled={!reachable}
+                          onClick={() => clickable && !isCurrent && goToStep(s.num)}
+                          disabled={!clickable}
                           aria-current={isCurrent ? 'step' : undefined}
-                          aria-label={`Step ${s.num}: ${s.label}${complete ? ' (complete)' : ''}${reachable && !isCurrent ? ', go to this step' : ''}`}
+                          aria-label={`Step ${s.num}: ${stepLabel}${complete ? ' (complete)' : ''}${clickable && !isCurrent ? ', go to this step' : ''}`}
                           style={{
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none',
-                            cursor: reachable && !isCurrent ? 'pointer' : 'default', padding: 0, opacity: reachable ? 1 : 0.65,
+                            cursor: clickable && !isCurrent ? 'pointer' : 'default', padding: 0, opacity: clickable ? 1 : 0.65,
                           }}
                         >
                           <div style={{
@@ -239,7 +268,7 @@ export default function InquiryForm() {
                           <span style={{
                             fontFamily: 'var(--font-display)', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
                             color: isCurrent ? '#fff' : complete ? 'var(--text-secondary)' : 'var(--text-tertiary)', transition: 'color 0.25s ease',
-                          }}>{s.label}</span>
+                          }}>{stepLabel}</span>
                         </button>
                       </li>
                     );
@@ -248,7 +277,7 @@ export default function InquiryForm() {
 
                 <div
                   role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={currentStep}
-                  aria-valuetext={`Step ${currentStep} of ${TOTAL_STEPS}: ${stepMeta.label}`}
+                  aria-valuetext={`${fill(t('step_counter'), { step: currentStep, total: TOTAL_STEPS })}: ${stepMeta.label}`}
                   style={{ height: '3px', background: 'var(--border-color)', position: 'relative', borderRadius: '2px' }}
                 >
                   <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${progressPct}%`, background: '#ffffff', transition: 'width 0.35s ease', borderRadius: '2px' }} />
@@ -257,8 +286,8 @@ export default function InquiryForm() {
 
               {draftNotice && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.04)', padding: '0.75rem 1rem', marginBottom: '1.5rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  <span>We restored the answers you saved on this device. Files and the marketing choice are not saved, so please add them again if needed.</span>
-                  <button type="button" onClick={startOver} className="btn btn-secondary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.72rem' }}>Start over</button>
+                  <span>{t('restored')}</span>
+                  <button type="button" onClick={startOver} className="btn btn-secondary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.72rem' }}>{t('start_over')}</button>
                 </div>
               )}
 
@@ -277,30 +306,28 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="name">Full Name *</label>
-                      <input type="text" id="name" name="name" maxLength={200} autoComplete="name" value={formData.name} onChange={handleInputChange} className="form-input" placeholder="Your name" />
-                      {errors.name && <span className="form-error">{errors.name}</span>}
+                      <label className="form-label" htmlFor="name">{t('name_label')}</label>
+                      <input type="text" id="name" name="name" maxLength={200} autoComplete="name" value={formData.name} onChange={handleInputChange} className="form-input" placeholder={t('name_placeholder')} />
+                      {errors.name && <span className="form-error">{errorText(errors.name)}</span>}
                     </div>
 
                     <div style={twoCol}>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="email">Work Email *</label>
-                        <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder="name@company.com" />
-                        {errors.email && <span className="form-error">{errors.email}</span>}
+                        <label className="form-label" htmlFor="email">{t('email_label')}</label>
+                        <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder={t('email_placeholder')} />
+                        {errors.email && <span className="form-error">{errorText(errors.email)}</span>}
                       </div>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="phone">Phone Number {optional}</label>
+                        <label className="form-label" htmlFor="phone">{t('phone_label')} {optional}</label>
                         <input type="tel" id="phone" name="phone" maxLength={50} autoComplete="tel" value={formData.phone} onChange={handleInputChange} className="form-input" />
                       </div>
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="preferredContactMethod">Preferred Contact Method {optional}</label>
+                      <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
                       <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
-                        <option value="">No preference</option>
-                        <option value="Email">Email</option>
-                        <option value="Phone">Phone</option>
-                        <option value="Either">Either</option>
+                        <option value="">{t('contact_none')}</option>
+                        {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
                       </select>
                     </div>
 
@@ -314,32 +341,29 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="organization">Organisation {optional}</label>
-                      <input type="text" id="organization" name="organization" maxLength={200} autoComplete="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder="Your organisation" />
+                      <label className="form-label" htmlFor="organization">{t('organization_label')} {optional}</label>
+                      <input type="text" id="organization" name="organization" maxLength={200} autoComplete="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder={t('organization_placeholder')} />
                     </div>
 
                     <div style={twoCol}>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="companyDomain">Company Website {optional}</label>
-                        <input type="text" id="companyDomain" name="companyDomain" maxLength={253} value={formData.companyDomain} onChange={handleInputChange} className="form-input" placeholder="e.g. example.com" />
-                        {errors.companyDomain && <span className="form-error">{errors.companyDomain}</span>}
+                        <label className="form-label" htmlFor="companyDomain">{t('website_label')} {optional}</label>
+                        <input type="text" id="companyDomain" name="companyDomain" maxLength={253} value={formData.companyDomain} onChange={handleInputChange} className="form-input" placeholder={t('website_placeholder')} />
+                        {errors.companyDomain && <span className="form-error">{errorText(errors.companyDomain)}</span>}
                       </div>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="jobTitle">Job Title {optional}</label>
-                        <input type="text" id="jobTitle" name="jobTitle" maxLength={200} autoComplete="organization-title" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder="e.g. Exploration Manager" />
+                        <label className="form-label" htmlFor="jobTitle">{t('job_label')} {optional}</label>
+                        <input type="text" id="jobTitle" name="jobTitle" maxLength={200} autoComplete="organization-title" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder={t('job_placeholder')} />
                       </div>
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="industry">Industry *</label>
+                      <label className="form-label" htmlFor="industry">{t('industry_label')}</label>
                       <select id="industry" name="industry" value={formData.industry} onChange={handleInputChange} className="form-select">
-                        <option value="">Select your industry</option>
-                        <option value="Mining & Energy">Mining & Energy</option>
-                        <option value="Defence">Defence</option>
-                        <option value="Environmental Monitoring">Environmental Monitoring</option>
-                        <option value="Cross-sector or research enquiry">Cross-sector or research enquiry</option>
+                        <option value="">{t('industry_placeholder')}</option>
+                        {INDUSTRY_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`industry_${i + 1}`)}</option>)}
                       </select>
-                      {errors.industry && <span className="form-error">{errors.industry}</span>}
+                      {errors.industry && <span className="form-error">{errorText(errors.industry)}</span>}
                     </div>
                   </div>
                 )}
@@ -351,48 +375,46 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="projectType">Project Objective *</label>
+                      <label className="form-label" htmlFor="projectType">{t('objective_label')}</label>
                       <input type="text" id="projectType" name="projectType" value={formData.projectType} onChange={handleInputChange} className="form-input" />
-                      {errors.projectType && <span className="form-error">{errors.projectType}</span>}
+                      {errors.projectType && <span className="form-error">{errorText(errors.projectType)}</span>}
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="projectLocation">General Location *</label>
+                      <label className="form-label" htmlFor="projectLocation">{t('location_label')}</label>
                       <input type="text" id="projectLocation" name="projectLocation" value={formData.projectLocation} onChange={handleInputChange} className="form-input" />
-                      {errors.projectLocation && <span className="form-error">{errors.projectLocation}</span>}
+                      {errors.projectLocation && <span className="form-error">{errorText(errors.projectLocation)}</span>}
                     </div>
 
                     <div style={twoCol}>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="timeline">Desired Timeline *</label>
+                        <label className="form-label" htmlFor="timeline">{t('timeline_label')}</label>
                         <select id="timeline" name="timeline" value={formData.timeline} onChange={handleInputChange} className="form-select">
-                          <option value="">Select timeline</option>
-                          {TIMELINE_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                          <option value="">{t('timeline_placeholder')}</option>
+                          {TIMELINE_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`timeline_${i + 1}`)}</option>)}
                         </select>
-                        {errors.timeline && <span className="form-error">{errors.timeline}</span>}
+                        {errors.timeline && <span className="form-error">{errorText(errors.timeline)}</span>}
                       </div>
                       {formData.timeline === 'Known date' && (
                         <div className="form-group">
-                          <label className="form-label" htmlFor="timelineDate">Date {optional}</label>
+                          <label className="form-label" htmlFor="timelineDate">{t('date_label')} {optional}</label>
                           <input type="date" id="timelineDate" name="timelineDate" value={formData.timelineDate} onChange={handleInputChange} className="form-input" />
                         </div>
                       )}
                       <div className="form-group">
-                        <label className="form-label" htmlFor="budgetRange">Budget, if known {optional}</label>
+                        <label className="form-label" htmlFor="budgetRange">{t('budget_label')} {optional}</label>
                         <select id="budgetRange" name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="form-select">
-                          <option value="">Select, if you wish</option>
-                          {BUDGET_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                          <option value="">{t('budget_placeholder')}</option>
+                          {BUDGET_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`budget_${i + 1}`)}</option>)}
                         </select>
                       </div>
                     </div>
 
                     {/* Area-of-interest file dropbox: one .kmz, .kml or .zip */}
                     <div className="form-group" style={{ marginTop: '1.75rem' }}>
-                      <span className="form-label" id="aoi-label">Area-of-Interest File {optional}</span>
+                      <span className="form-label" id="aoi-label">{t('file_label')} {optional}</span>
                       <p id="aoi-help" style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem', margin: '0 0 0.75rem', lineHeight: 1.6 }}>
-                        If you have a boundary file you can share, drop it here: a <strong style={{ color: 'var(--text-secondary)' }}>KMZ</strong>,{' '}
-                        a <strong style={{ color: 'var(--text-secondary)' }}>KML</strong> or a <strong style={{ color: 'var(--text-secondary)' }}>ZIP</strong>.
-                        A shapefile has several parts, so zip them together into one ZIP file. Do not upload restricted or confidential files.
+                        {t('file_help')}
                       </p>
 
                       <div
@@ -415,11 +437,11 @@ export default function InquiryForm() {
                         <Upload size={28} style={{ color: 'var(--text-tertiary)', margin: '0 auto 0.75rem' }} />
                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
                           {dragActive
-                            ? 'Drop to add your file'
-                            : <>Drag and drop your file here, or <strong style={{ color: '#fff', textDecoration: 'underline' }}>browse</strong></>}
+                            ? t('file_dropping')
+                            : <>{t('file_drag')} <strong style={{ color: '#fff', textDecoration: 'underline' }}>{t('file_browse')}</strong></>}
                         </p>
                         <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>
-                          KMZ · KML · ZIP — one file, up to {formatBytes(FILE_RULES.maxBytes)}
+                          {fill(t('file_rules'), { size: formatBytes(FILE_RULES.maxBytes) })}
                         </p>
                       </div>
                       <input
@@ -465,9 +487,9 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <span className="form-label" id="services-label">Services of Interest {optional}</span>
+                      <span className="form-label" id="services-label">{t('services_label')} {optional}</span>
                       <div role="group" aria-labelledby="services-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        {SERVICES_OPTIONS.map((srv) => {
+                        {SERVICES_OPTIONS.map((srv, index) => {
                           const checked = formData.servicesOfInterest.includes(srv);
                           return (
                             <div
@@ -486,12 +508,12 @@ export default function InquiryForm() {
                               }}
                             >
                               <div style={{ width: '14px', height: '14px', flexShrink: 0, border: checked ? '1px solid #fff' : '1px solid var(--text-tertiary)', background: checked ? '#fff' : 'transparent', transition: 'all 0.15s ease' }} />
-                              <span>{srv}</span>
+                              <span>{t(`service_${index + 1}`)}</span>
                             </div>
                           );
                         })}
                       </div>
-                      {errors.servicesOfInterest && <span className="form-error" style={{ marginTop: '0.5rem' }}>{errors.servicesOfInterest}</span>}
+                      {errors.servicesOfInterest && <span className="form-error" style={{ marginTop: '0.5rem' }}>{errorText(errors.servicesOfInterest)}</span>}
                     </div>
                 </div>
                 )}
@@ -503,7 +525,7 @@ export default function InquiryForm() {
                     <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group" style={{ marginTop: '1.5rem' }}>
-                      <label className="form-label" htmlFor="comments">Message {optional}</label>
+                      <label className="form-label" htmlFor="comments">{t('message_label')} {optional}</label>
                       <textarea
                         id="comments" name="comments" value={formData.comments} onChange={handleInputChange}
                         rows="4" maxLength={4000} className="form-textarea"
@@ -518,10 +540,10 @@ export default function InquiryForm() {
                           onChange={(e) => setFormData((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
                           style={{ marginTop: '0.3rem' }}
                         />
-                        <span>{MARKETING_CONSENT_TEXT}</span>
+                        <span>{t('consent_text')}</span>
                       </label>
                       <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem', marginTop: '0.4rem' }}>
-                        Optional. Submitting this inquiry does not subscribe you to marketing communications.
+                        {t('consent_note')}
                       </p>
                     </div>
                   </div>
@@ -531,19 +553,19 @@ export default function InquiryForm() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
                   {currentStep > 1 ? (
                     <button type="button" onClick={handleBack} className="btn btn-secondary" disabled={isSubmitting}>
-                      <ArrowLeft size={14} /> Back
+                      <ArrowLeft size={14} /> {t('back')}
                     </button>
                   ) : <div />}
 
                   {currentStep < TOTAL_STEPS ? (
                     <button type="button" onClick={handleNext} className="btn btn-primary">
-                      Continue <ArrowRight size={14} />
+                      {t('continue')} <ArrowRight size={14} />
                     </button>
                   ) : (
                     <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
                       {isSubmitting
-                        ? (uploadProgress ? `Uploading files (${uploadProgress.done} of ${uploadProgress.total})…` : 'Submitting…')
-                        : <> Send project enquiry <ArrowRight size={14} /> </>}
+                        ? (uploadProgress ? fill(t('uploading'), uploadProgress) : t('submitting'))
+                        : <> {t('send')} <ArrowRight size={14} /> </>}
                     </button>
                   )}
                 </div>

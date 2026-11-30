@@ -10,7 +10,7 @@ export const SECTOR_FILTERS = [
 
 /** Industry page route -> sector. */
 export const SECTOR_BY_ROUTE = {
-  'client-mining': 'cat_mining', 'client-defense': 'cat_defense', 'client-env': 'cat_environmental', 'client-collab': 'cat_collaboration',
+  'client-mining': 'cat_mining', 'client-defense': 'cat_defense', 'client-env': 'cat_environmental',
 };
 
 export function slugify(title, id = '') {

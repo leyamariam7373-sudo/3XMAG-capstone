@@ -54,10 +54,6 @@ const ROUTE_META = {
     keywords: 'environmental geophysics, hydrological investigation',
     type: 'website',
   },
-  'client-collab': {
-    keywords: 'geophysics research collaboration, field validation',
-    type: 'website',
-  },
   contact: {
     keywords: 'discuss a geophysics project',
     type: 'website',
@@ -132,6 +128,15 @@ export default function Seo({ route, pathname = '/' }) {
   const title = study ? `${study.title} | 3XMAG` : c.text(`seo.${known}.title`);
   const description = study?.summary || c.text(`seo.${known}.description`);
   const meta = useMemo(() => ({ ...ROUTE_META[known], title, description }), [known, title, description]);
+
+  // an uploaded browser tab icon replaces the built-in one
+  const favicon = c.image('header.favicon').src;
+  useEffect(() => {
+    const icon = document.head.querySelector('link[rel="icon"]');
+    if (!icon) return;
+    icon.setAttribute('href', favicon || '/favicon.svg');
+    if (favicon) icon.removeAttribute('type'); else icon.setAttribute('type', 'image/svg+xml');
+  }, [favicon]);
 
   useEffect(() => {
     document.title = meta.title;
