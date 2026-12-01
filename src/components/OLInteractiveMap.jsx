@@ -9,6 +9,7 @@ import { forProject } from '../content/caseStudyModel.js';
 // OpenLayers imports
 import Map from 'ol/Map';
 import View from 'ol/View';
+import { defaults as defaultControls } from 'ol/control/defaults';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import Feature from 'ol/Feature';
@@ -20,7 +21,7 @@ import DragPan from 'ol/interaction/DragPan';
 import { primaryAction, noModifierKeys } from 'ol/events/condition';
 import 'ol/ol.css';
 
-import { createTechnicalDarkTileLayer } from '../utils/mapTileProvider';
+import { createTechnicalDarkTileLayers } from '../utils/mapTileProvider';
 
 // Where the map starts, and where "Recenter" returns to.
 const START_VIEW = { center: [-88, 33], zoom: 4 };
@@ -28,15 +29,13 @@ const START_VIEW = { center: [-88, 33], zoom: 4 };
 // The standard categories have editable names; other categories use their own name.
 const NAME_KEYS = { cat_mining: 'map.label_mining', cat_defense: 'map.label_defense', cat_environmental: 'map.label_env' };
 
+/** A pin: a flat dot of the category colour with a white rim; the chosen one is larger. */
 function makeStyle(color, selected = false) {
   return new Style({
     image: new Circle({
-      radius: selected ? 12 : 9,
-      fill: new Fill({ color: color + (selected ? 'ff' : 'cc') }),
-      stroke: new Stroke({
-        color: selected ? '#ffffff' : color + '60',
-        width: selected ? 2.5 : 1.5,
-      }),
+      radius: selected ? 9 : 6,
+      fill: new Fill({ color }),
+      stroke: new Stroke({ color: '#ffffff', width: selected ? 2.5 : 1.5 }),
     }),
   });
 }
@@ -69,12 +68,14 @@ export default function OLInteractiveMap() {
 
     const vectorLayer = new VectorLayer({ source: vectorSource, zIndex: 10 });
 
-    // Watermark-free Dark map tile layer using verified CartoDB dark matter subdomain array
-    const tileLayer = createTechnicalDarkTileLayer();
+    // The dark map: ground and names
+    const tileLayers = createTechnicalDarkTileLayers();
 
     const map = new Map({
       target: mapRef.current,
-      layers: [tileLayer, vectorLayer],
+      layers: [...tileLayers, vectorLayer],
+      // the map providers require their credit to be visible
+      controls: defaultControls({ attributionOptions: { collapsible: false } }),
       interactions: defaultInteractions({ dragPan: false, altShiftDragRotate: false, pinchRotate: false}).extend([
         new DragPan({
           condition: (mapBrowserEvent) => {
@@ -185,8 +186,9 @@ export default function OLInteractiveMap() {
       {/* Map wrapper */}
       <div className="map-wrapper" id="project-map">
         <div ref={mapRef} className="ol-map" style={{ width: '100%', height: '100%' }} />
-        <button type="button" className="map-recenter" onClick={recenter}>
-          <LocateFixed size={14} aria-hidden="true" /> {c.text('map.recenter')}
+        {/* sits under the zoom buttons; its name shows on hover and is read aloud */}
+        <button type="button" className="map-recenter map-recenter--zoom" onClick={recenter} title={c.text('map.recenter')} aria-label={c.text('map.recenter')}>
+          <LocateFixed size={15} aria-hidden="true" />
         </button>
 
         {/* Selected Project Panel */}
@@ -204,10 +206,9 @@ export default function OLInteractiveMap() {
               display: 'inline-block',
               fontSize: '0.7rem', fontWeight: 700,
               padding: '0.2rem 0.6rem',
-              background: 'rgba(10,132,255,0.1)',
-              border: '1px solid rgba(10,132,255,0.25)',
-              borderRadius: '100px',
-              color: 'var(--accent-primary)',
+              border: '1px solid rgba(255,255,255,0.25)',
+              alignSelf: 'flex-start',
+              color: '#fff',
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
             }}>

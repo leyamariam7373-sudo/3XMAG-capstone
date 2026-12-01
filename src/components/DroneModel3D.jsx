@@ -1091,23 +1091,26 @@ export default function DroneModel3D() {
 
           {/* Stationary Horizontally-Aligned Navigation Buttons */}
           <div className="drone-story-nav">
-            <button
-              type="button"
-              className="drone-nav-circle"
-              onClick={handleNavPrev}
-              disabled={stepIndex === 0 || (isLoading && !isReady)}
-              aria-label="Previous step"
-            >
-              ←
-            </button>
+            {/* there is nothing to go back to on the first step */}
+            {stepIndex > 0 && (
+              <button
+                type="button"
+                className="drone-nav-circle"
+                onClick={handleNavPrev}
+                disabled={isLoading && !isReady}
+                aria-label="Previous step"
+              >
+                ←
+              </button>
+            )}
             <button
               type="button"
               className="drone-nav-next"
               onClick={handleNavNext}
               disabled={isLoading && !isReady}
-              aria-label={stepIndex === 0 && (!isActivated || !isReady) ? 'Start Journey' : 'Next step'}
+              aria-label={stepIndex === 0 ? 'Start Journey' : 'Next step'}
             >
-              <span>{stepIndex === 0 && (!isActivated || !isReady) ? say('Start Journey') : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
+              <span>{stepIndex === 0 ? say('Start Journey') : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
               <span>→</span>
             </button>
           </div>
@@ -1350,7 +1353,6 @@ export default function DroneModel3D() {
           <span>
             {String(stepIndex + 1).padStart(2, '0')} / {String(STEPS.length).padStart(2, '0')}
           </span>
-          <span>{say('Use ← → keys to move through the story')}</span>
           <span>{say('3XMAG TECHNOLOGIES INC.')}</span>
         </div>
       </footer>

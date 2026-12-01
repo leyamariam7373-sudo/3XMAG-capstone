@@ -14,10 +14,10 @@
 BEGIN;
 
 INSERT INTO public.categories (id, name, color) VALUES
-  ('cat_collaboration', 'Cross-sector & Research', '#2563EB'),
-  ('cat_defense', 'Defence', '#DC2626'),
-  ('cat_environmental', 'Environmental Monitoring', '#16A34A'),
-  ('cat_mining', 'Mining & Energy', '#EAB308')
+  ('cat_collaboration', 'Cross-sector & Research', '#A78BFA'),
+  ('cat_defense', 'Defence', '#FF5C6C'),
+  ('cat_environmental', 'Environmental Monitoring', '#3DE0FF'),
+  ('cat_mining', 'Mining & Energy', '#FFC247')
 ON CONFLICT (id) DO NOTHING;
 
 -- these three are already public, so they are loaded without the approval and ownership checks

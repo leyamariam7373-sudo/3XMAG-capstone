@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { AppContext } from '../context/AppContext';
 import { useCategories } from '../context/CategoryContext';
 import { useContent } from '../content/useContent';
@@ -133,7 +133,7 @@ export default function CaseStudies() {
         <h2 className="cta-banner-title">{c.text('wizard.header_title')}</h2>
         <div className="cta-banner-actions">
           <button type="button" onClick={() => navigateTo('contact')} className="btn btn-primary">
-            {c.text('home.hero.cta_contact')} <ArrowRight size={14} />
+            {c.text('home.hero.cta_contact')} <span className="nav-arrow">→</span>
           </button>
         </div>
       </div>

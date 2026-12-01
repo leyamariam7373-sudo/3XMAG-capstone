@@ -4,7 +4,6 @@ import { useContent } from '../content/useContent';
 import { useCategories } from '../context/CategoryContext';
 import CaseStudyCard from '../components/CaseStudyCard';
 import { SECTOR_BY_ROUTE as CASE_SECTOR, inSector, homeTiles } from '../content/caseStudyModel.js';
-import { ArrowRight } from 'lucide-react';
 
 const SECTOR_BY_ROUTE = {
   'client-mining': 'mining',
@@ -89,7 +88,7 @@ export default function ClientPage() {
           <div className="container">
             <div className="section-header" style={{ marginBottom: '2rem' }}>
               <h2 className="section-title">{c.text('cases.page.related')}</h2>
-              {c.text('cases.page.related_text') && <p className="section-subtitle" style={{ marginTop: '0.75rem', whiteSpace: 'pre-line' }}>{c.text('cases.page.related_text')}</p>}
+              <p className="section-subtitle" style={{ marginTop: '0.75rem', whiteSpace: 'pre-line' }}>{c.text('cases.page.related_text')}</p>
             </div>
           </div>
           {/* One large case study from this industry (featured first), edge to edge */}
@@ -113,7 +112,7 @@ export default function ClientPage() {
           </h2>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
-              {data.cta} <ArrowRight size={14} />
+              {data.cta} <span className="nav-arrow">→</span>
             </button>
           </div>
         </div>

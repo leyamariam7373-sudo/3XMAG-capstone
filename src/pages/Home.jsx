@@ -7,7 +7,7 @@ import CaseStudyCard from '../components/CaseStudyCard';
 import ViewAllCasesTile from '../components/ViewAllCasesTile';
 import { useCategories } from '../context/CategoryContext';
 import { homeCases } from '../content/caseStudyModel.js';
-import { ArrowRight, Target, Layers, Activity } from 'lucide-react';
+import { Target, Layers, Activity } from 'lucide-react';
 
 const SECTOR_IDS = ['mining', 'defense', 'env'];
 
@@ -207,7 +207,7 @@ export default function Home() {
           </p>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
-              {c.text('home.hero.cta_contact')} <ArrowRight size={14} />
+              {c.text('home.hero.cta_contact')} <span className="nav-arrow">→</span>
             </button>
           </div>
         </div>

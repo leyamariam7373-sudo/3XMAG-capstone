@@ -1,7 +1,6 @@
 import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useContent } from '../content/useContent';
-import { ArrowRight } from 'lucide-react';
 
 // The supporting capabilities, in this order: [title key, description key].
 const SUPPORTING = [
@@ -71,7 +70,7 @@ export default function Methods() {
           </h2>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
-              {c.text('methods.common.cta')} <ArrowRight size={14} />
+              {c.text('methods.common.cta')} <span className="nav-arrow">→</span>
             </button>
           </div>
         </div>

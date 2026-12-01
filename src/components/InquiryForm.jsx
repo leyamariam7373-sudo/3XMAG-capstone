@@ -26,6 +26,7 @@ const ERROR_KEYS = {
   'Please provide a valid email address.': 'error_email_invalid',
   'Organisation is required.': 'error_organization',
   'Industry selection is required.': 'error_industry',
+  'Enter a website domain such as example.com, or leave blank.': 'error_domain',
   'Project location is required.': 'error_location',
   'Project type or service is required.': 'error_objective',
   'Choose a desired timeline.': 'error_timeline',
@@ -75,7 +76,7 @@ export default function InquiryForm() {
     if (!isPreview) return undefined;
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.data?.type !== '3XMAG_CMS_NAVIGATE') return;
-      const step = Number(String(e.data.sectionId).match(/^form-step-([1-6])$/)?.[1]);
+      const step = Number(String(e.data.sectionId).match(/^form-step-([1-4])$/)?.[1]);
       if (step) setCurrentStep(step);
     };
     window.addEventListener('message', onMessage);
@@ -305,16 +306,17 @@ export default function InquiryForm() {
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
                     {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
 
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="name">{t('name_label')}</label>
-                      <input type="text" id="name" name="name" maxLength={200} autoComplete="name" value={formData.name} onChange={handleInputChange} className="form-input" placeholder={t('name_placeholder')} />
-                      {errors.name && <span className="form-error">{errorText(errors.name)}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="email">{t('email_label')}</label>
-                      <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder={t('email_placeholder')} />
-                      {errors.email && <span className="form-error">{errorText(errors.email)}</span>}
+                    <div style={twoCol}>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="name">{t('name_label')}</label>
+                        <input type="text" id="name" name="name" maxLength={200} autoComplete="name" value={formData.name} onChange={handleInputChange} className="form-input" placeholder={t('name_placeholder')} />
+                        {errors.name && <span className="form-error">{errorText(errors.name)}</span>}
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="email">{t('email_label')}</label>
+                        <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder={t('email_placeholder')} />
+                        {errors.email && <span className="form-error">{errorText(errors.email)}</span>}
+                      </div>
                     </div>
 
                     <div style={twoCol}>
@@ -323,32 +325,31 @@ export default function InquiryForm() {
                         <input type="tel" id="phone" name="phone" maxLength={50} autoComplete="tel" value={formData.phone} onChange={handleInputChange} className="form-input" />
                       </div>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
-                        <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
-                          <option value="">{t('contact_none')}</option>
-                          {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
-                        </select>
+                        <label className="form-label" htmlFor="jobTitle">{t('job_label')} {optional}</label>
+                        <input type="text" id="jobTitle" name="jobTitle" maxLength={200} autoComplete="organization-title" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder={t('job_placeholder')} />
+                      </div>
+                    </div>
+
+                    <div style={twoCol}>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="organization">{t('organization_label')}</label>
+                        <input type="text" id="organization" name="organization" maxLength={200} autoComplete="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder={t('organization_placeholder')} />
+                        {errors.organization && <span className="form-error">{errorText(errors.organization)}</span>}
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="companyDomain">{t('website_label')} {optional}</label>
+                        <input type="text" id="companyDomain" name="companyDomain" maxLength={253} value={formData.companyDomain} onChange={handleInputChange} className="form-input" placeholder={t('website_placeholder')} />
+                        {errors.companyDomain && <span className="form-error">{errorText(errors.companyDomain)}</span>}
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* ── STEP 2: Organisation ── */}
+                {/* ── STEP 2: Project ── */}
                 {currentStep === 2 && (
                   <div className="animate-fade-in">
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
                     {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="organization">{t('organization_label')}</label>
-                      <input type="text" id="organization" name="organization" maxLength={200} autoComplete="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder={t('organization_placeholder')} />
-                      {errors.organization && <span className="form-error">{errorText(errors.organization)}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="jobTitle">{t('job_label')} {optional}</label>
-                      <input type="text" id="jobTitle" name="jobTitle" maxLength={200} autoComplete="organization-title" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder={t('job_placeholder')} />
-                    </div>
 
                     <div className="form-group">
                       <label className="form-label" htmlFor="industry">{t('industry_label')}</label>
@@ -358,24 +359,17 @@ export default function InquiryForm() {
                       </select>
                       {errors.industry && <span className="form-error">{errorText(errors.industry)}</span>}
                     </div>
-                  </div>
-                )}
 
-                {/* ── STEP 3: Project ── */}
-                {currentStep === 3 && (
-                  <div className="animate-fade-in">
-                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="projectName">{t('project_name_label')} {optional}</label>
-                      <input type="text" id="projectName" name="projectName" maxLength={200} value={formData.projectName} onChange={handleInputChange} className="form-input" />
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="projectLocation">{t('location_label')}</label>
-                      <input type="text" id="projectLocation" name="projectLocation" maxLength={300} value={formData.projectLocation} onChange={handleInputChange} className="form-input" placeholder={t('location_hint')} />
-                      {errors.projectLocation && <span className="form-error">{errorText(errors.projectLocation)}</span>}
+                    <div style={twoCol}>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="projectName">{t('project_name_label')} {optional}</label>
+                        <input type="text" id="projectName" name="projectName" maxLength={200} value={formData.projectName} onChange={handleInputChange} className="form-input" />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="projectLocation">{t('location_label')}</label>
+                        <input type="text" id="projectLocation" name="projectLocation" maxLength={300} value={formData.projectLocation} onChange={handleInputChange} className="form-input" placeholder={t('location_hint')} />
+                        {errors.projectLocation && <span className="form-error">{errorText(errors.projectLocation)}</span>}
+                      </div>
                     </div>
 
                     <div className="form-group">
@@ -383,23 +377,15 @@ export default function InquiryForm() {
                       <input type="text" id="projectType" name="projectType" maxLength={300} value={formData.projectType} onChange={handleInputChange} className="form-input" />
                       {errors.projectType && <span className="form-error">{errorText(errors.projectType)}</span>}
                     </div>
-                  </div>
-                )}
-
-                {/* ── STEP 4: Scope ── */}
-                {currentStep === 4 && (
-                  <div className="animate-fade-in">
-                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
 
                     <div className="form-group">
-                      <textarea id="projectDescription" name="projectDescription" aria-label={stepMeta.title} rows="7" maxLength={6000} value={formData.projectDescription} onChange={handleInputChange} className="form-textarea" placeholder={t('description_hint')} />
+                      <textarea id="projectDescription" name="projectDescription" aria-label={stepMeta.title} rows="6" maxLength={5000} value={formData.projectDescription} onChange={handleInputChange} className="form-textarea" placeholder={t('description_hint')} />
                     </div>
                   </div>
                 )}
 
-                {/* ── STEP 5: Requirements ── */}
-                {currentStep === 5 && (
+                {/* ── STEP 3: Requirements ── */}
+                {currentStep === 3 && (
                   <div className="animate-fade-in">
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
                     {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
@@ -457,14 +443,35 @@ export default function InquiryForm() {
                         </select>
                       </div>
                     </div>
+
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="existingDatasets">{t('datasets_label')} {optional}</label>
+                      <textarea id="existingDatasets" name="existingDatasets" rows="3" maxLength={1000} value={formData.existingDatasets} onChange={handleInputChange} className="form-textarea" />
+                    </div>
                   </div>
                 )}
 
-                {/* ── STEP 6: Files ── */}
-                {currentStep === 6 && (
+                {/* ── STEP 4: Files ── */}
+                {currentStep === 4 && (
                   <div className="animate-fade-in">
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
                     {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
+
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="comments">{t('message_label')} {optional}</label>
+                      <textarea
+                        id="comments" name="comments" value={formData.comments} onChange={handleInputChange}
+                        rows="3" maxLength={3500} className="form-textarea"
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
+                      <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
+                        <option value="">{t('contact_none')}</option>
+                        {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
+                      </select>
+                    </div>
 
                     {/* Area-of-interest file dropbox: one .kmz, .kml or .zip */}
                     <div className="form-group">
@@ -532,14 +539,6 @@ export default function InquiryForm() {
                           ))}
                         </ul>
                       )}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="comments">{t('message_label')} {optional}</label>
-                      <textarea
-                        id="comments" name="comments" value={formData.comments} onChange={handleInputChange}
-                        rows="3" maxLength={3500} className="form-textarea"
-                      />
                     </div>
 
                     {/* Marketing consent: separate from the inquiry, unchecked by default */}

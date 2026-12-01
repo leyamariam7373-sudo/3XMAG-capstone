@@ -2,7 +2,6 @@ import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useContent } from '../content/useContent';
 import TimelineVisualizer from '../components/TimelineVisualizer';
-import { ArrowRight } from 'lucide-react';
 
 // The pages the three method columns lead to.
 const METHOD_ROUTES = ['method-uav-mag', 'method-lidar', 'method-radiometrics'];
@@ -69,7 +68,7 @@ export default function Procedures() {
           </h2>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
-              {c.text('procedures.cta')} <ArrowRight size={14} />
+              {c.text('procedures.cta')} <span className="nav-arrow">→</span>
             </button>
           </div>
         </div>

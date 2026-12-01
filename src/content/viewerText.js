@@ -106,7 +106,6 @@ export const VIEWER_TEXT = [
 
   ['timeline_title', 'Bottom bar', 'Bar title', 'FROM MEASUREMENT TO INTERPRETATION'],
   ['synthetic', 'Bottom bar', 'Demonstration notice', 'SYNTHETIC DEMONSTRATION'],
-  ['keys_hint', 'Bottom bar', 'Keyboard hint', 'Use ← → keys to move through the story'],
   ['company', 'Bottom bar', 'Company name', '3XMAG TECHNOLOGIES INC.'],
 
   ['modal_label', 'Model notes window', 'Small label', 'MODEL NOTES'],

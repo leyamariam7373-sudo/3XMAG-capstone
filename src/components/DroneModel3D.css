@@ -237,72 +237,6 @@
   align-items: stretch;
 }
 
-.drone-flight-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: rgba(191, 228, 255, 0.08);
-  border: 1px solid rgba(191, 228, 255, 0.35);
-  color: #bfe4ff;
-  border-radius: 4px;
-  padding: 10px 14px;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.drone-flight-toggle-btn {
-  flex: 1;
-  min-width: 0;
-}
-
-.drone-flight-btn:hover:not(:disabled) {
-  background: rgba(191, 228, 255, 0.16);
-  border-color: #bfe4ff;
-}
-
-.drone-flight-btn[aria-pressed="true"] {
-  background: rgba(191, 228, 255, 0.22);
-  border-color: #bfe4ff;
-}
-
-.drone-flight-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.drone-flight-restart-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #b0b0b0;
-  border-radius: 4px;
-  padding: 10px 14px;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
-}
-
-.drone-flight-restart-btn:hover:not(:disabled) {
-  background: rgba(191, 228, 255, 0.12);
-  border-color: rgba(191, 228, 255, 0.5);
-  color: #bfe4ff;
-}
-
-.drone-flight-restart-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
 .drone-flight-timeline-wrap {
   display: flex;
   flex-direction: column;
@@ -446,31 +380,6 @@
   gap: 8px;
 }
 
-.drone-source-btn {
-  flex: 1;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.04);
-  padding: 8px 12px;
-  color: #b5b5b5;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.drone-source-btn:hover {
-  border-color: rgba(191, 228, 255, 0.5);
-  color: #f2f2f2;
-}
-
-.drone-source-btn.active {
-  border-color: #bfe4ff;
-  color: #bfe4ff;
-  background: rgba(191, 228, 255, 0.12);
-}
-
 .drone-target-note {
   font-family: var(--font-mono, monospace);
   font-size: 0.68rem;
@@ -487,13 +396,6 @@
   font-size: 0.68rem;
   letter-spacing: 0.05em;
   color: #c2c2c2;
-}
-
-.drone-reading-list span {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 4px 8px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.03);
 }
 
 /* Story Footer containing Rule and Description Insight text */
@@ -529,62 +431,6 @@
   height: 42px;
   margin-top: auto;
   box-sizing: border-box;
-}
-
-.drone-nav-circle {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.03);
-  color: #f2f2f2;
-  font-size: 1.15rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.drone-nav-circle:hover:not(:disabled) {
-  border-color: #bfe4ff;
-  color: #bfe4ff;
-  background: rgba(191, 228, 255, 0.1);
-}
-
-.drone-nav-circle:disabled {
-  opacity: 0.25;
-  cursor: not-allowed;
-}
-
-.drone-nav-next {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1px solid rgba(191, 228, 255, 0.35);
-  background: rgba(191, 228, 255, 0.05);
-  color: #f2f2f2;
-  border-radius: 4px;
-  height: 42px;
-  padding: 0 16px;
-  font-family: var(--font-body, sans-serif);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.drone-nav-next:hover {
-  background: rgba(191, 228, 255, 0.14);
-  border-color: #bfe4ff;
-}
-
-.drone-nav-next span:last-child {
-  font-size: 1.15rem;
-  margin-left: 10px;
-  color: #bfe4ff;
 }
 
 /* 3D Canvas / Viewer Column */
@@ -712,34 +558,6 @@
 .drone-viewer-top-actions {
   display: flex;
   gap: 8px;
-}
-
-.drone-tool-btn {
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(8, 8, 8, 0.85);
-  padding: 6px 12px;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  border-radius: 3px;
-  color: #b8b8b8;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.drone-tool-btn:hover:not(:disabled),
-.drone-tool-btn[aria-expanded="true"] {
-  border-color: rgba(191, 228, 255, 0.6);
-  color: #bfe4ff;
-}
-
-.drone-tool-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 
 /* Layers popover */
@@ -1100,45 +918,6 @@
   gap: 8px;
 }
 
-.drone-step-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: #0c0c0c;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 2px solid rgba(255, 255, 255, 0.14);
-  border-radius: 2px;
-  color: #a6a6a6;
-  font-family: var(--font-body, sans-serif);
-  font-size: 0.74rem;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s ease;
-}
-
-.drone-step-btn span {
-  font-family: var(--font-mono, monospace);
-  font-size: 0.65rem;
-  color: #7a7a7a;
-}
-
-.drone-step-btn:hover {
-  background: #161616;
-  color: #f2f2f2;
-}
-
-.drone-step-btn.active {
-  background: rgba(191, 228, 255, 0.08);
-  border-color: rgba(191, 228, 255, 0.3);
-  border-top: 2px solid #bfe4ff;
-  color: #f2f2f2;
-}
-
-.drone-step-btn.active span {
-  color: #bfe4ff;
-}
-
 .drone-timeline-bottom {
   display: flex;
   justify-content: space-between;
@@ -1307,10 +1086,6 @@
   .drone-timeline-steps {
     gap: 6px;
   }
-  .drone-step-btn {
-    font-size: 0.68rem;
-    padding: 6px 8px;
-  }
 }
 
 @media (max-width: 768px) {
@@ -1382,9 +1157,6 @@
     padding: 12px 14px;
   }
   .drone-timeline-top > span:first-child {
-    display: none;
-  }
-  .drone-timeline-bottom > span:nth-child(2) {
     display: none;
   }
   .drone-timeline-steps {
@@ -1511,16 +1283,6 @@
   .drone-timeline-steps {
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
-  }
-  .drone-step-btn {
-    padding: 5px 6px;
-    font-size: 0.62rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  .drone-step-btn span {
-    font-size: 0.58rem;
   }
   .drone-modal {
     padding: 18px 14px;
@@ -1657,3 +1419,101 @@
   .drone-viewer .drone-preview-overlay { background: transparent; }
   .drone-viewer .drone-preview-label { display: none; }
 }
+
+/* ============================
+   BUTTONS: one plain style. No boxes or rounded corners; a thin blue line marks what is selected.
+   ============================ */
+.drone-nav-circle,
+.drone-nav-next,
+.drone-flight-btn,
+.drone-flight-restart-btn,
+.drone-source-btn,
+.drone-step-btn,
+.drone-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ededed;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.drone-nav-circle:hover:not(:disabled),
+.drone-nav-next:hover:not(:disabled),
+.drone-flight-btn:hover:not(:disabled),
+.drone-flight-restart-btn:hover:not(:disabled),
+.drone-tool-btn:hover:not(:disabled),
+.drone-tool-btn[aria-expanded="true"] {
+  color: #bfe4ff;
+}
+
+.drone-nav-circle:focus-visible,
+.drone-nav-next:focus-visible,
+.drone-flight-btn:focus-visible,
+.drone-flight-restart-btn:focus-visible,
+.drone-source-btn:focus-visible,
+.drone-step-btn:focus-visible,
+.drone-tool-btn:focus-visible {
+  outline: 2px solid #bfe4ff;
+  outline-offset: 2px;
+}
+
+.drone-nav-circle:disabled,
+.drone-nav-next:disabled,
+.drone-flight-btn:disabled,
+.drone-flight-restart-btn:disabled,
+.drone-step-btn:disabled,
+.drone-tool-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* back and next: an arrow on the left, the next step by name on the right, under one rule */
+.drone-story-nav { position: relative; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+/* The arrows stay at the two sides and the step name stays in the middle, however long the name is. */
+.drone-nav-next { flex: 1; min-width: 0; justify-content: center; height: 42px; padding: 0 40px; text-align: center; }
+.drone-nav-circle,
+.drone-nav-next span:last-child { position: absolute; top: 50%; display: flex; align-items: center; width: 28px; height: 42px; margin-top: -21px; padding: 0; font-size: 1.05rem; line-height: 1; color: #bfe4ff; transition: transform 0.2s ease; }
+.drone-nav-circle { left: 0; z-index: 1; justify-content: flex-start; }
+.drone-nav-next span:last-child { right: 0; justify-content: flex-end; }
+.drone-nav-circle:hover:not(:disabled) { transform: translateX(-4px); }
+.drone-nav-next:hover:not(:disabled) span:last-child { transform: translateX(4px); }
+
+/* flight replay and the two sources */
+.drone-flight-btn,
+.drone-flight-restart-btn { padding: 8px 0; }
+.drone-flight-restart-btn { white-space: nowrap; }
+.drone-flight-toggle-btn { flex: 1; min-width: 0; text-align: left; color: #bfe4ff; }
+.drone-source-btn { flex: 1; padding: 10px 0; justify-content: flex-start; border-top: 2px solid rgba(255, 255, 255, 0.14); color: #a8a8a8; }
+.drone-source-btn:hover { color: #ffffff; }
+.drone-source-btn.active { border-top-color: #bfe4ff; color: #ffffff; }
+.drone-reading-list span { border-top: 2px solid rgba(255, 255, 255, 0.14); padding: 8px 0 0; margin-right: 12px; }
+
+/* the six steps */
+.drone-step-btn { padding: 10px 0 4px; text-align: left; border-top: 2px solid rgba(255, 255, 255, 0.14); color: #8e8e8e; }
+.drone-step-btn span { font-size: 0.65rem; color: #6f6f6f; }
+.drone-step-btn:hover:not(:disabled) { color: #ffffff; border-top-color: rgba(255, 255, 255, 0.45); }
+.drone-step-btn.active { color: #ffffff; border-top-color: #bfe4ff; }
+.drone-step-btn.active span { color: #bfe4ff; }
+
+/* the tools on top of the 3D view keep a faint shade so they stay readable over the terrain */
+.drone-tool-btn { padding: 7px 10px; background: rgba(0, 0, 0, 0.55); }
+
+@media (max-width: 1024px) {
+  .drone-step-btn { font-size: 0.64rem; letter-spacing: 0.06em; gap: 5px; }
+}
+
+@media (max-width: 430px) {
+  .drone-step-btn { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 0.6rem; }
+  .drone-nav-next { font-size: 0.68rem; letter-spacing: 0.06em; }
+}
+

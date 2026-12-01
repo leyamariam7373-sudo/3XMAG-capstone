@@ -4,11 +4,15 @@ import { getCategories, saveCategory as persistCategory, setCategoryColor } from
 const CategoryContext = createContext(null);
 
 export const DEFAULT_CATEGORIES = [
-  { id: 'cat_mining', name: 'Mining & Energy', color: '#EAB308' }, // Yellow
-  { id: 'cat_defense', name: 'Defence', color: '#DC2626' },      // Red
-  { id: 'cat_environmental', name: 'Environmental Monitoring', color: '#16A34A' }, // Green
-  { id: 'cat_collaboration', name: 'Cross-sector & Research', color: '#2563EB' }, // Blue
+  { id: 'cat_mining', name: 'Mining & Energy', color: '#FFC247' }, // Amber
+  { id: 'cat_defense', name: 'Defence', color: '#FF5C6C' }, // Coral red
+  { id: 'cat_environmental', name: 'Environmental Monitoring', color: '#3DE0FF' }, // Bright cyan
+  { id: 'cat_collaboration', name: 'Cross-sector & Research', color: '#A78BFA' }, // Violet
 ];
+
+// Databases set up earlier still hold the first colours, which look dull on the dark map: show the new ones instead.
+const EARLIER_COLORS = { '#EAB308': '#FFC247', '#DC2626': '#FF5C6C', '#16A34A': '#3DE0FF', '#2563EB': '#A78BFA' };
+const refreshed = (list) => list.map((category) => ({ ...category, color: EARLIER_COLORS[String(category.color).toUpperCase()] || category.color }));
 
 export const PRESET_COLORS = [
   '#F59E0B', // Gold / Amber
@@ -51,7 +55,7 @@ export function CategoryProvider({ children }) {
       const saved = localStorage.getItem('3xmag_categories');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return refreshed(parsed);
       }
     } catch (e) {
       console.warn('Failed to load saved categories:', e);
@@ -64,7 +68,7 @@ export function CategoryProvider({ children }) {
     let isMounted = true;
     getCategories().then(dbCategories => {
       if (isMounted && dbCategories && dbCategories.length > 0) {
-        setCategories(dbCategories);
+        setCategories(refreshed(dbCategories));
       }
     });
     return () => { isMounted = false; };

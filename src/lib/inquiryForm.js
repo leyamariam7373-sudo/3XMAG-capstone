@@ -1,17 +1,15 @@
 /**
  * inquiryForm.js: the rules of the consultation wizard, kept separate from the screen so they can be unit-tested.
  *
- * Six short steps: 1 Contact, 2 Organisation, 3 Project, 4 Description, 5 Requirements, 6 Files and notes.
+ * Four steps: 1 Contact, 2 Project, 3 Requirements, 4 Files and notes.
  * Nothing here touches React, the network or a database.
  */
 
 export const STEPS = [
   { num: 1, key: 'contact', label: 'Contact', title: 'Contact Details', blurb: 'How should our team reach you?' },
-  { num: 2, key: 'organization', label: 'Organisation', title: 'Your Organisation', blurb: 'Tell us about your organisation and the industry you work in.' },
-  { num: 3, key: 'project', label: 'Project', title: 'Your Project', blurb: 'Tell us about your project. Please do not include sensitive coordinates or confidential files.' },
-  { num: 4, key: 'description', label: 'Description', title: 'Project Description', blurb: '' },
-  { num: 5, key: 'requirements', label: 'Requirements', title: 'Requirements', blurb: 'Not sure which services you need? Leave them blank and we will review the options with you.' },
-  { num: 6, key: 'files', label: 'Files', title: 'Files and Notes', blurb: 'Optional. Add anything that helps us understand the site.' },
+  { num: 2, key: 'project', label: 'Project', title: 'Your Project', blurb: 'Tell us about your project. Please do not include sensitive coordinates or confidential files.' },
+  { num: 3, key: 'requirements', label: 'Requirements', title: 'Requirements', blurb: 'Not sure which services you need? Leave them blank and we will review the options with you.' },
+  { num: 4, key: 'files', label: 'Files', title: 'Files and Notes', blurb: 'Optional. Add anything that helps us understand the site.' },
 ];
 export const TOTAL_STEPS = STEPS.length;
 
@@ -23,18 +21,15 @@ export const timelineText = (d) => (d.timeline === 'Known date' && d.timelineDat
 
 export const emptyForm = () => ({
   // Step 1: Contact
-  name: '', email: '', phone: '', preferredContactMethod: '',
-  // Step 2: Organisation
-  organization: '', jobTitle: '', industry: '',
-  // Step 3: Project
-  projectName: '', projectLocation: '', projectType: '',
-  // Step 4: Description
-  projectDescription: '',
-  // Step 5: Requirements
-  servicesOfInterest: [], timeline: '', timelineDate: '', budgetRange: '',
-  // Step 6: Files and notes
+  name: '', email: '', phone: '', jobTitle: '', organization: '', companyDomain: '',
+  // Step 2: Project
+  industry: '', projectName: '', projectLocation: '', projectType: '', projectDescription: '',
+  // Step 3: Requirements
+  servicesOfInterest: [], timeline: '', timelineDate: '', budgetRange: '', existingDatasets: '',
+  // Step 4: Files and notes
   areaOfInterestFiles: [], // File objects: never saved in the draft (browsers cannot serialise them)
   comments: '',
+  preferredContactMethod: '',
   marketingConsent: false, // never saved in the draft: consent must be given freshly
 });
 
@@ -43,6 +38,7 @@ export const emptyForm = () => ({
 const MESSAGE_PARTS = [
   ['Project name', 'projectName'],
   ['Project description', 'projectDescription'],
+  ['Existing datasets available', 'existingDatasets'],
   ['Additional requirements or notes', 'comments'],
 ];
 export const messageText = (d) => MESSAGE_PARTS
@@ -116,20 +112,19 @@ export function validateStep(step, d) {
     if (!d.name.trim()) e.name = 'Your name is required.';
     if (!d.email.trim()) e.email = 'Email address is required.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Please provide a valid email address.';
+    if (!d.organization.trim()) e.organization = 'Organisation is required.';
+    if (d.companyDomain.trim() && !looksLikeDomain(d.companyDomain)) e.companyDomain = 'Enter a website domain such as example.com, or leave blank.';
   }
   if (step === 2) {
-    if (!d.organization.trim()) e.organization = 'Organisation is required.';
     if (!d.industry) e.industry = 'Industry selection is required.';
-  }
-  if (step === 3) {
     if (!d.projectLocation.trim()) e.projectLocation = 'Project location is required.';
     if (!d.projectType.trim()) e.projectType = 'Project type or service is required.';
   }
-  if (step === 5) {
+  if (step === 3) {
     if (!d.timeline) e.timeline = 'Choose a desired timeline.';
     // budget is optional: it must never block a first enquiry
   }
-  // steps 4 (description) and 6 (files, notes, marketing choice) are entirely optional
+  // step 4 (datasets, file, notes, contact method, marketing choice) is entirely optional
   return e;
 }
 

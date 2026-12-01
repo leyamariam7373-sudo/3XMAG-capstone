@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, MapPin, Settings, Save, Eye, Send, Pencil, Archive, Trash2, LocateFixed } from 'lucide-react';
 import Map from 'ol/Map';
 import View from 'ol/View';
+import { defaults as defaultControls } from 'ol/control/defaults';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import Feature from 'ol/Feature';
@@ -15,7 +16,7 @@ import { Style, Circle, Fill, Stroke } from 'ol/style';
 import 'ol/ol.css';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
 import { useCategories } from '../../context/CategoryContext';
-import { createTechnicalDarkTileLayer } from '../../utils/mapTileProvider';
+import { createTechnicalDarkTileLayers } from '../../utils/mapTileProvider';
 import {
   METHOD_OPTIONS, CASE_TYPES, STATES, PRECISION_OPTIONS, CLEARANCE_OPTIONS, LANGUAGES, governanceGaps, publishChecklist, reviewDue, setApproval, APPROVALS, isApproved, keepApproval, toRecord, emptyProject, withSlug, saveProblems, previewRecords,
 } from '../../content/projectModel.js';
@@ -201,7 +202,8 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
     const layer = new VectorLayer({ source, zIndex: 10 });
     const map = new Map({
       target: mapRef.current,
-      layers: [createTechnicalDarkTileLayer(), layer],
+      layers: [...createTechnicalDarkTileLayers(), layer],
+      controls: defaultControls({ attributionOptions: { collapsible: false } }),
       view: new View({ center: fromLonLat(START_VIEW.center), zoom: START_VIEW.zoom, minZoom: 3, maxZoom: 14 }),
     });
     map.on('click', (evt) => {

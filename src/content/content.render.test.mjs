@@ -71,13 +71,13 @@ function wholeSite(options) {
     ...['method-uav-mag', 'method-lidar', 'method-radiometrics'].map((method) => render('methods', { ...options, method })),
     render('procedures', options),
     render('cases', options), render('cases', { ...options, caseSlug: SAMPLE_PUBLIC_CASE_STUDIES[0].slug }),
-    ...[1, 2, 3, 4, 5, 6].map((step) => render('contact', { ...options, step })),
+    ...[1, 2, 3, 4].map((step) => render('contact', { ...options, step })),
   ].join('\n');
 }
 
 // Only visible after a click, on submit, on a failed 3D load, or in <head>. Each must still be read by the code.
 const AFTER_INTERACTION = new Set([
-  'header.nav_all_methods', 'header.cta_mobile', 'header.brand_logo_dark', // mobile menu
+  'header.cta_mobile', 'header.brand_logo_dark', // mobile menu
   ...['mining', 'defense', 'env'].map((s) => `industries.${s}.nav_label`), // dropdown
   'wizard.success_title', 'wizard.success_message', // after submitting
   ...CHAPTER_IDS.flatMap((id) => ['eyebrow', 'title', 'description', 'insight', 'next'].map((p) => `hardware.chapter.${id}_${p}`)),
@@ -107,7 +107,7 @@ test('fields that only appear after an interaction are still read by the website
     'src/components/TimelineVisualizer.jsx', 'src/components/Seo.jsx',
   ].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   for (const needle of [
-    'header.nav_all_methods', 'header.cta_mobile', 'header.brand_logo_dark', '.nav_label', 'wizard.success_title', 'wizard.success_message',
+    'header.cta_mobile', 'header.brand_logo_dark', '.nav_label', 'wizard.success_title', 'wizard.success_message',
     '_eyebrow`', '_title`', '_description`', '_insight`', '_next`', 'FALLBACK_KEYS', "k('status')", "k('summary')", "k('team')", "k('client')", '_outputs`',
     'seo.${known}.title', 'seo.${known}.description',
   ]) assert.ok(sources.includes(needle), `not read anywhere: ${needle}`);

@@ -19,44 +19,40 @@ const validForm = () => ({
 });
 
 // ── structure ───────────────────────────────────────────────────────────────
-test('the form has six short steps', () => {
-  assert.equal(TOTAL_STEPS, 6);
-  assert.deepEqual(STEPS.map((s) => s.label), ['Contact', 'Organisation', 'Project', 'Description', 'Requirements', 'Files']);
-  assert.deepEqual(STEPS.map((s) => s.num), [1, 2, 3, 4, 5, 6]);
+test('the form has four steps', () => {
+  assert.equal(TOTAL_STEPS, 4);
+  assert.deepEqual(STEPS.map((s) => s.label), ['Contact', 'Project', 'Requirements', 'Files']);
+  assert.deepEqual(STEPS.map((s) => s.num), [1, 2, 3, 4]);
 });
 
 test('every field you asked for is collected in some step', () => {
   const f = emptyForm();
   for (const field of ['name', 'email', 'phone', 'organization', 'jobTitle', 'industry', 'projectName', 'projectLocation', 'projectType',
-    'projectDescription', 'timeline', 'budgetRange', 'servicesOfInterest', 'comments', 'areaOfInterestFiles',
+    'projectDescription', 'companyDomain', 'existingDatasets', 'timeline', 'budgetRange', 'servicesOfInterest', 'comments', 'areaOfInterestFiles',
     'preferredContactMethod', 'marketingConsent']) assert.ok(field in f, `${field} missing from the form`);
 });
 
 // ── validation ──────────────────────────────────────────────────────────────
-test('step 1 needs a name and a valid email; phone and contact method are optional', () => {
-  assert.deepEqual(Object.keys(validateStep(1, emptyForm())).sort(), ['email', 'name']);
+test('step 1 needs a name, a valid email and the organisation; phone, job title and website are optional', () => {
+  assert.deepEqual(Object.keys(validateStep(1, emptyForm())).sort(), ['email', 'name', 'organization']);
   assert.deepEqual(validateStep(1, validForm()), {});
   assert.ok(validateStep(1, { ...validForm(), email: 'not-an-email' }).email);
+  assert.ok(validateStep(1, { ...validForm(), companyDomain: 'not a domain' }).companyDomain);
+  assert.equal(validateStep(1, { ...validForm(), companyDomain: 'https://www.example.com/about' }).companyDomain, undefined);
 });
 
-test('step 2 needs the organisation and industry; the job title is optional', () => {
-  assert.deepEqual(Object.keys(validateStep(2, emptyForm())).sort(), ['industry', 'organization']);
-  assert.deepEqual(validateStep(2, { ...validForm(), jobTitle: '' }), {});
+test('step 2 needs the industry, location and project type; name and description are optional', () => {
+  assert.deepEqual(Object.keys(validateStep(2, emptyForm())).sort(), ['industry', 'projectLocation', 'projectType']);
+  assert.deepEqual(validateStep(2, { ...validForm(), projectName: '', projectDescription: '' }), {});
 });
 
-test('step 3 needs the location and project type; the project name is optional', () => {
-  assert.deepEqual(Object.keys(validateStep(3, emptyForm())).sort(), ['projectLocation', 'projectType']);
-  assert.deepEqual(validateStep(3, { ...validForm(), projectName: '' }), {});
+test('step 3 needs the timeline; services, budget and datasets are optional', () => {
+  assert.deepEqual(Object.keys(validateStep(3, emptyForm())), ['timeline']);
+  assert.deepEqual(validateStep(3, { ...validForm(), budgetRange: '', servicesOfInterest: [], existingDatasets: '' }), {});
 });
 
-test('step 5 needs the timeline; services and budget are optional', () => {
-  assert.deepEqual(Object.keys(validateStep(5, emptyForm())), ['timeline']);
-  assert.deepEqual(validateStep(5, { ...validForm(), budgetRange: '', servicesOfInterest: [] }), {});
-});
-
-test('steps 4 and 6 are entirely optional', () => {
+test('step 4 is entirely optional', () => {
   assert.deepEqual(validateStep(4, emptyForm()), {});
-  assert.deepEqual(validateStep(6, emptyForm()), {});
 });
 
 test('the written answers without a column of their own are sent together in the message', () => {
@@ -74,9 +70,9 @@ test('a known date travels with the timeline; choices no longer offered are aske
 
 test('firstInvalidStep points a final submit back at the earliest broken step', () => {
   assert.equal(firstInvalidStep(validForm()), null);
-  assert.equal(firstInvalidStep({ ...validForm(), organization: '' }).step, 2);
+  assert.equal(firstInvalidStep({ ...validForm(), organization: '' }).step, 1);
   assert.equal(firstInvalidStep({ ...validForm(), industry: '' }).step, 2);
-  assert.equal(firstInvalidStep({ ...validForm(), timeline: '' }).step, 5);
+  assert.equal(firstInvalidStep({ ...validForm(), timeline: '' }).step, 3);
   assert.equal(firstInvalidStep({ ...validForm(), name: '', timeline: '' }).step, 1, 'earliest wins');
 });
 
@@ -148,7 +144,7 @@ test('draft round trip keeps what was typed and the current step, but never file
 
 test('going back does not lose anything: the same form data restores at every step', () => {
   const data = validForm();
-  for (const step of [1, 2, 3, 4, 5, 6]) {
+  for (const step of [1, 2, 3, 4]) {
     const back = restoreDraft(serializeDraft(data, step, 5), 6);
     assert.equal(back.step, step);
     assert.equal(back.data.projectLocation, data.projectLocation);

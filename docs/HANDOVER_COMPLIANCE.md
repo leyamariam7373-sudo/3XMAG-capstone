@@ -11,9 +11,6 @@ render checks (`npm run test:form`). `scripts/hubspot-check.mjs` re-runs the acc
 account; `scripts/verify-setup.mjs` checks a real Supabase project. **Not yet run live against this design:** both scripts and a real
 form submission. Statuses that depend on them say "live run pending".
 
-**Form fields:** the form does not ask for a company website, so on the live form no company is matched or linked, although the
-database and the sync still handle it.
-
 **Status key:** MET-UNIT = proven by the in-memory tests. MET-CODE = by design / inspection. PARTIAL. NOT MET. NOT DONE (still open). N/A.
 
 ## Contacts, companies, deals, activities (handover page 2)

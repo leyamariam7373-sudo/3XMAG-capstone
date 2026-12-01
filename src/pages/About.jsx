@@ -2,7 +2,7 @@ import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useContent } from '../content/useContent';
 import { teamOrder } from '../content/siteContentSchema.js';
-import { Eye, ArrowRight } from 'lucide-react';
+import { Eye } from 'lucide-react';
 
 export default function About() {
   const { navigateTo } = useContext(AppContext);
@@ -129,7 +129,7 @@ export default function About() {
           </h2>
           <div className="cta-banner-actions">
             <button onClick={() => navigateTo('contact')} className="btn btn-primary">
-              {c.text('home.hero.cta_contact')} <ArrowRight size={14} />
+              {c.text('home.hero.cta_contact')} <span className="nav-arrow">→</span>
             </button>
           </div>
         </div>

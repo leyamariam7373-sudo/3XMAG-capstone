@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useContent } from '../content/useContent';
-import { Menu, X, ChevronDown, Shield, Layers, HardHat, Target } from 'lucide-react';
+import { Menu, X, ChevronDown, Shield, Layers, HardHat } from 'lucide-react';
 
 export default function Navbar() {
   const { currentRoute, navigateTo } = useContext(AppContext);
@@ -112,12 +112,10 @@ export default function Navbar() {
             <button onClick={() => handleNavigate('home')} className={`mobile-nav-link ${isActive('home')}`}>{c.text('header.nav_home')}</button>
             <button onClick={() => handleNavigate('about')} className={`mobile-nav-link ${isActive('about')}`}>{c.text('header.nav_about')}</button>
 
-            <div className="mobile-nav-link">{c.text('header.nav_methods')}</div>
-            <button onClick={() => handleNavigate('methods')} className={`mobile-nav-sublink ${isActive('methods')}`}>
-              <Target size={15} /><span>{c.text('header.nav_all_methods')}</span>
-            </button>
+            <button onClick={() => handleNavigate('methods')} className={`mobile-nav-link ${isActive('methods')}`}>{c.text('header.nav_methods')}</button>
 
-            <div className="mobile-nav-link">{c.text('header.nav_industries')}</div>
+            {/* a heading only: the pages below it are the links, and the current one is highlighted */}
+            <div className="mobile-nav-link mobile-nav-link--label">{c.text('header.nav_industries')}</div>
             {clientPages.map((p) => (
               <button key={p.route} onClick={() => handleNavigate(p.route)} className={`mobile-nav-sublink ${isActive(p.route)}`}>
                 {p.icon}<span>{p.label}</span>

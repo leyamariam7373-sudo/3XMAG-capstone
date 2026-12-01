@@ -7,22 +7,21 @@ steps are in the linked documents. Nothing here contains a password or key.
 - **The public website** shows your pages, the interactive map of projects and your case studies.
 - **The admin area** (`/admin`, sign-in required) lets your team edit page text and photos, and add, change or remove map entries
   and case studies, without touching code. See **`docs/PROJECTS_AND_CASE_STUDIES.md`** for draft, preview, publish, archive and the bin.
-- **The inquiry form** has six short steps with a progress tracker:
-  1. **Contact:** name, email, phone, preferred contact method.
-  2. **Organisation:** organisation, job title, industry.
-  3. **Project:** name, location, type or service.
-  4. **Description:** one box for the project description and area of interest.
-  5. **Requirements:** services, timeline, budget.
-  6. **Files and notes:** one KMZ, KML or ZIP up to 50 MB (shapefiles, maps, images and other documents go in the ZIP),
-     additional notes and the optional marketing opt-in.
+- **The inquiry form** has four steps with a progress tracker:
+  1. **Contact:** name, email, phone, job title, organisation, company website.
+  2. **Project:** industry, project name, location, type or service, description.
+  3. **Requirements:** services, timeline, budget, existing datasets available.
+  4. **Files and notes:** one KMZ, KML or ZIP up to 50 MB (shapefiles, maps, images and other documents go in the ZIP),
+     additional notes, preferred contact method and the optional marketing opt-in.
 
-  Required: name, email, organisation, industry, location, project type and timeline. Visitors can go back without losing answers,
-  and a refresh keeps their draft.
+  Required: name, email, organisation, industry, location, project type and timeline. Visitors can go back without losing
+  answers, and a refresh keeps their draft.
 - **Every inquiry is saved first**, then copied to **HubSpot** automatically: a **contact** (an existing contact is never overwritten, only
   blanks are filled) and **one note per inquiry** (message, time, page, campaign, project details, file link) with a permanent link to
-  the uploaded file. The project name, description and notes arrive together as the **message**. A **follow-up task** is created
-  only when you have set an owner and a due-date rule; otherwise the dashboard counts it as *queued*. Because the form does not ask for
-  a company website, no HubSpot company is linked. The website never creates deals, never sends emails and never signs anyone up to
+  the uploaded file. The project name, description, existing datasets and notes arrive together as the
+  **message**. A **follow-up task** is created
+  only when you have set an owner and a due-date rule; otherwise the dashboard counts it as *queued*. A **company** is linked when the visitor gives a reliable
+  company website. The website never creates deals, never sends emails and never signs anyone up to
   marketing.
 - If HubSpot is down, nothing is lost. The inquiry stays saved and is retried automatically (5 minutes, then 10, 20 ... up to 6 hours,
   5 tries). After that it is marked *needs attention* and, if you set a chat webhook, one alert is sent.

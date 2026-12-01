@@ -49,7 +49,7 @@ export function editorLayout({ chapters, teamKeys }) {
         tab('menu', 'Menu', 'home', 'top', [
           ['Menu links', each('header.', ['nav_home', 'nav_about', 'nav_methods', 'nav_industries'])],
           ['Contact button', ['header.cta_consultation']],
-          ['Phone menu', each('header.', ['nav_all_methods', 'cta_mobile'])],
+          ['Phone menu', each('header.', ['cta_mobile'])],
         ]),
       ],
     },
@@ -72,7 +72,7 @@ export function editorLayout({ chapters, teamKeys }) {
           // each backup picture sits with the first step it stands in for
           ...chapters.map(([id, name]) => [`Story step: ${name}`, [
             ...(BACKUP_PICTURE[id] ? [`hardware.viewer.${BACKUP_PICTURE[id]}`] : []),
-            ...each(`hardware.chapter.${id}_`, ['name', 'eyebrow', 'title', 'description', 'insight', 'next']),
+            ...each(`hardware.chapter.${id}_`, ['name', 'eyebrow', 'title', 'description', 'insight', ...(id === 'overview' ? [] : ['next'])]),
             ...STEP_WORDING[id].map((entry) => (entry.startsWith('+') ? `+${viewerKey(entry.slice(1))}` : viewerKey(entry))),
           ]]),
         ]),
@@ -159,40 +159,35 @@ export function editorLayout({ chapters, teamKeys }) {
           ['Page heading and banner picture', ['wizard.banner_photo', 'wizard.page_label', 'wizard.page_title', 'wizard.subtitle']],
         ]),
         tab('form', 'Steps & buttons', 'contact', 'contact-page', [
-          ['Step names', range(6).map((n) => `wizard.step${n}_label`)],
+          ['Step names', range(4).map((n) => `wizard.step${n}_label`)],
           ['Step counter', ['wizard.step_counter', 'wizard.optional']],
           ['Buttons', each('wizard.', ['back', 'continue', 'send', 'submitting', 'uploading'])],
           ['Restored answers', ['wizard.restored', 'wizard.start_over']],
-          ['Problem messages', each('wizard.error_', ['name', 'email', 'email_invalid', 'organization', 'industry', 'objective', 'location', 'timeline', 'incomplete'])],
+          ['Problem messages', each('wizard.error_', ['name', 'email', 'email_invalid', 'organization', 'industry', 'domain', 'objective', 'location', 'timeline', 'incomplete'])],
         ]),
         tab('step1', 'Step 1', 'contact', 'form-step-1', [
           ['Heading', ['wizard.step1_title', 'wizard.step1_blurb']],
           ['Name and email', each('wizard.', ['name_label', 'name_placeholder', 'email_label', 'email_placeholder'])],
-          ['Phone and contact method', each('wizard.', ['phone_label', 'contact_method_label', 'contact_none', 'contact_1', 'contact_2', 'contact_3'])],
+          ['Phone and job title', each('wizard.', ['phone_label', 'job_label', 'job_placeholder'])],
+          ['Organisation and website', each('wizard.', ['organization_label', 'organization_placeholder', 'website_label', 'website_placeholder'])],
         ]),
         tab('step2', 'Step 2', 'contact', 'form-step-2', [
           ['Heading', ['wizard.step2_title', 'wizard.step2_blurb']],
-          ['Organisation and job title', each('wizard.', ['organization_label', 'organization_placeholder', 'job_label', 'job_placeholder'])],
           ['Industry list', each('wizard.', ['industry_label', 'industry_placeholder', 'industry_1', 'industry_2', 'industry_3', 'industry_4'])],
+          ['Project details', each('wizard.', ['project_name_label', 'location_label', 'location_hint', 'objective_label', 'description_hint'])],
         ]),
         tab('step3', 'Step 3', 'contact', 'form-step-3', [
           ['Heading', ['wizard.step3_title', 'wizard.step3_blurb']],
-          ['Name, location and type', each('wizard.', ['project_name_label', 'location_label', 'location_hint', 'objective_label'])],
-        ]),
-        tab('step4', 'Step 4', 'contact', 'form-step-4', [
-          ['Heading', ['wizard.step4_title', 'wizard.step4_blurb']],
-          ['Description box', each('wizard.', ['description_hint'])],
-        ]),
-        tab('step5', 'Step 5', 'contact', 'form-step-5', [
-          ['Heading', ['wizard.step5_title', 'wizard.step5_blurb']],
           ['Services list', ['wizard.services_label', ...range(6).map((n) => `wizard.service_${n}`)]],
           ['Timeline', each('wizard.', ['timeline_label', 'timeline_placeholder', 'timeline_1', 'timeline_2', 'timeline_3', 'date_label'])],
           ['Budget', ['wizard.budget_label', 'wizard.budget_placeholder', ...range(6).map((n) => `wizard.budget_${n}`)]],
+          ['Existing datasets', each('wizard.', ['datasets_label'])],
         ]),
-        tab('step6', 'Step 6', 'contact', 'form-step-6', [
-          ['Heading', ['wizard.step6_title', 'wizard.step6_blurb']],
+        tab('step4', 'Step 4', 'contact', 'form-step-4', [
+          ['Heading', ['wizard.step4_title', 'wizard.step4_blurb']],
           ['File upload', each('wizard.', ['file_label', 'file_help', 'file_drag', 'file_browse', 'file_dropping', 'file_rules'])],
           ['Notes', each('wizard.', ['message_label'])],
+          ['Contact method', each('wizard.', ['contact_method_label', 'contact_none', 'contact_1', 'contact_2', 'contact_3'])],
           ['Marketing choice', each('wizard.', ['consent_text', 'consent_note'])],
         ]),
         tab('sent', 'After sending', 'contact', 'contact-page', [

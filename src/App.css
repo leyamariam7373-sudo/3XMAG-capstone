@@ -303,6 +303,8 @@
 }
 .mobile-nav-link:hover,
 .mobile-nav-link.active { color: var(--accent); }
+/* a heading, not a link: no highlight when touched */
+.mobile-nav-link--label, .mobile-nav-link--label:hover { color: var(--text-primary); cursor: default; }
 
 .mobile-section-header {
   font-family: var(--font-body);
@@ -333,6 +335,29 @@
 .mobile-nav-sublink.active { color: var(--text-primary); }
 
 .mobile-cta-btn { width: 100%; margin-top: 2rem; justify-content: center; }
+
+/* The "Discuss a project" buttons at the foot of the pages and in the phone menu look like the one in the header bar. */
+.cta-banner-actions .btn-primary,
+.mobile-drawer .mobile-cta-btn {
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.cta-banner-actions .btn-primary:hover,
+.mobile-drawer .mobile-cta-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+.cta-banner-actions .btn-primary:hover .nav-arrow { transform: translateX(3px); }
+/* a little larger than the header button, since it stands alone on the page */
+.cta-banner-actions .btn-primary { gap: 0.6rem; padding: 0.85rem 2rem; font-size: 0.98rem; }
 
 /* ============================
    HERO — Full-viewport cinematic
@@ -620,14 +645,18 @@
 
 .map-wrapper {
   overflow: hidden;
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgb(13, 13, 14); /* the colour of the water, while tiles load */
   height: 480px;
   position: relative;
 }
 
+/* the edges of the map fall softly into the page */
+.map-wrapper::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5); }
+
 /* OpenLayers overrides */
 .ol-map { width: 100%; height: 100%; }
-.ol-zoom { top: 12px; right: 12px; left: auto; }
+.ol-zoom { top: 12px; right: 12px; left: auto; z-index: 2; }
 .ol-zoom .ol-zoom-in,
 .ol-zoom .ol-zoom-out {
   background: rgba(0,0,0,0.8);
@@ -641,11 +670,28 @@
 }
 .ol-zoom .ol-zoom-in:hover,
 .ol-zoom .ol-zoom-out:hover { background: rgba(255,255,255,0.1); }
-.ol-attribution { display: none; }
+/* The credit line required by OpenStreetMap and CARTO: small and quiet, but always readable. */
+.ol-viewport .ol-attribution.ol-control { right: 0; bottom: 0; z-index: 11; max-width: 100%; padding: 1px 6px; background: rgba(0,0,0,0.65); border-radius: 0; }
+.ol-viewport .ol-attribution ul { margin: 0; padding: 0; font-family: var(--font-body); font-size: 10px; line-height: 1.6; color: #a0a0a4; text-shadow: none; }
+.ol-viewport .ol-attribution a { color: #c4c4c8; font-weight: 400; text-decoration: none; }
+.ol-viewport .ol-attribution a:hover, .ol-viewport .ol-attribution a:focus-visible { text-decoration: underline; }
 
 /* returns the map to its starting view */
-.map-recenter { position: absolute; right: 12px; bottom: 12px; z-index: 9; display: inline-flex; align-items: center; gap: 6px; padding: 0.5rem 0.85rem; background: rgba(0,0,0,0.85); color: #fff; border: 1px solid var(--border-color); font-family: var(--font-body); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.map-recenter { position: absolute; right: 12px; bottom: 30px; z-index: 9; display: inline-flex; align-items: center; gap: 6px; padding: 0.5rem 0.85rem; background: rgba(0,0,0,0.85); color: #fff; border: 1px solid var(--border-color); font-family: var(--font-body); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .map-recenter:hover, .map-recenter:focus-visible { border-color: #fff; }
+/* Website map: zoom in, zoom out and recenter are one column of identical square buttons. */
+.map-wrapper .ol-viewport .ol-zoom { top: 12px; right: 12px; padding: 0; background: transparent; border-radius: 0; }
+.map-wrapper .ol-viewport .ol-zoom button,
+.map-wrapper .map-recenter.map-recenter--zoom { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0; padding: 0; background: rgba(0,0,0,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.16); border-radius: 0; outline: 0; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.map-wrapper .ol-viewport .ol-zoom .ol-zoom-out { margin-top: -1px; }
+.map-wrapper .map-recenter.map-recenter--zoom { top: 74px; right: 12px; bottom: auto; }
+.map-wrapper .ol-viewport .ol-zoom button:hover,
+.map-wrapper .ol-viewport .ol-zoom button:focus-visible,
+.map-wrapper .map-recenter.map-recenter--zoom:hover,
+.map-wrapper .map-recenter.map-recenter--zoom:focus-visible { background: #1f1f1f; border-color: #fff; }
+/* the highlighted zoom button's outline sits above its neighbour's */
+.map-wrapper .ol-viewport .ol-zoom button:hover,
+.map-wrapper .ol-viewport .ol-zoom button:focus-visible { position: relative; z-index: 1; }
 
 /* Map panel overlay */
 .map-panel-overlay {
@@ -715,14 +761,15 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.72rem;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
 
 .pin-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
