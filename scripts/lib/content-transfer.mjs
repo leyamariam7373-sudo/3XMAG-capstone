@@ -4,7 +4,7 @@
 // export -> import round trip is unit-tested against a fake server (scripts/content-transfer.test.mjs).
 // The CLI (scripts/content-transfer.mjs) adds files, prompts and console output.
 //
-// What moves:    categories, projects (map entries), case_studies, site_content (text AND images: CMS photos are stored
+// What moves:    categories, projects (map pins and case studies), site_content (text AND images: CMS photos are stored
 //                inline as data URLs), content_revisions (edit history), and files in the `site-images` bucket.
 // What never moves: inquiries, auth users. They hold personal data (inquiries live on in HubSpot),
 //                or cannot be copied (passwords).
@@ -16,7 +16,6 @@ export const EXPORT_VERSION = 1;
 export const TABLES = [
   { name: 'categories', key: 'id' },
   { name: 'projects', key: 'id' },
-  { name: 'case_studies', key: 'id' },
   { name: 'site_content', key: 'key' },
   { name: 'content_revisions', key: 'id' },
 ];
@@ -89,9 +88,6 @@ export function validateExport(data) {
     const cats = new Set(data.tables.categories.map((c) => c.id));
     const orphans = data.tables.projects.filter((p) => p.category_id && !cats.has(p.category_id));
     if (orphans.length) warnings.push(`${orphans.length} project(s) reference a category that is not in the export (their category will be cleared by the database)`);
-  }
-  if (data.tables?.projects?.some((p) => p.private_notes || p.private_details)) {
-    warnings.push('projects contain private admin notes; keep the export folder private');
   }
   return { ok: errors.length === 0, errors, warnings };
 }

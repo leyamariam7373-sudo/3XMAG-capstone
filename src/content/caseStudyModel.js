@@ -42,6 +42,20 @@ export const HOME_LIMIT = 2;
 export const homeCases = (list) => list.filter((c) => c.featured).slice(0, HOME_LIMIT);
 /** Industry pages: ticked ones first, then the rest. */
 export const homeTiles = (list, max = 3) => [...list.filter((c) => c.featured), ...list.filter((c) => !c.featured)].slice(0, max);
+// The findings may end with a "Value:" paragraph, which the case study page shows under its own heading.
+const VALUE_MARK = '\n\nValue: ';
+
+/** [findings, value] from the saved text. Spaces and new lines being typed are kept. */
+export function splitValue(results) {
+  const text = String(results || '');
+  const at = text.lastIndexOf(VALUE_MARK);
+  if (at >= 0) return [text.slice(0, at), text.slice(at + VALUE_MARK.length)];
+  const typed = text.match(/(^|\n)\s*Value:[ \t]*/); // written by hand in an older record
+  return typed ? [text.slice(0, typed.index), text.slice(typed.index + typed[0].length)] : [text, ''];
+}
+
+export const joinValue = (findings, value) => (value ? `${findings}${VALUE_MARK}${value}` : findings);
+
 export const forProject = (list, projectId) => list.find((c) => c.project_id && c.project_id === projectId) || null;
 
 export function formatDate(value) {

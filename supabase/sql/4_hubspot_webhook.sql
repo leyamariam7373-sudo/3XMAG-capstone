@@ -1,6 +1,6 @@
 -- ============================================================================
--- Connect the Database Webhook and the retry schedule to the sync-hubspot function.
--- Run in: Dashboard -> SQL Editor, AFTER 001_setup_inquiries.sql and AFTER deploying the function.
+-- STEP 4 of 4: connect the database to HubSpot (webhook and 5-minute retry). Run again after any reset.
+-- Run in: Dashboard -> SQL Editor, AFTER 2_setup.sql and AFTER deploying the sync-hubspot function.
 -- Replace the THREE placeholders (PASTE_PROJECT_URL and PASTE_ANON_KEY appear twice, PASTE_WEBHOOK_SECRET once or twice) below first (do not commit real values):
 --   PASTE_PROJECT_URL     e.g. https://abcd1234.supabase.co
 --   PASTE_ANON_KEY        Project Settings -> API Keys (the public anon / publishable key)

@@ -203,6 +203,8 @@ export default function DroneModel3D() {
   const isScrubbingRef = useRef(false);
   const userInteractedRef = useRef(false);
   const stepIndexRef = useRef(0);
+  const pendingStepRef = useRef(null);
+  const pendingTransitionTimerRef = useRef(null);
 
   const currentStep = STEPS[stepIndex];
 
@@ -328,6 +330,11 @@ export default function DroneModel3D() {
   const goToStep = useCallback((newIdx, instant = false) => {
     if (newIdx < 0 || newIdx >= STEPS.length) return;
 
+    if (pendingTransitionTimerRef.current) {
+      clearTimeout(pendingTransitionTimerRef.current);
+      pendingTransitionTimerRef.current = null;
+    }
+
     // Whenever leaving the Acquire view, automatically reset the simulated flight to its original starting state
     if (newIdx !== 2) {
       resetFlight();
@@ -393,6 +400,11 @@ export default function DroneModel3D() {
       setIsFallback(true);
       setIsLoading(false);
       setViewStatusText('STATIC VIEW / 3D UNAVAILABLE');
+      const targetStep = pendingStepRef.current;
+      pendingStepRef.current = null;
+      if (targetStep !== null && targetStep !== stepIndexRef.current) {
+        goToStep(targetStep);
+      }
       return;
     }
 
@@ -421,6 +433,11 @@ export default function DroneModel3D() {
       setIsFallback(true);
       setIsLoading(false);
       setViewStatusText('STATIC VIEW / 3D UNAVAILABLE');
+      const targetStep = pendingStepRef.current;
+      pendingStepRef.current = null;
+      if (targetStep !== null && targetStep !== stepIndexRef.current) {
+        goToStep(targetStep);
+      }
       return;
     }
 
@@ -468,7 +485,7 @@ export default function DroneModel3D() {
     dirLight1.position.set(-50, 100, 80);
     scene.add(dirLight1);
 
-    const dirLight2 = new THREE.DirectionalLight(0x8acb6e, 2.1);
+    const dirLight2 = new THREE.DirectionalLight(0x9cc9f0, 2.1);
     dirLight2.position.set(80, 65, -60);
     scene.add(dirLight2);
 
@@ -522,6 +539,15 @@ export default function DroneModel3D() {
 
         // Apply initial view for current step
         goToStep(stepIndexRef.current, true);
+
+        // If a step was requested prior to viewer readiness, transition smoothly to it
+        const targetStep = pendingStepRef.current;
+        pendingStepRef.current = null;
+        if (targetStep !== null && targetStep !== stepIndexRef.current) {
+          pendingTransitionTimerRef.current = setTimeout(() => {
+            goToStep(targetStep, false);
+          }, 250);
+        }
       },
       (xhr) => {
         if (xhr.total && xhr.total > 0) {
@@ -533,6 +559,11 @@ export default function DroneModel3D() {
         setIsFallback(true);
         setIsLoading(false);
         setViewStatusText('STATIC VIEW / 3D UNAVAILABLE');
+        const targetStep = pendingStepRef.current;
+        pendingStepRef.current = null;
+        if (targetStep !== null && targetStep !== stepIndexRef.current) {
+          goToStep(targetStep);
+        }
       }
     );
 
@@ -646,6 +677,10 @@ export default function DroneModel3D() {
     document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     return () => {
+      if (pendingTransitionTimerRef.current) {
+        clearTimeout(pendingTransitionTimerRef.current);
+        pendingTransitionTimerRef.current = null;
+      }
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
@@ -674,29 +709,62 @@ export default function DroneModel3D() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        if (!isActivated) setIsActivated(true);
+        if (isLoading && !isReady) return;
+        if (!isActivated) {
+          const nextIdx = Math.min(stepIndex + 1, STEPS.length - 1);
+          if (nextIdx !== stepIndex) {
+            pendingStepRef.current = nextIdx;
+          }
+          setIsActivated(true);
+          return;
+        }
         goToStep(Math.min(stepIndex + 1, STEPS.length - 1));
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
+        if (isLoading && !isReady) return;
         goToStep(Math.max(stepIndex - 1, 0));
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stepIndex, notesModalOpen, isActivated, goToStep]);
+  }, [stepIndex, notesModalOpen, isActivated, isLoading, isReady, goToStep]);
 
-  // Viewer activation handlers
+  // Viewer activation and navigation handlers
   const handleActivatePreview = () => {
+    if (isLoading && !isReady) return;
+    pendingStepRef.current = null;
     if (!isActivated) {
       setIsActivated(true);
     }
   };
 
   const handleNavNext = () => {
+    if (isLoading && !isReady) return;
+
     if (!isActivated) {
+      pendingStepRef.current = (stepIndex + 1) % STEPS.length;
       setIsActivated(true);
+      return;
     }
+
     goToStep((stepIndex + 1) % STEPS.length);
+  };
+
+  const handleNavPrev = () => {
+    if (isLoading && !isReady) return;
+    goToStep(Math.max(stepIndex - 1, 0));
+  };
+
+  const handleStepSelect = (idx) => {
+    if (isLoading && !isReady) return;
+
+    if (!isActivated) {
+      pendingStepRef.current = idx !== stepIndex ? idx : null;
+      setIsActivated(true);
+      return;
+    }
+
+    goToStep(idx);
   };
 
   // Step 5 target switch
@@ -953,7 +1021,7 @@ export default function DroneModel3D() {
                             aria-valuenow={Math.round(flightProgress)}
                             aria-valuetext={formatTime((flightProgress / 100) * TOTAL_FLIGHT_DURATION) + ' of ' + formatTime(TOTAL_FLIGHT_DURATION)}
                             style={{
-                              background: 'linear-gradient(to right, #d5e29a ' + flightProgress + '%, #1b2930 ' + flightProgress + '%)'
+                              background: 'linear-gradient(to right, #bfe4ff ' + flightProgress + '%, #242424 ' + flightProgress + '%)'
                             }}
                           />
                         </div>
@@ -1026,8 +1094,8 @@ export default function DroneModel3D() {
             <button
               type="button"
               className="drone-nav-circle"
-              onClick={() => goToStep(stepIndex - 1)}
-              disabled={stepIndex === 0}
+              onClick={handleNavPrev}
+              disabled={stepIndex === 0 || (isLoading && !isReady)}
               aria-label="Previous step"
             >
               ←
@@ -1036,9 +1104,10 @@ export default function DroneModel3D() {
               type="button"
               className="drone-nav-next"
               onClick={handleNavNext}
-              aria-label={stepIndex === 0 && !isActivated ? 'Start Journey' : 'Next step'}
+              disabled={isLoading && !isReady}
+              aria-label={stepIndex === 0 && (!isActivated || !isReady) ? 'Start Journey' : 'Next step'}
             >
-              <span>{stepIndex === 0 && !isActivated ? say('Start Journey') : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
+              <span>{stepIndex === 0 && (!isActivated || !isReady) ? say('Start Journey') : c.text(`hardware.chapter.${currentStep.id}_next`)}</span>
               <span>→</span>
             </button>
           </div>
@@ -1062,32 +1131,8 @@ export default function DroneModel3D() {
               className="drone-preview-overlay"
               onClick={handleActivatePreview}
               aria-label="Activate interactive 3D model viewer"
-              title={say('Click or tap to activate interactive 3D model')}
             >
-              <div className="drone-preview-card">
-                <div className="drone-preview-icon-wrap">
-                  <svg
-                    className="drone-preview-icon"
-                    viewBox="0 0 24 24"
-                    width="26"
-                    height="26"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                    <line x1="12" y1="22.08" x2="12" y2="12" />
-                  </svg>
-                </div>
-                <div className="drone-preview-text-wrap">
-                  <span className="drone-preview-title">{say('ACTIVATE 3D VIEWER')}</span>
-                  <span className="drone-preview-subtitle">{say('Click or tap to inspect model in 3D')}</span>
-                </div>
-              </div>
+              <span className="drone-preview-label">{say('ACTIVATE 3D VIEWER')}</span>
             </button>
           )}
 
@@ -1222,13 +1267,18 @@ export default function DroneModel3D() {
           {/* Map Anomaly Legend (visible when magnetic layer is on) */}
           {layers.magnetic && isActivated && !isFallback && (
             <div className="drone-map-legend">
-              <span>{say('CALCULATED ΔT / nT')}</span>
+              <span className="drone-legend-title">{say('Magnetic Response')}</span>
               <div className="drone-legend-bar" />
+              <div className="drone-legend-labels">
+                <span>{say('Lower')}</span>
+                <span>{say('Higher')}</span>
+              </div>
               <div className="drone-legend-ticks">
                 <span>{figure('tick_low')}</span>
                 <span>{figure('tick_mid')}</span>
                 <span>{figure('tick_high')}</span>
               </div>
+              <p className="drone-legend-desc">{say('Calculated magnetic field variation')}</p>
             </div>
           )}
 
@@ -1286,10 +1336,8 @@ export default function DroneModel3D() {
               key={s.id}
               type="button"
               className={`drone-step-btn ${stepIndex === idx ? 'active' : ''}`}
-              onClick={() => {
-                if (!isActivated) setIsActivated(true);
-                goToStep(idx);
-              }}
+              onClick={() => handleStepSelect(idx)}
+              disabled={isLoading && !isReady}
               aria-label={`Step ${idx + 1}: ${c.text(`hardware.chapter.${s.id}_name`)}`}
             >
               <span>0{idx + 1}</span>

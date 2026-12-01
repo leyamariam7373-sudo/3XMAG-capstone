@@ -55,33 +55,33 @@ async function main() {
   if (r.status === 401) { fail('Supabase reachable', 'anon key rejected (HTTP 401); check VITE_SUPABASE_ANON_KEY'); return; }
   const cats = await json(r);
   r.ok && Array.isArray(cats) ? pass('website tables exist; public can read categories', `${cats.length} categories`)
-    : fail('website tables exist; public can read categories', `HTTP ${r.status}; has the baseline migration been run?`);
+    : fail('website tables exist; public can read categories', `HTTP ${r.status}; has supabase/sql/2_setup.sql been run?`);
   const sc = await anon('/rest/v1/site_content?select=key&limit=1');
   sc.ok ? pass('public can read site_content') : fail('public can read site_content', `HTTP ${sc.status}`);
-  // Projects and case studies: visitors receive published snapshots only, never the tables themselves.
-  for (const [table, fn] of [['projects', 'public_projects'], ['case_studies', 'public_case_studies']]) {
+  // Projects and case studies: visitors receive the public fields of active projects, never the table itself.
+  for (const fn of ['public_projects', 'public_case_studies']) {
     const rpc = await anon(`/rest/v1/rpc/${fn}`, { method: 'POST', body: '{}' });
-    rpc.ok ? pass(`public can read published ${table}`) : fail(`public can read published ${table}`, `HTTP ${rpc.status}; run supabase/migrations/002_project_workflow.sql`);
-    const direct = await anon(`/rest/v1/${table}?select=*&limit=1`);
-    const rowsSeen = direct.ok ? await json(direct) : [];
-    Array.isArray(rowsSeen) && rowsSeen.length === 0
-      ? pass(`public cannot read the ${table} table (drafts stay private)`)
-      : fail(`public cannot read the ${table} table`, 'rows are visible with the public key; run migration 002');
+    rpc.ok ? pass(`public can read ${fn.replace('public_', '').replace('_', ' ')}`) : fail(`public can call ${fn}`, `HTTP ${rpc.status}; run supabase/sql/2_setup.sql`);
   }
+  const direct = await anon('/rest/v1/projects?select=*&limit=1');
+  const rowsSeen = direct.ok ? await json(direct) : [];
+  Array.isArray(rowsSeen) && rowsSeen.length === 0
+    ? pass('public cannot read the projects table (drafts stay private)')
+    : fail('public cannot read the projects table', 'rows are visible with the public key; run supabase/sql/2_setup.sql');
 
   // 2. Public key must NOT be able to write website tables
   const probe = `verify-setup-${crypto.randomBytes(4).toString('hex')}`;
   const w = await anon('/rest/v1/projects', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: probe, title: 'verify-setup', method: 'x' }) });
   if (w.ok) {
-    fail('public key cannot WRITE projects', 'the write SUCCEEDED, so row-level security is too open. Re-run the baseline policies.');
+    fail('public key cannot WRITE projects', 'the write SUCCEEDED, so row-level security is too open. Re-run supabase/sql/2_setup.sql.');
     const del = SERVICE ? await svc(`/rest/v1/projects?id=eq.${probe}`, { method: 'DELETE' }) : await anon(`/rest/v1/projects?id=eq.${probe}`, { method: 'DELETE' });
     del.ok ? info('clean-up', 'removed the test project row') : warn('clean-up', `delete project id ${probe} manually`);
   } else pass('public key cannot write projects', `blocked (HTTP ${w.status})`);
 
-  // 3. The inquiries table (created by 001_setup_inquiries.sql)
+  // 3. The inquiries table
   const shape = await anon('/rest/v1/inquiries?select=id,kmz_file_path,kmz_public_url,hubspot_contact_id&limit=1');
   if (shape.status === 404 || shape.status === 400) {
-    fail('inquiries table has the new shape', `HTTP ${shape.status}; run supabase/migrations/001_setup_inquiries.sql`);
+    fail('inquiries table has the new shape', `HTTP ${shape.status}; run supabase/sql/2_setup.sql`);
   } else {
     const rows = await json(shape);
     (Array.isArray(rows) && rows.length === 0) || !shape.ok
@@ -93,7 +93,7 @@ async function main() {
   const hj = await json(health);
   health.ok && hj && typeof hj.total === 'number' && 'synced' in hj && 'requiresAttention' in hj && 'followupsQueued' in hj
     ? pass('dashboard health function works', `${hj.total} inquiries: ${hj.synced} synced, ${hj.failed} failed, ${hj.requiresAttention} need attention, ${hj.stalled} stalled, ${hj.followupsQueued} follow-ups queued`)
-    : fail('dashboard health function works', `HTTP ${health.status}; run 001_setup_inquiries.sql`);
+    : fail('dashboard health function works', `HTTP ${health.status}; run supabase/sql/2_setup.sql`);
 
   // 4. The public file bucket: listable by nobody, writable only in the allowed way
   const listed = await anon('/storage/v1/object/list/inquiry-files', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) });
@@ -106,7 +106,7 @@ async function main() {
   const oldRows = await json(oldList);
   !oldList.ok || (Array.isArray(oldRows) && oldRows.length === 0)
     ? pass('the old inquiry-attachments bucket is closed (or does not exist)')
-    : fail('the old inquiry-attachments bucket is still listable', 'run 001_setup_inquiries.sql (it makes that bucket private)');
+    : fail('the old inquiry-attachments bucket is still listable', 'run supabase/sql/2_setup.sql (it makes that bucket private)');
 
   if (SERVICE) {
     const upload = (name, body = 'x') => anon(`/storage/v1/object/inquiry-files/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });

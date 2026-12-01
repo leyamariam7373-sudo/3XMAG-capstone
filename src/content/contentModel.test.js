@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { FIELD_LIST, FIELDS, IMAGE_FIELDS, GALLERY_FILTERS, EDITOR_SECTIONS, GLOBAL_GROUPS } from './siteContentSchema.js';
 import {
   buildInitialContent, getItem, setDraft, setAlt, discardDraft, listChanges, changedContent, markPublished,
-  mergeRemote, toStored, fromStored, importLegacyDrafts, readValue, readAlt,
+  mergeRemote, toStored, fromStored, readValue, readAlt,
 } from './contentModel.js';
 
 const REQUIRED_IMAGES = [
@@ -64,14 +64,14 @@ test('an alt-text change counts as a change and publishes', () => {
 });
 
 test('only changed items are published, and an edit made during publishing is not lost', () => {
-  let c = setDraft(buildInitialContent(), 'footer.email', 'a@example.com');
+  let c = setDraft(buildInitialContent(), 'footer.details', 'a@example.com');
   const sent = changedContent(c);
   assert.deepEqual(Object.keys(sent), ['footer']);
-  assert.deepEqual(Object.keys(sent.footer), ['footer.email']);
-  c = setDraft(c, 'footer.email', 'b@example.com');
+  assert.deepEqual(Object.keys(sent.footer), ['footer.details']);
+  c = setDraft(c, 'footer.details', 'b@example.com');
   c = markPublished(c, sent);
-  assert.equal(readValue(c, 'footer.email', 'published'), 'a@example.com');
-  assert.equal(readValue(c, 'footer.email', 'draft'), 'b@example.com');
+  assert.equal(readValue(c, 'footer.details', 'published'), 'a@example.com');
+  assert.equal(readValue(c, 'footer.details', 'draft'), 'b@example.com');
   assert.equal(listChanges(c).length, 1);
 });
 
@@ -90,20 +90,20 @@ test('empty values fall back to the default; optional slots stay empty', () => {
 });
 
 test('database rows replace published values, keep unpublished local edits and keep unknown keys out', () => {
-  let local = setDraft(buildInitialContent(), 'footer.phone', 'my unsaved edit');
+  let local = setDraft(buildInitialContent(), 'footer.copyright', 'my unsaved edit');
   const merged = mergeRemote(local, {
     footer: {
-      'footer.phone': { draft: '111', published: '111' },
-      'footer.email': { draft: 'db@example.com', published: 'db@example.com' },
+      'footer.copyright': { draft: '111', published: '111' },
+      'footer.details': { draft: 'db@example.com', published: 'db@example.com' },
       'footer.retired': { draft: 'x', published: 'x' },
     },
   });
-  assert.equal(readValue(merged, 'footer.phone', 'draft'), 'my unsaved edit');
-  assert.equal(readValue(merged, 'footer.phone', 'published'), '111');
-  assert.equal(readValue(merged, 'footer.email', 'draft'), 'db@example.com');
+  assert.equal(readValue(merged, 'footer.copyright', 'draft'), 'my unsaved edit');
+  assert.equal(readValue(merged, 'footer.copyright', 'published'), '111');
+  assert.equal(readValue(merged, 'footer.details', 'draft'), 'db@example.com');
   assert.equal(merged.footer['footer.retired'], undefined);
   // a partial database section does not wipe the other fields in it
-  assert.equal(readValue(merged, 'footer.address'), FIELDS['footer.address'].def);
+  assert.equal(readValue(merged, 'footer.brand'), FIELDS['footer.brand'].def);
 });
 
 test('a database row without alt text keeps the default alt', () => {
@@ -120,13 +120,14 @@ test('device storage keeps only what differs, and restores it', () => {
   assert.equal(readValue(fromStored(JSON.parse(JSON.stringify(stored))), 'map.headline', 'draft'), 'Where we fly');
 });
 
-test('unpublished drafts from the previous editor are carried over, including renamed photo keys', () => {
-  const c = importLegacyDrafts(buildInitialContent(), {
-    methods: { 'methods.mag.photo': { draft: 'data:image/png;base64,AA', published: '/sector-mining.png' } },
-    footer: { 'footer.email': { draft: 'same@example.com', published: 'same@example.com' } },
-  });
-  assert.equal(readValue(c, 'methods.uav_mag.photo', 'draft'), 'data:image/png;base64,AA');
-  assert.equal(readValue(c, 'footer.email', 'draft'), FIELDS['footer.email'].def);
+test('published text the database no longer holds disappears, unpublished edits stay', () => {
+  let local = markPublished(setDraft(buildInitialContent(), 'about.team2_name', 'Old Person'), changedContent(setDraft(buildInitialContent(), 'about.team2_name', 'Old Person')));
+  local = setDraft(local, 'footer.copyright', 'not yet published');
+  const merged = mergeRemote(local, {});
+  assert.equal(readValue(merged, 'about.team2_name', 'published'), '');
+  assert.equal(readValue(merged, 'about.team2_name', 'draft'), '');
+  assert.equal(readValue(merged, 'footer.copyright', 'draft'), 'not yet published');
+  assert.equal(listChanges(merged).length, 1);
 });
 
 // Website copy review: claims and placeholder content that must not come back.
@@ -159,6 +160,6 @@ test('the editor holds no default values: empty until saved, and clearing stays 
 test('the reference copy is exact', () => {
   assert.equal(FIELDS['home.hero.title'].def, 'Geophysical intelligence for informed subsurface decisions.');
   assert.equal(FIELDS['home.problem' in FIELDS ? 'home.problem' : 'methods.overview.heading'].def, 'Know more before committing resources.');
-  assert.equal(FIELDS['footer.email'].def, 'pablo@3xmag.ca');
-  assert.equal(FIELDS['footer.phone'].def, '', 'the 555 placeholder number is not published');
+  assert.match(FIELDS['footer.details'].def, /pablo@3xmag\.ca/);
+  assert.doesNotMatch(FIELDS['footer.details'].def, /555-/, 'the 555 placeholder number is not published');
 });

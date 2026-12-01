@@ -2,7 +2,7 @@
  * Map & Case Studies: the one list of projects. Each project holds its map pin, its details and, optionally, its
  * case study. Only Active projects are on the website (Draft and Archived are not). Saving an active one updates it.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, MapPin, Settings, Save, Eye, Send, Pencil, Archive, Trash2, LocateFixed } from 'lucide-react';
 import Map from 'ol/Map';
 import View from 'ol/View';
@@ -17,9 +17,9 @@ import { usePortalMockState } from '../../context/PortalMockStateContext';
 import { useCategories } from '../../context/CategoryContext';
 import { createTechnicalDarkTileLayer } from '../../utils/mapTileProvider';
 import {
-  METHOD_OPTIONS, CASE_TYPES, STATES, PRECISION_OPTIONS, CLEARANCE_OPTIONS, LANGUAGES, governanceGaps, reviewDue, setApproval, APPROVALS, isApproved, keepApproval, toRecord, emptyProject, withSlug, saveProblems, previewRecords,
+  METHOD_OPTIONS, CASE_TYPES, STATES, PRECISION_OPTIONS, CLEARANCE_OPTIONS, LANGUAGES, governanceGaps, publishChecklist, reviewDue, setApproval, APPROVALS, isApproved, keepApproval, toRecord, emptyProject, withSlug, saveProblems, previewRecords,
 } from '../../content/projectModel.js';
-import { SECTOR_BY_ROUTE, HOME_LIMIT } from '../../content/caseStudyModel.js';
+import { SECTOR_BY_ROUTE, HOME_LIMIT, splitValue, joinValue } from '../../content/caseStudyModel.js';
 import { ImageField } from './content/fields';
 import { prepareImage } from './content/imageFile.js';
 import CategoryManagerModal from './CategoryManagerModal';
@@ -302,6 +302,20 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
   };
 
   const state = form ? stateOf(form) : 'draft';
+  const [findings, value] = splitValue(form?.results);
+  const todo = form ? publishChecklist(form) : [];
+  // the optional details start open only for a project that already has some
+  const extrasOpen = useMemo(() => ['organization', 'survey_date', 'flight_altitude', 'sensor_array', 'attribution'].some((f) => form?.[f]), [form?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goTo = (field) => {
+    const el = document.getElementById(`pr-${field === 'category_id' ? 'category' : field}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
+  };
+  const reviewToday = () => {
+    const today = new Date();
+    const nextYear = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
+    change({ reviewed_on: today.toLocaleDateString('en-CA'), next_review_on: nextYear.toLocaleDateString('en-CA') });
+  };
   // the other projects already on the home page: it only has room for two
   const onHome = form ? inState('active').filter((p) => p.id !== form.id && p.featured && p.case_study_type !== 'none') : [];
   const homeFull = onHome.length >= HOME_LIMIT;
@@ -360,40 +374,43 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                 <span className={`p-badge ${STATES.find((s) => s.id === state).badge} rec-badge`}><span className="p-badge-dot" /> {STATES.find((s) => s.id === state).label}</span>
               </div>
 
-              <div className="rec-row">
-                {input('title', 'Title')}
-                <div>
-                  <label className="p-label" htmlFor="pr-category">Category / Sector</label>
-                  <select id="pr-category" className="p-select" value={form.category_id || ''} onChange={(e) => set('category_id', e.target.value)}>
-                    <option value="">No category</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+              <fieldset className="rec-record">
+                <legend className="p-label">Project and map pin</legend>
+                <div className="rec-row">
+                  {input('title', 'Title')}
+                  <div>
+                    <label className="p-label" htmlFor="pr-category">Category / Sector</label>
+                    <select id="pr-category" className="p-select" value={form.category_id || ''} onChange={(e) => set('category_id', e.target.value)}>
+                      <option value="">No category</option>
+                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="p-label" htmlFor="pr-method">Method</label>
+                    <select id="pr-method" className="p-select" value={form.method || ''} onChange={(e) => set('method', e.target.value)}>
+                      {[...new Set([form.method || METHOD_OPTIONS[0], ...METHOD_OPTIONS])].map((m) => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="p-label" htmlFor="pr-method">Method</label>
-                  <select id="pr-method" className="p-select" value={form.method || ''} onChange={(e) => set('method', e.target.value)}>
-                    {[...new Set([form.method || METHOD_OPTIONS[0], ...METHOD_OPTIONS])].map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
+                <div className="rec-row">
+                  <div>
+                    <label className="p-label" htmlFor="pr-location">Location</label>
+                    <LocationSearch value={form.location || ''} onType={(location) => set('location', location)} onPick={change} />
+                  </div>
+                  {input('lat', 'Latitude', { type: 'number', step: '0.0001' })}
+                  {input('lng', 'Longitude', { type: 'number', step: '0.0001' })}
                 </div>
-              </div>
-              <div className="rec-row">
-                <div>
-                  <label className="p-label" htmlFor="pr-location">Location</label>
-                  <LocationSearch value={form.location || ''} onType={(location) => set('location', location)} onPick={change} />
+                <div className="rec-row">
+                  <div>
+                    <label className="p-label" htmlFor="pr-location_precision">Location precision</label>
+                    <select id="pr-location_precision" className="p-select" value={form.location_precision || 'regional'} onChange={(e) => set('location_precision', e.target.value)}>
+                      {PRECISION_OPTIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                    </select>
+                  </div>
+                  {input('method_tags', 'Method tags (separate with commas)')}
                 </div>
-                {input('lat', 'Latitude', { type: 'number', step: '0.0001' })}
-                {input('lng', 'Longitude', { type: 'number', step: '0.0001' })}
-              </div>
-              <div className="rec-row">
-                <div>
-                  <label className="p-label" htmlFor="pr-location_precision">Location precision</label>
-                  <select id="pr-location_precision" className="p-select" value={form.location_precision || 'regional'} onChange={(e) => set('location_precision', e.target.value)}>
-                    {PRECISION_OPTIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                  </select>
-                </div>
-                {input('method_tags', 'Method tags (separate with commas)')}
-              </div>
-              {area('public_summary', 'Summary (shown on the map and on the case study)', 3)}
+                {area('public_summary', 'Summary: one or two sentences for the map and the case study', 2)}
+              </fieldset>
 
               <div>
                 <span className="p-label">Case study</span>
@@ -406,24 +423,41 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
 
               {caseType !== 'none' && (
                 <>
-                  <div className="rec-row">
-                    {input('organization', 'Organization named on the page', { placeholder: 'Only with permission; being involved is not a client contract' })}
-                    {input('survey_date', 'Survey date', { type: 'date' })}
-                  </div>
-                  {area('challenge', 'Question', 3)}
-                  {area('methodology', 'Approach', 6)}
-                  {area('results', 'Findings (for a Value section, add a new paragraph starting with “Value:”)', 6)}
-                  {area('limits', 'Limits (what the results do not show)', 3)}
-                  <div className="rec-row">
-                    {input('flight_altitude', 'Flight altitude', { placeholder: 'e.g. 30 m AGL' })}
-                    {input('sensor_array', 'Sensor array', { placeholder: 'e.g. Triaxial fluxgate magnetometer' })}
-                  </div>
-                  <LinksEditor links={form.links || []} onChange={(links) => set('links', links)} />
-                  <div className="cms-media">{image('cover_image')}{image('heatmap_image')}</div>
-                  <div className="rec-row">
-                    {input('image_credit', 'Image credit')}
-                    {input('attribution', 'Attribution (shown on the case study page)')}
-                  </div>
+                  <fieldset className="rec-record">
+                    <legend className="p-label">The story, in the order visitors read it</legend>
+                    {area('challenge', 'Question: what needed to be found out?', 2)}
+                    {area('methodology', 'Approach: what was done?', 4)}
+                    <div>
+                      <label className="p-label" htmlFor="pr-results">Findings: what did the data show?</label>
+                      <textarea id="pr-results" className="p-textarea" rows={4} value={findings} onChange={(e) => set('results', joinValue(e.target.value, value))} />
+                    </div>
+                    <div>
+                      <label className="p-label" htmlFor="pr-value">Value: how did it help? (optional)</label>
+                      <textarea id="pr-value" className="p-textarea" rows={2} value={value} onChange={(e) => set('results', joinValue(findings, e.target.value))} />
+                    </div>
+                    {area('limits', 'Limits: what do the results not show?', 2)}
+                  </fieldset>
+
+                  <fieldset className="rec-record">
+                    <legend className="p-label">Photos and links</legend>
+                    <div className="cms-media">{image('cover_image')}{image('heatmap_image')}</div>
+                    {(form.cover_image || form.heatmap_image) && input('image_credit', 'Image credit')}
+                    <LinksEditor links={form.links || []} onChange={(links) => set('links', links)} />
+                  </fieldset>
+
+                  <details className="rec-more" key={form.id} open={extrasOpen || undefined}>
+                    <summary>More details (optional)</summary>
+                    <div className="rec-row">
+                      {input('organization', 'Organization named on the page (only with permission)')}
+                      {input('survey_date', 'Survey date', { type: 'date' })}
+                    </div>
+                    <div className="rec-row">
+                      {input('flight_altitude', 'Flight altitude')}
+                      {input('sensor_array', 'Sensor array')}
+                      {input('attribution', 'Attribution (shown on the page)')}
+                    </div>
+                  </details>
+
                   <label className="rec-check">
                     <input type="checkbox" id="pr-featured" checked={Boolean(form.featured)} disabled={!form.featured && homeFull} onChange={(e) => set('featured', e.target.checked)} /> Show on the home page
                   </label>
@@ -442,7 +476,10 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                   {input('source_reference', 'Source reference', { placeholder: 'e.g. case study document, pages 1–3' })}
                 </div>
                 <div className="rec-row">
-                  {input('claim_owner', 'Claim owner', { placeholder: 'Person responsible for what this says' })}
+                  <div>
+                    {input('claim_owner', 'Claim owner')}
+                    {!form.claim_owner && userEmail && <button type="button" className="rec-shortcut" onClick={() => set('claim_owner', userEmail)}>Use my email</button>}
+                  </div>
                   <div>
                     <label className="p-label" htmlFor="pr-clearance">Clearance</label>
                     <select id="pr-clearance" className="p-select" value={form.clearance || ''} onChange={(e) => set('clearance', e.target.value)}>
@@ -461,6 +498,7 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                   {input('reviewed_on', 'Last technical review', { type: 'date' })}
                   {input('next_review_on', 'Next review date', { type: 'date' })}
                 </div>
+                <button type="button" className="rec-shortcut" onClick={reviewToday}>Reviewed today, next review in a year</button>
                 {reviewDue(form) && <p className="cms-help">This project is due for review.</p>}
                 {APPROVALS.map(({ prefix, label, needed }) => (
                   <div className="rec-approval" key={prefix}>
@@ -478,6 +516,13 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                 ))}
               </fieldset>
 
+              <div className="rec-foot">
+              {todo.length > 0 ? (
+                <div className="rec-todo">
+                  <span>Still needed to {state === 'active' ? 'save as' : 'make'} Active:</span>
+                  {todo.map((item) => <button key={item.field} type="button" onClick={() => goTo(item.field)}>{item.label}</button>)}
+                </div>
+              ) : state !== 'active' && <div className="rec-todo is-ready">Ready to make Active</div>}
               <div className="rec-actions">
                 <button type="button" className="p-btn p-btn-primary p-btn-sm" disabled={busy || !dirty} onClick={save}><Save size={13} /> Save</button>
                 <button type="button" className="p-btn p-btn-secondary p-btn-sm" disabled={busy} onClick={() => setPreview(true)}><Eye size={13} /> Preview</button>
@@ -486,6 +531,7 @@ export default function MapManagementView({ startNewPin, onClearStartNewPin, use
                   return <button key={s.id} type="button" className="p-btn p-btn-secondary p-btn-sm" disabled={busy} onClick={() => moveTo(s.id)}><Icon size={13} /> {label}</button>;
                 })}
                 {stored && <button type="button" className="p-btn p-btn-danger p-btn-sm" disabled={busy} onClick={remove}><Trash2 size={13} /> Delete</button>}
+              </div>
               </div>
             </div>
           )}

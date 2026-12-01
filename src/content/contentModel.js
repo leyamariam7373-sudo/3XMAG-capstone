@@ -124,6 +124,17 @@ export function mergeRemote(local, remote) {
       next = withItem(next, section, key, merged);
     }
   }
+  // Something published earlier that the database no longer holds (removed, or the database was reset) must not live
+  // on in this browser. An edit that was never published is kept.
+  const held = new Set(Object.values(remote || {}).flatMap((items) => Object.keys(items || {}).map((k) => RENAMED_KEYS[k] || k)));
+  for (const [section, items] of Object.entries(next || {})) {
+    for (const [key, item] of Object.entries(items || {})) {
+      if (held.has(key) || !FIELDS[key]) continue;
+      const clean = buildInitialContent()[section]?.[key];
+      if (!clean) continue;
+      next = withItem(next, section, key, isChanged(item) ? { ...clean, draft: item.draft, ...(item.alt !== undefined ? { alt: item.alt } : {}) } : clean);
+    }
+  }
   return next;
 }
 
@@ -150,19 +161,6 @@ export function fromStored(stored) {
     content = withItem(content, f.section, key, item);
   }
   return content;
-}
-
-/** Bring over unpublished edits saved by the previous editor (its storage held every field, grouped by section). */
-export function importLegacyDrafts(content, legacy) {
-  let next = content;
-  for (const items of Object.values(legacy || {})) {
-    for (const [rawKey, old] of Object.entries(items || {})) {
-      const key = RENAMED_KEYS[rawKey] || rawKey;
-      if (!FIELDS[key] || !old || typeof old.draft !== 'string' || old.draft === old.published) continue;
-      next = setDraft(next, key, old.draft);
-    }
-  }
-  return next;
 }
 
 /**

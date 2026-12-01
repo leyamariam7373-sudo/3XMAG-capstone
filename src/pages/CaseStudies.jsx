@@ -4,7 +4,7 @@ import { AppContext } from '../context/AppContext';
 import { useCategories } from '../context/CategoryContext';
 import { useContent } from '../content/useContent';
 import CaseStudyCard from '../components/CaseStudyCard';
-import { SECTOR_FILTERS, inSector, findBySlug, formatDate, safeUrl, linksOf } from '../content/caseStudyModel.js';
+import { SECTOR_FILTERS, inSector, findBySlug, formatDate, safeUrl, linksOf, splitValue } from '../content/caseStudyModel.js';
 
 const FILTER_KEYS = { all: 'cases.filter_all', cat_mining: 'cases.filter_mining', cat_defense: 'cases.filter_defense', cat_environmental: 'cases.filter_env' };
 
@@ -53,7 +53,7 @@ function Article({ study, categoryName }) {
     [c.text('cases.article.fact_attribution'), study.attribution],
   ].filter(([, v]) => v);
   // A paragraph in the findings that starts with "Value:" is shown as its own section.
-  const [findings, value] = String(study.results || '').split(/\n\s*Value:\s*/);
+  const [findings, value] = splitValue(study.results);
   const sections = [
     [c.text('industries.common.challenge_heading'), study.challenge],
     [c.text('industries.common.solution_heading'), study.methodology],
@@ -156,6 +156,8 @@ export default function CaseStudies() {
   else if (caseSlug) notice = c.text('cases.notice_missing');
   else if (!visible.length) notice = c.text('cases.notice_empty');
 
+  const newsUrl = safeUrl(c.text('cases.media.link_url'));
+
   return (
     <div className="case-studies-page page-layout" id="case-studies">
       <section className="page-hero text-center" style={{ paddingBottom: '3rem' }}>
@@ -177,6 +179,19 @@ export default function CaseStudies() {
         {notice && <p className="case-notice" role="status">{notice}</p>}
         <div className="cases-grid cases-grid--page">
           {visible.map((s) => <CaseStudyCard key={s.id} study={s} categoryName={nameOf(s.sector)} readLabel={c.text('cases.section.read')} />)}
+        </div>
+      </section>
+
+      <section className="case-media" aria-label="In the news">
+        <div className="container">
+          <h2>{c.text('cases.media.headline')}</h2>
+          <p>{c.text('cases.media.summary')}</p>
+          {newsUrl && (
+            <a className="btn-arrow" href={newsUrl} target="_blank" rel="noopener noreferrer">
+              <span>{c.text('cases.media.link_label')}</span>
+              <span className="arrow">→</span>
+            </a>
+          )}
         </div>
       </section>
       {cta}

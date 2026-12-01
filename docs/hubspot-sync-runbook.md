@@ -35,7 +35,7 @@ In Supabase -> Table Editor -> `inquiries`, look at `sync_status` (`pending`, `p
 `next_retry_at` and `sync_error` (never contains an email). `failed` retries by itself; `requires_attention` does not. Work down this list:
 1. **Function logs:** Dashboard -> Edge Functions -> `sync-hubspot` -> Logs. A line `sync_failed` with an error tells you why (the logs never contain emails).
 2. **Common causes**
-   - `forbidden` / nothing in the logs at all: the webhook is not connected, or its `x-webhook-secret` header differs from the secret `WEBHOOK_SECRET`. Re-run `supabase/patches/20261207_webhook_and_retry.sql` with the right value.
+   - `forbidden` / nothing in the logs at all: the webhook is not connected, or its `x-webhook-secret` header differs from the secret `WEBHOOK_SECRET`. Re-run `supabase/sql/4_hubspot_webhook.sql` with the right value.
    - HubSpot **401**: the token was regenerated or is wrong. See "Replace the HubSpot token".
    - HubSpot **403** on contacts: the token lacks `crm.objects.contacts.read` / `write`. On companies: add `crm.objects.companies.read` (and `write` if companies are created). A 403 on **tasks** is not an error: the follow-up is queued.
    - HubSpot **429** or **5xx**: HubSpot is busy or down; the retry completes it when HubSpot is back (growing delays).
@@ -43,7 +43,7 @@ In Supabase -> Table Editor -> `inquiries`, look at `sync_status` (`pending`, `p
    `update public.inquiries set sync_status = 'pending', sync_attempts = 0, sync_error = null, alerted_at = null where id = 'THE-INQUIRY-ID';`
    The next 5-minute retry (about 2 minutes after the row is `pending`) processes it. The sync is safe to repeat: ids already saved on the row
    (contact, company, note, task) are reused, so nothing is created twice.
-4. **Retry now:** wait up to 5 minutes, or run the "prove the retry wiring" lines at the end of `supabase/patches/20261207_webhook_and_retry.sql`.
+4. **Retry now:** wait up to 5 minutes, or run the "prove the retry wiring" lines at the end of `supabase/sql/4_hubspot_webhook.sql`.
 5. A `processing` row older than 10 minutes was a crashed run: the retry takes it over automatically.
 
 ### Queued follow-ups
@@ -74,7 +74,7 @@ Tokens are never in the website code or in git. If one is ever pasted somewhere 
 ## Replace the webhook secret
 The secret lives in three places that must match: the function secret `WEBHOOK_SECRET`, the webhook's `x-webhook-secret` header, and
 Vault (used by the retry). Generate a new value, run `npx supabase secrets set WEBHOOK_SECRET=...`, then re-run
-`supabase/patches/20261207_webhook_and_retry.sql` with the same value.
+`supabase/sql/4_hubspot_webhook.sql` with the same value.
 
 ## Quarterly checklist (5 minutes)
 - [ ] Submit one fictional test inquiry (use an `@example.com` email and a tiny KML file); confirm the HubSpot contact appears with a note and a working file link in the note.

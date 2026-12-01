@@ -13,17 +13,6 @@ export const AppContext = createContext();
 
 const getInitialRoute = () => {
   const path = window.location.pathname.toLowerCase();
-  // Legacy CRM / client-portal URLs: the client portal no longer exists.
-  // Send admin-looking legacy URLs to /admin and everything else to the home page.
-  if (path === '/crm' || path.startsWith('/crm/')) {
-    const targetRoute = path.includes('admin') ? 'admin' : 'home';
-    window.history.replaceState(null, '', targetRoute === 'admin' ? '/admin' : '/');
-    return targetRoute;
-  }
-  if (path === '/portal' || path.startsWith('/portal/')) {
-    window.history.replaceState(null, '', '/');
-    return 'home';
-  }
   // old addresses of two method pages keep working, under their new names
   const renamed = { '/methods/lidar': ['method-lidar', '/methods/complementary'], '/methods/radiometrics': ['method-radiometrics', '/methods/research'] }[path];
   if (renamed) {

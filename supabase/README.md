@@ -9,14 +9,15 @@ sync to HubSpot. HubSpot is the CRM.
 ## Layout
 ```
 supabase/
-  migrations/001_setup_inquiries.sql       inquiries table, inquiry-files bucket, RLS, health function (safe on an existing project)
-  migrations/20261201000000_baseline.sql   map entries, categories, site content, site-images bucket and their security
-  migrations/002_project_workflow.sql      draft/publish/archive/bin for map projects, the case study table, private drafts
-  patches/20261207_webhook_and_retry.sql   template: connects the Database Webhook trigger and the 5-minute retry (placeholders, no secrets in git)
-  reset/drop_all_public_tables.sql         destructive clean slate (run, then re-run both migrations)
+  sql/1_reset.sql                          start again: backs up every table, then removes it (asks for confirmation)
+  sql/2_setup.sql                          tables, security rules, functions and file stores
+  sql/3_content.sql                        starting categories, projects and case studies
+  sql/4_hubspot_webhook.sql                template: the database webhook and 5-minute retry (placeholders, no secrets in git)
+  sql/look_at_backups.sql                  read only: page text and pictures saved in each reset backup
+  sql/look_at_history.sql                  read only: every wording ever published, before and after a reset
+  sql/restore_page_text.sql                puts saved page text and pictures back from a backup
   functions/sync-hubspot/                  Edge Function: core.ts (all logic), hubspot.ts (API client), index.ts (HTTP), core.test.ts (incl. handover acceptance 1-8)
   functions/hubspot-webhook/               Edge Function (optional): HubSpot contact.deletion -> delete inquiries and files
-  archive/                                 superseded SQL and the first HubSpot design (its logic was ported into sync-hubspot): history only, not deployed
 src/lib/
   repositories/                            what the app imports (provider-neutral)
   backends/supabase/                       ALL Supabase-specific browser code; backends/index.js is the one switch; backends/README.md is the contract

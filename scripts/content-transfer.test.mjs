@@ -12,8 +12,8 @@ import {
 class FakeProject {
   constructor(origin) {
     this.origin = origin;
-    this.tables = { categories: [], projects: [], case_studies: [], site_content: [], content_revisions: [], inquiries: [], erasure_log: [] };
-    this.keys = { categories: 'id', projects: 'id', case_studies: 'id', site_content: 'key', content_revisions: 'id' };
+    this.tables = { categories: [], projects: [], site_content: [], content_revisions: [], inquiries: [], erasure_log: [] };
+    this.keys = { categories: 'id', projects: 'id', site_content: 'key', content_revisions: 'id' };
     this.files = new Map(); // "bucket/path" -> Uint8Array
     this.requests = [];
     this.headersSeen = [];
@@ -106,7 +106,7 @@ test('round trip: every table and file arrives, storage links are rewritten, and
   const target = new FakeProject(NEW);
   const { after } = await importAll(target.client(), data, (f) => fileBytes.get(`${f.bucket}/${f.path}`));
 
-  assert.deepEqual(after, { categories: 2, projects: 2, case_studies: 0, site_content: 3, content_revisions: 1 });
+  assert.deepEqual(after, { categories: 2, projects: 2, site_content: 3, content_revisions: 1 });
   assert.equal(target.tables.projects.find((p) => p.id === 'p1').private_notes, 'secret');
   assert.equal(target.tables.site_content.find((r) => r.key === 'hero.image').draft_value, 'data:image/png;base64,AAAA', 'inline images are untouched');
   const link = target.tables.site_content.find((r) => r.key === 'about.photo').draft_value;
@@ -175,14 +175,14 @@ test('dry-run plan reports the rewrite and writes nothing', async () => {
 });
 
 test('same-project restore needs no rewriting', () => {
-  const data = { version: 1, source: { origin: OLD }, tables: { categories: [], projects: [], case_studies: [], site_content: [], content_revisions: [] }, files: [] };
+  const data = { version: 1, source: { origin: OLD }, tables: { categories: [], projects: [], site_content: [], content_revisions: [] }, files: [] };
   assert.equal(planImport(data, OLD).rewritesStorageUrls, false);
 });
 
-test('validateExport rejects bad files and warns about private notes and orphans', () => {
+test('validateExport rejects bad files and warns about orphans', () => {
   assert.equal(validateExport(null).ok, false);
   assert.equal(validateExport({ version: 99, source: { origin: OLD }, tables: {} }).ok, false);
-  const base = () => ({ version: 1, source: { origin: OLD }, tables: { categories: [{ id: 'a' }], projects: [], case_studies: [], site_content: [], content_revisions: [] } });
+  const base = () => ({ version: 1, source: { origin: OLD }, tables: { categories: [{ id: 'a' }], projects: [], site_content: [], content_revisions: [] } });
   assert.equal(validateExport(base()).ok, true);
   const dup = base(); dup.tables.categories.push({ id: 'a' });
   assert.match(validateExport(dup).errors.join(), /duplicate/);
@@ -190,10 +190,10 @@ test('validateExport rejects bad files and warns about private notes and orphans
   assert.match(validateExport(nokey).errors.join(), /no id/);
   const missing = base(); delete missing.tables.site_content;
   assert.match(validateExport(missing).errors.join(), /site_content/);
-  const orphan = base(); orphan.tables.projects.push({ id: 'p', category_id: 'cat_missing', private_notes: 'n' });
+  const orphan = base(); orphan.tables.projects.push({ id: 'p', category_id: 'cat_missing' });
   const v = validateExport(orphan);
   assert.equal(v.ok, true);
-  assert.equal(v.warnings.length, 2);
+  assert.equal(v.warnings.length, 1);
 });
 
 test('rewriteStorageUrls works deeply and leaves everything else alone', () => {

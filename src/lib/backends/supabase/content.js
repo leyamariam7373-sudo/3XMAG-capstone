@@ -12,7 +12,7 @@ const TAG = '[backend:content]';
 
 /**
  * @returns {Promise<{[section:string]: {[key:string]: {label:string,type:string,draft:string,published:string,alt:string}}}|null>}
- *          null when unavailable or empty
+ *          null when unavailable; {} when nothing has been saved
  */
 export const getSiteContent = async () => {
   if (!isSupabaseConfigured || !supabase) return null;
@@ -22,7 +22,7 @@ export const getSiteContent = async () => {
       console.warn(TAG, 'getSiteContent notice:', error.message);
       return null;
     }
-    if (!data || data.length === 0) return null;
+    if (!data) return null;
 
     // Structure into { [section]: { [key]: { draft, published, alt, label, type } } }
     const structured = {};

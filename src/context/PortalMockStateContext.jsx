@@ -3,10 +3,10 @@ import * as projectRepo from '../lib/repositories/projectRepository.js';
 import { getSiteContent, publishSiteContent } from '../lib/repositories/contentRepository.js';
 import { subscribeToWebsiteChanges } from '../lib/repositories/changeFeedRepository.js';
 import {
-  buildInitialContent, fromStored, toStored, importLegacyDrafts, mergeRemote,
+  buildInitialContent, fromStored, toStored, mergeRemote,
   setDraft, setAlt, discardDraft, changedContent, listChanges, markPublished,
 } from '../content/contentModel.js';
-import { CONTENT_STORAGE_KEY, LEGACY_STORAGE_KEY } from '../content/storageKeys.js';
+import { CONTENT_STORAGE_KEY } from '../content/storageKeys.js';
 
 const PortalMockStateContext = createContext(null);
 
@@ -17,8 +17,6 @@ const loadSiteContent = () => {
   try {
     const saved = localStorage.getItem(CONTENT_STORAGE_KEY);
     if (saved) return fromStored(JSON.parse(saved));
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacy) return importLegacyDrafts(buildInitialContent(), JSON.parse(legacy));
   } catch (e) {
     console.warn('Failed to load saved site content:', e);
   }
@@ -87,7 +85,7 @@ export function PortalMockStateProvider({ children }) {
 
     // Load Site Content
     getSiteContent().then(dbContent => {
-      if (active && dbContent && Object.keys(dbContent).length > 0) {
+      if (active && dbContent) {
         setSiteContent(prev => mergeRemote(prev, dbContent));
       }
     });

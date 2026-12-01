@@ -38,12 +38,8 @@ export default function Footer() {
               <>{firstWord} <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}>{otherWords.join(' ')}</span></>
             )}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>
-            <div>{c.text('footer.address')}</div>
-            <div style={{ display: 'flex', gap: '12px', marginTop: '2px', flexWrap: 'wrap' }}>
-              <span>{c.text('footer.contact_label')}: {c.text('footer.email')}</span>
-              {c.text('footer.phone') && <span>· {c.text('footer.phone_label')}: {c.text('footer.phone')}</span>}
-            </div>
+          <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.7, whiteSpace: 'pre-line' }}>
+            {c.text('footer.details')}
           </div>
           {badges.length > 0 && (
             <div className="footer-badges">
@@ -59,8 +55,8 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Copyright */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+        {/* Copyright: always on its own line */}
+        <div style={{ width: '100%' }}>
           <span className="footer-copy">
             {c.text('footer.copyright').replace('{year}', String(new Date().getFullYear()))}
           </span>

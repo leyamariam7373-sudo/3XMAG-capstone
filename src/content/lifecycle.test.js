@@ -108,15 +108,14 @@ test('sector filter and home tiles', () => {
   assert.equal(C.homeTiles([{ id: 1 }, { id: 2, featured: true }, { id: 3 }, { id: 4 }]).map((c) => c.id).join(), '2,1,3');
 });
 
-test('the migration is seeded from the same samples, and the private notes are not in them', () => {
-  const sql = fs.readFileSync('supabase/migrations/002_project_workflow.sql', 'utf8').replace(/\r\n/g, '\n');
-  for (const r of [...SAMPLE_PROJECTS, ...SAMPLE_CASE_STUDIES]) assert.ok(sql.includes(JSON.stringify(r)), `${r.id}: run node scripts/build-project-seed.mjs`);
-  for (const r of SAMPLE_CASE_STUDIES) assert.ok(fs.existsSync(`public${r.cover_image}`), r.cover_image);
-  assert.ok(!JSON.stringify([SAMPLE_PROJECTS, SAMPLE_CASE_STUDIES]).includes('private'));
+test('the database content script holds the same projects as the samples', () => {
+  const sql = fs.readFileSync('supabase/sql/3_content.sql', 'utf8');
+  for (const r of SAMPLE_PROJECTS) assert.ok(sql.includes(r.title), r.id);
+  for (const r of SAMPLE_CASE_STUDIES) { assert.ok(sql.includes(r.slug), r.slug); assert.ok(fs.existsSync(`public${r.cover_image}`), r.cover_image); }
 });
 
 test('the map manager has no private notes anywhere', () => {
-  const files = ['src/portal/admin/MapManagementView.jsx', 'src/portal/admin/PinPlacementModal.jsx',
+  const files = ['src/portal/admin/MapManagementView.jsx', 
     'src/lib/backends/supabase/projects.js', 'src/context/PortalMockStateContext.jsx'];
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /private_?(details|notes)|PrivateDetails|PrivateNotes/i, f);
 });

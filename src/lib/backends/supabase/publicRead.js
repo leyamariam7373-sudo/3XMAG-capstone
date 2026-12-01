@@ -3,7 +3,7 @@
 import { supabase, isSupabaseConfigured } from '../../supabase';
 
 const NOT_SET_UP = new Set(['PGRST202', 'PGRST204', 'PGRST205', '42P01', '42703', '42883']);
-const SETUP_MESSAGE = 'The database is not set up for this yet. Run the scripts 004 to 007 in supabase/migrations in the Supabase SQL Editor.';
+const SETUP_MESSAGE = 'The database is not set up for this yet. Run the scripts in supabase/sql in the Supabase SQL Editor.';
 
 export function explain(error) {
   if (!error) return 'Something went wrong.';

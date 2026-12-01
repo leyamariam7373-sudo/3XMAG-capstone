@@ -1,7 +1,7 @@
 // supabase/functions/sync-hubspot/index.ts: HTTP entry point (Deno / Supabase Edge Function).
 //
 // Called by a Supabase Database Webhook on every INSERT / UPDATE / DELETE of public.inquiries
-// (see supabase/patches/20261207_webhook_and_retry.sql and docs/MIGRATING.md), and by a scheduled retry.
+// (see supabase/sql/4_hubspot_webhook.sql and docs/MIGRATING.md), and by a scheduled retry.
 //
 // Request body (sent by the webhook):  { type, table, schema, record, old_record }
 // Scheduled retry:                      { "type": "RETRY" }

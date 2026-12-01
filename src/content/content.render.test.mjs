@@ -71,7 +71,7 @@ function wholeSite(options) {
     ...['method-uav-mag', 'method-lidar', 'method-radiometrics'].map((method) => render('methods', { ...options, method })),
     render('procedures', options),
     render('cases', options), render('cases', { ...options, caseSlug: SAMPLE_PUBLIC_CASE_STUDIES[0].slug }),
-    ...[1, 2, 3, 4, 5].map((step) => render('contact', { ...options, step })),
+    ...[1, 2, 3, 4, 5, 6].map((step) => render('contact', { ...options, step })),
   ].join('\n');
 }
 
@@ -115,7 +115,7 @@ test('fields that only appear after an interaction are still read by the website
 
 test('a first-time visitor sees the original site, with empty optional slots hidden', () => {
   const html = wholeSite({ content: buildInitialContent(), isPreview: false });
-  for (const text of ['informed subsurface','Decision-ready delivery', 'Project Map', 'Mer Bleue: UAV magnetic anomaly pilot', 'Pablo Arzate', 'What do you need to understand about your site?', 'pablo@3xmag.ca', '/industry-defense-wetlands.png']) {
+  for (const text of ['informed subsurface','Decision-ready delivery', 'Project Map', 'Mer Bleue: UAV magnetic anomaly pilot', 'Pablo Arzate', 'What do you need to understand about your site?', 'pablo@3xmag.ca', '/industry-env-forest.png']) {
     assert.ok(html.includes(text), text);
   }
   for (const cls of ['nav-logo-img', 'footer-badges', 'drone-photos', 'drone-specs', 'map-reference', 'wizard-banner', 'Elena Rostova', 'Marcus Vance', 'Phone:']) {

@@ -142,6 +142,16 @@ export function governanceGaps(p) {
   return '';
 }
 
+/** What is still needed before this project can be Active: [{ field, label }], in the order of the form. */
+export function publishChecklist(p) {
+  const empty = (field) => !String(p[field] || '').trim();
+  const name = (text) => text.replace(/^(a|the) /, '').replace(/^./, (ch) => ch.toUpperCase());
+  const needed = [['title', 'a title'], ...REQUIRED_TO_PUBLISH].filter(([field]) => empty(field)).map(([field, text]) => ({ field, label: field === 'clearance' ? 'Clearance: Public' : name(text) }));
+  if (!empty('clearance') && p.clearance !== 'public') needed.push({ field: 'clearance', label: 'Clearance must be Public' });
+  if (!empty('reviewed_on') && !empty('next_review_on') && p.next_review_on <= p.reviewed_on) needed.push({ field: 'next_review_on', label: 'Next review after the last one' });
+  return [...needed, ...missingApprovals(p).map((a) => ({ field: a.prefix, label: a.label }))];
+}
+
 /** True once the next review date has arrived (dates are 'YYYY-MM-DD'). */
 export const reviewDue = (p, today = new Date().toLocaleDateString('en-CA')) => Boolean(p?.next_review_on) && p.next_review_on <= today;
 

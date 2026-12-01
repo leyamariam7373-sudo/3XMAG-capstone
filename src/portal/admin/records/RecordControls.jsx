@@ -22,7 +22,7 @@ export function LoadProblem({ api }) {
     <Notice notice={{
       error: true,
       text: api.loadError
-        || 'Saving needs a database update. Run the scripts 004 to 009 in supabase/migrations in the Supabase SQL Editor.',
+        || 'Saving needs a database update. Run the scripts in supabase/sql in the Supabase SQL Editor.',
     }}
     />
   );

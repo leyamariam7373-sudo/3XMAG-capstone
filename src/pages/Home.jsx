@@ -20,7 +20,6 @@ const SERVICES = [
 ];
 
 const DRONE_PHOTOS = ['photo_main', 'photo_frame', 'photo_sensor', 'photo_avionics'];
-const DRONE_SPECS = ['wingspan', 'endurance', 'payload_capacity', 'noise_compensation', 'flight_speed'];
 
 export default function Home() {
   const { navigateTo, publicCaseStudies = [] } = useContext(AppContext);
@@ -44,7 +43,11 @@ export default function Home() {
   ];
 
   const dronePhotos = DRONE_PHOTOS.map((k) => c.image(`hardware.drone.${k}`)).filter((p) => p.src);
-  const droneSpecs = DRONE_SPECS.map((k) => [c.text(`hardware.drone.${k}_label`), c.text(`hardware.drone.${k}`)]).filter(([, v]) => v);
+  // one "Name: value" per line
+  const droneSpecs = c.text('hardware.drone.specs').split('\n').map((line) => {
+    const at = line.indexOf(':');
+    return at < 0 ? ['', line.trim()] : [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+  }).filter(([, value]) => value);
   const hero = c.image('home.hero.bg_image');
   const mapReference = c.image('map.reference_photo');
   const disclaimer = c.text('map.disclaimer');
@@ -132,7 +135,7 @@ export default function Home() {
           {droneSpecs.length > 0 && (
             <dl className="drone-specs">
               {droneSpecs.map(([label, value]) => (
-                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                <div key={`${label}-${value}`}>{label && <dt>{label}</dt>}<dd>{value}</dd></div>
               ))}
             </dl>
           )}

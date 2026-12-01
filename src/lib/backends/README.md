@@ -35,7 +35,7 @@ Conventions every function follows:
 | | `onAuthChange(callback)` | `unsubscribe()` function |
 
 ## Not covered by this folder (also platform-specific)
-- `supabase/` at the repository root: the database schema (`migrations/`), security rules, the `sync-hubspot` and
+- `supabase/` at the repository root: the database schema (`sql/`), security rules, the `sync-hubspot` and
   `hubspot-webhook` Edge Functions, the database webhook and the scheduled retry. A new platform needs equivalents: a database
   with the same tables and row-level access rules, a way to call a function whenever an inquiry row is inserted, updated or
   deleted, somewhere to run that function (it is plain TypeScript: `core.ts` in each function folder holds all the logic and

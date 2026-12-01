@@ -36,7 +36,6 @@ export type Inquiry = {
   timeline?: string | null;
   budget_range?: string | null;
   services_of_interest?: string[] | null;
-  existing_datasets?: string | null;
   preferred_contact_method?: string | null;
   page_path?: string | null;
   referrer?: string | null;
@@ -197,7 +196,6 @@ export function buildMessage(row: Inquiry): string {
     ['Timeline', row.timeline],
     ['Budget', row.budget_range],
     ['Services', (row.services_of_interest || []).join(', ')],
-    ['Existing datasets', row.existing_datasets],
     ['Preferred contact', row.preferred_contact_method],
   ].filter(([, v]) => !blank(v)).map(([k, v]) => `${k}: ${String(v).trim()}`);
 
@@ -228,7 +226,6 @@ export function buildNoteBody(row: Inquiry, cfg: Config): string {
     ['Budget', row.budget_range],
     ['Timeline', row.timeline],
     ['Services', (row.services_of_interest || []).join(', ')],
-    ['Existing data', row.existing_datasets],
   ].filter(([, v]) => !blank(v)).map(([k, v]) => `<li>${esc(k)}: ${esc(v)}</li>`).join('');
   const url = fileUrl(row, cfg);
   const file = url
@@ -303,7 +300,7 @@ export function toContactProperties(row: Inquiry, opts: { forCreate: boolean; cf
 /** Fields whose change on an already-synced inquiry must be pushed to the HubSpot contact. */
 export const SYNCED_FIELDS: Array<keyof Inquiry> = [
   'name', 'email', 'phone', 'notes', 'kmz_file_path', 'organization', 'job_title', 'company_domain', 'industry',
-  'project_type', 'project_location', 'timeline', 'budget_range', 'services_of_interest', 'existing_datasets',
+  'project_type', 'project_location', 'timeline', 'budget_range', 'services_of_interest',
   'preferred_contact_method',
 ];
 /** Columns only this integration writes. A webhook UPDATE that changes nothing else is our own echo. */

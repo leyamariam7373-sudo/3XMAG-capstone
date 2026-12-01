@@ -31,39 +31,29 @@ Every 5 minutes a schedule retries what failed (backoff 5 min doubling to 6 h, 5
 ## Steps
 
 ### 1. Create the database
-SQL Editor -> run, in either order:
-- **`supabase/migrations/20261201000000_baseline.sql`**: map entries, categories, page content, site images.
-- **`supabase/migrations/001_setup_inquiries.sql`**: the `inquiries` table, the `inquiry-files` bucket and all their security rules.
+Supabase Dashboard -> **SQL Editor**. Paste and run each file in `supabase/sql/`, in order:
 
-On a project that already has the previous inquiry design, `001` is safe: the old table is **renamed** to `inquiries_legacy_<date>`
-(its rows are kept; drop it when you no longer need them), the old retry job is removed, and the old file bucket is closed.
-(Files in `supabase/archive/` are history only. Do not run them.)
+| File | What it does |
+|---|---|
+| `1_reset.sql` | **Only to start again** on a project that already has data. Copies every table into a private `backup_...` schema, then removes them. Does nothing until you change `'no'` to `'yes'` at the top. |
+| `2_setup.sql` | Creates the tables, security rules and file stores. Safe to run again. |
+| `3_content.sql` | Loads the categories and the three projects with their case studies, and copies back uploaded website photos from the newest backup. Never overwrites. |
+| `4_hubspot_webhook.sql` | Connects HubSpot sync (step 7). Run it after deploying the function, and **again after every reset**. |
 
-Then run **`supabase/migrations/002_project_workflow.sql`** (map project and case study lifecycle; required). Run it in both
-projects before moving content between them.
-
-Then run **`supabase/migrations/004_single_project_table.sql`** (required). It puts every map pin and case study in the
-`projects` table, with one switch per project: Active or Hidden. (`003` is no longer needed.)
-
-Then run **`supabase/migrations/005_case_study_links.sql`** (required): any number of labelled links on each case study.
-
-Then run **`supabase/migrations/006_project_record_fields.sql`** (required): the remaining project fields and the
-Draft / Active / Archived state.
-
-Then run **`supabase/migrations/007_require_approval.sql`** (required): a project can only be Active when approved.
+After a reset, also: deploy the function again (step 6) if it has changed, and in the browser you use for the admin, reload
+the page so it picks up the clean content.
 
 ### 2. Turn OFF public sign-ups  (required)
 Dashboard -> Authentication -> Sign In / Providers -> **Email** -> switch off **Allow new users to sign up**.
 If this is left on, anyone can register and gets admin write access.
 
 ### 3. Create the admin users
-```cmd
-set SUPABASE_URL=https://YOUR-REF.supabase.co
-set SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-node scripts/create-admin.mjs admin@client.com
-```
-It asks for a password (min 12 characters, hidden). Re-run the same command to reset a password.
-Never put the service-role key in `.env` or in git: it bypasses all security.
+Double-click `scripts\create-admin.cmd` (or run `npm run create-admin`). It asks for the email, the service role key and a
+password (min 12 characters); the key and password are hidden and never saved. Run it again to reset a password.
+Never put the service role key in `.env` or in git: it bypasses all security.
+
+You can also add a user in the dashboard: **Authentication -> Users -> Add user -> Create new user**, with *Auto Confirm
+User* on. To remove an admin, delete the user there. Sign in at `/admin`.
 
 ### 4. Point the website at the project
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
@@ -92,7 +82,7 @@ Keep the 64-character value in a password manager: you paste it into the webhook
 `npm install -g supabase` is not supported; always use `npx supabase ...`.
 
 ### 7. Connect the Database Webhook and the retry schedule
-**Easiest (does both): SQL Editor -> open `supabase/patches/20261207_webhook_and_retry.sql`**, replace its three placeholders
+**Easiest (does both): SQL Editor -> open `supabase/sql/4_hubspot_webhook.sql`**, replace its three placeholders
 (project URL, anon key, the webhook secret) and run it. It creates the webhook trigger on `inquiries` (INSERT, UPDATE, DELETE) and
 the 5-minute retry. Do not commit the file with real values.
 
@@ -100,7 +90,7 @@ the 5-minute retry. Do not commit the file with real values.
 - Name `sync_hubspot`, Table `inquiries`, Events: **Insert**, **Update**, **Delete**
 - Type: **Supabase Edge Functions**, Function `sync-hubspot`, Method `POST`
 - HTTP Headers: add `x-webhook-secret` with the value from step 6 (the Authorization header is added for you)
-- Confirm, then still run the retry part of the patch file (step 3 inside it).
+- Confirm, then still run the retry part of that file (step 3 inside it).
 
 The `x-webhook-secret` header is required: without it anyone holding your public key could call the function and forge events.
 
@@ -142,7 +132,7 @@ node scripts/content-transfer.mjs import content-export\YYYYMMDD-HHMMSS
 node scripts/content-transfer.mjs import content-export\YYYYMMDD-HHMMSS --apply
 ```
 The import without `--apply` is a dry run. With `--apply` it asks you to type the new project's host name first. It only inserts or updates (never deletes), is safe to repeat, rewrites image links to the new project, and checks the row counts afterwards.
-Inquiries are deliberately not exported (they hold personal data and live on in HubSpot). The export folder holds private admin notes: keep it private (it is git-ignored).
+Inquiries are deliberately not exported (they hold personal data and live on in HubSpot). The export folder holds project records that are not public: keep it private (it is git-ignored).
 
 ## Secrets and variables reference
 

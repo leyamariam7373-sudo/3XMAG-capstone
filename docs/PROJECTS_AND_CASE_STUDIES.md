@@ -30,14 +30,20 @@ project, or move it to draft while you wait. A tick records who put their name t
 - **Preview** shows the website as it would look with the project saved and active. It saves nothing.
 - A project without coordinates has no pin; its case study can still be active.
 
+## Private files
+Project documents (raw data, grids, boundaries, reports, imagery) are kept in Supabase, not in this website: sign in to the
+Supabase dashboard and open **Storage > project-files**. The store is private, with no public links. Make one folder per
+project, named after its Project ID. Anyone with access to the Supabase project can see these files.
+
 ## Adding a pin
 **New Project**, fill in the details, search for a place or type coordinates, then **Save**. To move a pin, change its
 location or coordinates in the form (pins cannot be dragged). Solid pins are active; dashed pins are hidden.
 
 ## Adding a case study
-Under **Case study** choose **Case study**. It gets its own page at `/case-studies/...` with the question, approach and findings
-(start a new paragraph with "Value:" for a Value section), and optional flight altitude, sensor array, cover photo and survey
-heatmap. An active one needs a summary.
+Under **Case study** choose **Case study**. It gets its own page at `/case-studies/...`. Fill in the boxes in the order visitors read
+them: question, approach, findings, value (optional) and limits. Add photos and links below them; flight altitude, sensor
+array, survey date, organization and attribution are under **More details**. The bar at the bottom lists what is still
+needed to make the project Active; click an item to jump to its box. An active case study needs a summary.
 
 **Add link** puts a link on that page to a published study, news article or PDF. Add as many as you need; the **label** is the
 text visitors see. Links open in a new tab.
@@ -50,7 +56,5 @@ Name a client only with their permission, and check every entry is accurate befo
 Confidential notes do not belong here: keep them in HubSpot.
 
 ## One-time setup (technical)
-In the Supabase SQL Editor run, in order, `supabase/migrations/002_project_workflow.sql` (if not already run),
-`004_single_project_table.sql`, `005_case_study_links.sql`, `006_project_record_fields.sql`, `007_require_approval.sql`, `008_content_governance.sql` and `009_separate_approvals.sql`. They keep every project, pin and case study in the
-`projects` table, keeping a copy of the old data (`projects_before_merge`, and the unchanged `case_studies` table).
-Each administrator needs their own account (`node scripts/create-admin.mjs their@email`), with public sign-ups switched off.
+In the Supabase SQL Editor run the files in `supabase/sql/` in order: see "Create the database" in `docs/MIGRATING.md`.
+Each administrator needs their own account (`scripts\create-admin.cmd`), with public sign-ups switched off.

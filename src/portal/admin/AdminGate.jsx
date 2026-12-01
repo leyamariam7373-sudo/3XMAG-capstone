@@ -8,7 +8,7 @@ import '../portalStyles.css';
  * Admin data providers live inside `children`, so nothing is fetched before sign-in.
  *
  * This is a UI gate. The real protection is the database: writes to website tables are
- * only allowed for the `authenticated` role (20261124_admin_auth_rls.sql).
+ * only allowed for the `authenticated` role (supabase/sql/2_setup.sql).
  */
 export default function AdminGate({ onNavigateHome, children }) {
   const [user, setUser] = useState(undefined); // undefined = still checking

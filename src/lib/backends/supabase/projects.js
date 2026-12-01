@@ -28,7 +28,8 @@ const toRow = (p) => {
   row.title = row.title.trim();
   row.method = row.method || 'UAV magnetometry';
   row.links = cleanLinks(row.links);
-  return { ...row, latitude: row.lat, longitude: row.lng };
+  const { lat, lng, ...columns } = row;
+  return { ...columns, latitude: lat, longitude: lng };
 };
 
 const write = async (run) => {

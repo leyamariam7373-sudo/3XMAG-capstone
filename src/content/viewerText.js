@@ -14,8 +14,7 @@ export const VIEWER_TEXT = [
   ['fullscreen_exit', 'Top bar', 'Exit full screen button', 'Exit full screen ↙'],
 
   ['start', 'Start and preview', 'First step button', 'Start Journey'],
-  ['activate_title', 'Start and preview', 'Activate 3D: title', 'ACTIVATE 3D VIEWER'],
-  ['activate_text', 'Start and preview', 'Activate 3D: instructions', 'Click or tap to inspect model in 3D'],
+  ['activate_title', 'Start and preview', 'Label shown over the preview', 'ACTIVATE 3D VIEWER'],
 
   ['layers_button', 'Layers panel', 'Layers button', 'Layers'],
   ['layers_title', 'Layers panel', 'Panel title', 'SCENE LAYERS'],
@@ -65,7 +64,10 @@ export const VIEWER_TEXT = [
   ['view_anomaly', 'Story step', 'View name: anomaly', 'Total-field anomaly · nT'],
   ['view_sources', 'Story step', 'View name: sources', 'Illustrative source envelopes'],
   ['view_frame', 'Status and hints', 'Coordinate label', 'LOCAL ENU'],
-  ['legend', 'Story step', 'Colour key title', 'CALCULATED ΔT / nT'],
+  ['legend', 'Story step', 'Colour key title', 'Magnetic Response'],
+  ['legend_low', 'Story step', 'Colour key: low end word', 'Lower'],
+  ['legend_high', 'Story step', 'Colour key: high end word', 'Higher'],
+  ['legend_desc', 'Story step', 'Colour key: description', 'Calculated magnetic field variation'],
 
   ['status_preview', 'Status and hints', 'Status: ready to activate', '3D PREVIEW / READY TO ACTIVATE'],
   ['status_loading', 'Status and hints', 'Status: loading', 'LOADING 3D SCENE'],
@@ -80,7 +82,6 @@ export const VIEWER_TEXT = [
   ['hint_ready', 'Status and hints', 'Hint: ready', 'DRAG TO ORBIT · SCROLL / PINCH TO ZOOM'],
 
   ['flight_restart_tip', 'Story step', 'Restart button: hover tip', 'Restart flight to beginning'],
-  ['activate_tip', 'Start and preview', 'Activate 3D: hover tip', 'Click or tap to activate interactive 3D model'],
   ['reset_tip', 'Status and hints', 'Reset view: hover tip', 'Reset to this step\'s camera'],
 
   ['value_overview_1', 'Story step', 'Figure 1', '100 × 84', 'figure'],
@@ -95,9 +96,9 @@ export const VIEWER_TEXT = [
   ['value_targets_2', 'Story step', 'Figure 2', '0.050', 'figure'],
   ['value_interpretation_1', 'Story step', 'Figure 1', '911', 'figure'],
   ['value_interpretation_2', 'Story step', 'Figure 2', '2 m', 'figure'],
-  ['tick_low', 'Story step', 'Colour key: lowest value', '−4.3', 'figure'],
+  ['tick_low', 'Story step', 'Colour key: lowest value', '−4.3 nT', 'figure'],
   ['tick_mid', 'Story step', 'Colour key: middle value', '0', 'figure'],
-  ['tick_high', 'Story step', 'Colour key: highest value', '+29.2', 'figure'],
+  ['tick_high', 'Story step', 'Colour key: highest value', '+29.2 nT', 'figure'],
   ['modal_field_value', 'Model notes window', 'List: field value', '50,000 nT', 'figure'],
   ['modal_angle_value', 'Model notes window', 'List: angles value', '65° down / 0°', 'figure'],
   ['modal_clearance_value', 'Model notes window', 'List: clearance value', '15 m above terrain', 'figure'],

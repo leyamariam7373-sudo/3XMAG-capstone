@@ -6,7 +6,7 @@
  *
  * The signed-in session is stored by supabase-js and automatically attached to every
  * later database / storage request, which is what lets the database's row-level
- * security allow admin writes (see supabase/migrations/20261124_admin_auth_rls.sql).
+ * security allow admin writes (see supabase/sql/2_setup.sql).
  */
 
 import { supabase, isSupabaseConfigured } from '../../supabase';

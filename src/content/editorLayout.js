@@ -23,17 +23,16 @@ const STEP_WORDING = {
   overview: [...figures('overview', 'metric_terrain_size', 'metric_overview'), 'view_site'],
   terrain: [...figures('terrain', 'metric_frame', 'metric_contour'), 'pointer_outcrop', '+view_site'],
   acquisition: [...figures('acquisition', 'metric_height', 'metric_line'), 'pointer_sensor', 'view_sensor', 'flight_play', 'flight_pause', 'flight_resume', 'flight_replay', 'flight_restart', 'flight_restart_tip', 'flight_label'],
-  response: [...figures('response', 'metric_anomaly', 'metric_spacing'), 'pointer_response', 'view_anomaly', 'legend', 'tick_low', 'tick_mid', 'tick_high'],
+  response: [...figures('response', 'metric_anomaly', 'metric_spacing'), 'pointer_response', 'view_anomaly', 'legend', 'legend_low', 'legend_high', 'legend_desc', 'tick_low', 'tick_mid', 'tick_high'],
   targets: [...figures('targets', 'metric_source_1', 'metric_source_2'), 'pointer_source_1', 'pointer_source_2', 'view_sources', 'source_1', 'volume_1', 'source_2', 'volume_2'],
   interpretation: [...figures('interpretation', 'metric_cells', 'metric_cell_size'), '+view_site', 'reading_1', 'reading_2', 'reading_3'],
 };
 
-const SPECS = ['wingspan', 'endurance', 'payload_capacity', 'noise_compensation', 'flight_speed'];
 
 export function editorLayout({ chapters, teamKeys }) {
   const industry = (id, label) => tab(id, label, `client-${id}`, 'client-page', [
     ['Banner photo and headline', [`industries.${id}.photo`, `industries.${id}.title`]],
-    ['Page text and side photo', each(`industries.${id}.`, ['accent_photo', 'overview', 'detail_1', 'detail_2'])],
+    ['Page text and side photo', each(`industries.${id}.`, ['accent_photo', 'overview'])],
     ['Menu name and home page tile line', each(`industries.${id}.`, ['nav_label', 'highlight'])],
     ['Bottom button', [`industries.${id}.cta`]],
   ]);
@@ -82,7 +81,7 @@ export function editorLayout({ chapters, teamKeys }) {
         ]),
         tab('aircraft', 'Aircraft photos & specs', 'home', 'drone', [
           ['Aircraft photos', each('hardware.drone.', ['photo_main', 'photo_frame', 'photo_sensor', 'photo_avionics'])],
-          ...SPECS.map((s) => [`Specification: ${s.replace(/_/g, ' ')}`, [`hardware.drone.${s}_label`, `hardware.drone.${s}`]]),
+          ['Specifications', ['hardware.drone.specs']],
         ]),
         tab('map', 'Project map', 'home', 'map', [
           ['Heading', ['map.headline', 'map.subhead']],
@@ -116,9 +115,9 @@ export function editorLayout({ chapters, teamKeys }) {
     {
       id: 'methods', label: 'Methods page',
       tabs: [
-        tab('header', 'Page heading', 'methods', 'top', [['Page heading', ['methods.common.label', 'methods.common.title']]]),
+        tab('header', 'Page heading', 'methods', 'top', [['Banner photo and page title', ['methods.uav_mag.photo', 'methods.common.title']]]),
         tab('flagship', 'UAV magnetometry', 'methods', 'method-detail', [
-          ['Photo and text', ['methods.uav_mag.photo', 'methods.mag.tag', 'methods.mag.page_title', 'methods.mag.page_overview', 'methods.mag.specs']],
+          ['Text', ['methods.mag.page_title', 'methods.mag.page_overview', 'methods.mag.specs']],
         ]),
         tab('supporting', 'Supporting capabilities', 'methods', 'method-supporting', [
           ['Label above the list', ['methods.common.cards_badge']],
@@ -141,6 +140,7 @@ export function editorLayout({ chapters, teamKeys }) {
       tabs: [
         tab('list', 'List of case studies', 'case-studies', 'case-studies', [
           ['Page heading', ['cases.section.badge', 'cases.page.title', 'cases.page.intro']],
+          ['News feature under the case studies', each('cases.media.', ['headline', 'summary', 'link_label', 'link_url'])],
           ['Filter buttons', each('cases.', ['filter_all', 'filter_mining', 'filter_defense', 'filter_env'])],
           ['Messages', each('cases.', ['notice_loading', 'notice_error', 'notice_missing', 'notice_empty'])],
         ]),
@@ -159,11 +159,11 @@ export function editorLayout({ chapters, teamKeys }) {
           ['Page heading and banner picture', ['wizard.banner_photo', 'wizard.page_label', 'wizard.page_title', 'wizard.subtitle']],
         ]),
         tab('form', 'Steps & buttons', 'contact', 'contact-page', [
-          ['Step names', range(5).map((n) => `wizard.step${n}_label`)],
+          ['Step names', range(6).map((n) => `wizard.step${n}_label`)],
           ['Step counter', ['wizard.step_counter', 'wizard.optional']],
           ['Buttons', each('wizard.', ['back', 'continue', 'send', 'submitting', 'uploading'])],
           ['Restored answers', ['wizard.restored', 'wizard.start_over']],
-          ['Problem messages', each('wizard.error_', ['name', 'email', 'email_invalid', 'industry', 'domain', 'objective', 'location', 'timeline', 'incomplete'])],
+          ['Problem messages', each('wizard.error_', ['name', 'email', 'email_invalid', 'organization', 'industry', 'objective', 'location', 'timeline', 'incomplete'])],
         ]),
         tab('step1', 'Step 1', 'contact', 'form-step-1', [
           ['Heading', ['wizard.step1_title', 'wizard.step1_blurb']],
@@ -172,24 +172,28 @@ export function editorLayout({ chapters, teamKeys }) {
         ]),
         tab('step2', 'Step 2', 'contact', 'form-step-2', [
           ['Heading', ['wizard.step2_title', 'wizard.step2_blurb']],
-          ['Organisation', each('wizard.', ['organization_label', 'organization_placeholder', 'website_label', 'website_placeholder', 'job_label', 'job_placeholder'])],
+          ['Organisation and job title', each('wizard.', ['organization_label', 'organization_placeholder', 'job_label', 'job_placeholder'])],
           ['Industry list', each('wizard.', ['industry_label', 'industry_placeholder', 'industry_1', 'industry_2', 'industry_3', 'industry_4'])],
         ]),
         tab('step3', 'Step 3', 'contact', 'form-step-3', [
           ['Heading', ['wizard.step3_title', 'wizard.step3_blurb']],
-          ['Objective and location', ['wizard.objective_label', 'wizard.location_label']],
-          ['Timeline', each('wizard.', ['timeline_label', 'timeline_placeholder', 'timeline_1', 'timeline_2', 'timeline_3', 'date_label'])],
-          ['Budget', ['wizard.budget_label', 'wizard.budget_placeholder', ...range(6).map((n) => `wizard.budget_${n}`)]],
-          ['File upload', each('wizard.', ['file_label', 'file_help', 'file_drag', 'file_browse', 'file_dropping', 'file_rules'])],
+          ['Name, location and type', each('wizard.', ['project_name_label', 'location_label', 'location_hint', 'objective_label'])],
         ]),
         tab('step4', 'Step 4', 'contact', 'form-step-4', [
           ['Heading', ['wizard.step4_title', 'wizard.step4_blurb']],
-          ['Services list', ['wizard.services_label', ...range(6).map((n) => `wizard.service_${n}`)]],
+          ['Description box', each('wizard.', ['description_hint'])],
         ]),
         tab('step5', 'Step 5', 'contact', 'form-step-5', [
           ['Heading', ['wizard.step5_title', 'wizard.step5_blurb']],
-          ['Message', ['wizard.message_label']],
-          ['Marketing choice', ['wizard.consent_text', 'wizard.consent_note']],
+          ['Services list', ['wizard.services_label', ...range(6).map((n) => `wizard.service_${n}`)]],
+          ['Timeline', each('wizard.', ['timeline_label', 'timeline_placeholder', 'timeline_1', 'timeline_2', 'timeline_3', 'date_label'])],
+          ['Budget', ['wizard.budget_label', 'wizard.budget_placeholder', ...range(6).map((n) => `wizard.budget_${n}`)]],
+        ]),
+        tab('step6', 'Step 6', 'contact', 'form-step-6', [
+          ['Heading', ['wizard.step6_title', 'wizard.step6_blurb']],
+          ['File upload', each('wizard.', ['file_label', 'file_help', 'file_drag', 'file_browse', 'file_dropping', 'file_rules'])],
+          ['Notes', each('wizard.', ['message_label'])],
+          ['Marketing choice', each('wizard.', ['consent_text', 'consent_note'])],
         ]),
         tab('sent', 'After sending', 'contact', 'contact-page', [
           ['Confirmation', each('wizard.', ['success_title', 'success_thanks', 'success_message', 'success_file'])],
@@ -201,9 +205,10 @@ export function editorLayout({ chapters, teamKeys }) {
       id: 'procedures', label: 'Procedures page',
       tabs: [
         tab('page', 'Page', 'procedures', 'procedures', [
-          ['Top', ['procedures.badge', 'procedures.title', 'procedures.intro', 'procedures.cta']],
-          ['Framework', ['procedures.framework_heading', 'procedures.framework_p1', 'procedures.framework_p2']],
-          ['Methods heading', ['procedures.methods_badge', 'procedures.methods_heading', 'procedures.methods_subtitle']],
+          ['Opening photo, title and introduction', ['procedures.photo', 'procedures.title', 'procedures.intro']],
+          ['Bottom button', ['procedures.cta']],
+          ['Framework', ['procedures.framework_heading', 'procedures.framework_text']],
+          ['Methods heading', ['procedures.methods_heading', 'procedures.methods_subtitle']],
           ...range(3).map((n) => [`Method card ${n}`, [`procedures.method${n}_title`, `procedures.method${n}_desc`]]),
           ['Method card button', ['procedures.method_link']],
         ]),
@@ -216,7 +221,7 @@ export function editorLayout({ chapters, teamKeys }) {
     {
       id: 'footer', label: 'Footer',
       tabs: [tab('main', 'Footer', 'home', 'footer', [
-        ['Logo, name and contact details', ['footer.secondary_logo', '+footer.brand', '+footer.address', '+footer.email', 'footer.contact_label', '+footer.phone', 'footer.phone_label']],
+        ['Logo, name and footer text', ['footer.secondary_logo', '+footer.brand', '+footer.details']],
         ['Badges and copyright', ['footer.cert_badge', 'footer.partner_badge', '+footer.copyright']],
         ['Links', each('footer.', ['link_cases', 'link_mining', 'link_defense', 'link_env', 'link_admin', 'link_contact'])],
       ])],

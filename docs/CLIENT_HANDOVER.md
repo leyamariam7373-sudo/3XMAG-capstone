@@ -7,14 +7,23 @@ steps are in the linked documents. Nothing here contains a password or key.
 - **The public website** shows your pages, the interactive map of projects and your case studies.
 - **The admin area** (`/admin`, sign-in required) lets your team edit page text and photos, and add, change or remove map entries
   and case studies, without touching code. See **`docs/PROJECTS_AND_CASE_STUDIES.md`** for draft, preview, publish, archive and the bin.
-- **The inquiry form** is a five-step wizard (Contact, Organization, Project Scope, Requirements, Additional) with a progress tracker.
-  Visitors can go back without losing answers, and a refresh keeps their draft. In the Project Scope step they can drop their
-  area-of-interest file (one KMZ, KML or ZIP, up to 50 MB; a shapefile goes in a ZIP).
+- **The inquiry form** has six short steps with a progress tracker:
+  1. **Contact:** name, email, phone, preferred contact method.
+  2. **Organisation:** organisation, job title, industry.
+  3. **Project:** name, location, type or service.
+  4. **Description:** one box for the project description and area of interest.
+  5. **Requirements:** services, timeline, budget.
+  6. **Files and notes:** one KMZ, KML or ZIP up to 50 MB (shapefiles, maps, images and other documents go in the ZIP),
+     additional notes and the optional marketing opt-in.
+
+  Required: name, email, organisation, industry, location, project type and timeline. Visitors can go back without losing answers,
+  and a refresh keeps their draft.
 - **Every inquiry is saved first**, then copied to **HubSpot** automatically: a **contact** (an existing contact is never overwritten, only
-  blanks are filled), a **company** when the visitor gave a reliable company website, **one note per inquiry** (message, time, page,
-  campaign, project details, file link) with a permanent link to their uploaded file. A **follow-up task** is created
-  only when you have set an owner and a due-date rule; otherwise the dashboard counts it as *queued*. The website never creates deals,
-  never sends emails and never signs anyone up to marketing.
+  blanks are filled) and **one note per inquiry** (message, time, page, campaign, project details, file link) with a permanent link to
+  the uploaded file. The project name, description and notes arrive together as the **message**. A **follow-up task** is created
+  only when you have set an owner and a due-date rule; otherwise the dashboard counts it as *queued*. Because the form does not ask for
+  a company website, no HubSpot company is linked. The website never creates deals, never sends emails and never signs anyone up to
+  marketing.
 - If HubSpot is down, nothing is lost. The inquiry stays saved and is retried automatically (5 minutes, then 10, 20 ... up to 6 hours,
   5 tries). After that it is marked *needs attention* and, if you set a chat webhook, one alert is sent.
 
@@ -38,6 +47,29 @@ Keep the values in a password manager that more than one trusted person can open
 | HubSpot app client secret (optional) | Supabase function secrets | Verifies HubSpot's deletion notices | the app is recreated |
 Admin logins are individual accounts. Create one per person; remove people who leave.
 
+### Turning off public sign-ups (do this once, before creating logins)
+**Every account in your Supabase project is a website administrator.** If sign-ups are left on, anyone can create one.
+
+1. Open your project at <https://supabase.com/dashboard>.
+2. In the left menu, click **Authentication**, then **Sign In / Providers**.
+3. Under **User Signups**, turn off **Allow new users to sign up**. If **Allow anonymous sign-ins** is on, turn that off too.
+   (If you do not see the switch there, open **Email** on the same page.)
+4. Click **Save changes**. Leave the **Email** provider itself **on**, or admins cannot sign in.
+5. Open **Authentication -> Users** and delete any account you do not recognise.
+6. Check it worked: in the project folder run `npm run verify-setup` (`npm.cmd run verify-setup` in PowerShell) and look
+   for **PASS** next to "public sign-ups are disabled". If it says **FAIL**, sign-ups are still on, and the check will have
+   created a test account starting with `verify-setup-`: delete it under **Users**.
+
+### Creating an admin login or resetting a password
+1. Check that public sign-ups are off (the steps above).
+2. On Windows, double-click **`scripts\create-admin.cmd`** in the project folder (on any computer: `npm run create-admin`).
+3. Answer the questions: the person's email, the **service role key** (Supabase -> Project Settings -> API Keys) and a
+   password of at least 12 characters, twice. The key and password stay hidden and are not saved.
+4. The person signs in at `/admin`. For an email that already has a login, the same steps change its password.
+
+To remove someone, delete their user in Supabase (Authentication -> Users). The computer needs Node.js and the project's
+`.env` file.
+
 ## 4. Everyday tasks
 - **Edit the site or the map:** sign in at `/admin`. **Map & Case Studies** adds, edits, hides and deletes projects (map pins and case studies). **Website Content** edits the site's text and
   photos: **Section Editor** (pick a page on the left, then a part of it from the list that drops down), **Media Gallery** (every image, grouped by page and
@@ -46,16 +78,16 @@ Admin logins are individual accounts. Create one per person; remove people who l
   box marked *Not set* has no picture, so nothing appears on the website until you upload one.
 - **Check inquiries are reaching HubSpot:** the dashboard's **HubSpot Sync** card reads *Healthy* when all is well. *Needs attention*
   means some inquiries failed or ran out of retries; an amber line counts follow-ups that are *queued* (no task was created). See the runbook.
-- **Follow up on enquiries:** in HubSpot. Open the contact: each inquiry is a **note** on the timeline (with the file link), the **Message**
-  holds the latest notes and project details, and the note holds a link to the file the visitor uploaded.
+- **Follow up on enquiries:** in HubSpot. Open the contact: each inquiry is a **note** on the timeline (with the file link), the
+  **Message** holds the latest notes and project details, and the note holds a link to the file the visitor uploaded.
 
 ## 5. If something goes wrong
 Follow **`docs/hubspot-sync-runbook.md`**: what each situation means, how to replace the HubSpot token, how to re-run an inquiry, and a
 5-minute quarterly check you should put in a calendar.
 
 ## 6. People's personal data
-- The website stores each inquiry (name, email, phone, message, project details, uploaded file, consent choice, and the page and campaign
-  it came from) in Supabase, and copies the contact details, message and file link to HubSpot.
+- The website stores each inquiry (name, email, phone, organisation, job title, project details, message, uploaded file, consent
+  choice, and the page and campaign it came from) in Supabase, and copies the contact details, message and file link to HubSpot.
 - **Uploaded files are reachable by anyone who has the link.** The link contains a random code and cannot be guessed or listed, and it
   does not expire, which is what lets your team open it from HubSpot later. Anyone you forward it to can open it too.
 - **Someone asks to be deleted:** delete their inquiry rows in Supabase. That deletes their uploaded files, the HubSpot notes and tasks for those inquiries and, if the website created

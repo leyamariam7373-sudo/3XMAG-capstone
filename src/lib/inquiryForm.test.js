@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STEPS, TOTAL_STEPS, emptyForm, FILE_RULES, addFiles, removeFile, extensionOf, formatBytes,
-  validateStep, firstInvalidStep, looksLikeDomain, serializeDraft, restoreDraft, DRAFT_TTL_MS, timelineText,
+  validateStep, firstInvalidStep, serializeDraft, restoreDraft, DRAFT_TTL_MS, timelineText, messageText,
 } from './inquiryForm.js';
 
 const file = (name, size = 1000) => ({ name, size });
@@ -13,56 +13,56 @@ const MB = 1024 * 1024;
 
 const validForm = () => ({
   ...emptyForm(),
-  name: 'Dr. Sarah Chen', email: 'sarah@example.com', phone: '', preferredContactMethod: 'Email',
-  organization: 'Aurora', companyDomain: '', jobTitle: '', industry: 'Mining & Energy',
-  projectLocation: 'Sudbury, ON', projectType: 'Aeromagnetic survey', timeline: 'Flexible', budgetRange: '$50,000 – $100,000',
-  servicesOfInterest: ['UAV Aeromagnetics'],
+  name: 'Dr. Sarah Chen', email: 'sarah@example.com', organization: 'Aurora', industry: 'Mining & Energy',
+  projectName: 'North block', projectLocation: 'Sudbury, ON', projectType: 'Aeromagnetic survey',
+  timeline: 'Flexible', budgetRange: '$50,000 – $100,000', servicesOfInterest: ['UAV magnetometry'], preferredContactMethod: 'Email',
 });
 
 // ── structure ───────────────────────────────────────────────────────────────
-test('the wizard has five short steps: Contact, Organization, Project Scope, Requirements, Additional', () => {
-  assert.equal(TOTAL_STEPS, 5);
-  assert.deepEqual(STEPS.map((s) => s.label), ['Contact', 'Organization', 'Project Scope', 'Requirements', 'Additional']);
-  assert.deepEqual(STEPS.map((s) => s.num), [1, 2, 3, 4, 5]);
+test('the form has six short steps', () => {
+  assert.equal(TOTAL_STEPS, 6);
+  assert.deepEqual(STEPS.map((s) => s.label), ['Contact', 'Organisation', 'Project', 'Description', 'Requirements', 'Files']);
+  assert.deepEqual(STEPS.map((s) => s.num), [1, 2, 3, 4, 5, 6]);
 });
 
 test('every field you asked for is collected in some step', () => {
   const f = emptyForm();
-  for (const field of ['name', 'organization', 'industry', 'projectLocation', 'projectType', 'timeline', 'budgetRange',
-    'servicesOfInterest', 'email', 'phone', 'preferredContactMethod', 'areaOfInterestFiles']) {
-    assert.ok(field in f, `${field} missing from the form`);
-  }
+  for (const field of ['name', 'email', 'phone', 'organization', 'jobTitle', 'industry', 'projectName', 'projectLocation', 'projectType',
+    'projectDescription', 'timeline', 'budgetRange', 'servicesOfInterest', 'comments', 'areaOfInterestFiles',
+    'preferredContactMethod', 'marketingConsent']) assert.ok(field in f, `${field} missing from the form`);
 });
 
 // ── validation ──────────────────────────────────────────────────────────────
-test('step 1 (contact) needs a name and a valid email; phone and contact method are optional', () => {
+test('step 1 needs a name and a valid email; phone and contact method are optional', () => {
   assert.deepEqual(Object.keys(validateStep(1, emptyForm())).sort(), ['email', 'name']);
   assert.deepEqual(validateStep(1, validForm()), {});
-  assert.deepEqual(validateStep(1, { ...validForm(), phone: '' }), {});
   assert.ok(validateStep(1, { ...validForm(), email: 'not-an-email' }).email);
-  assert.ok(validateStep(1, { ...validForm(), email: 'a b@c.com' }).email);
 });
 
-test('step 2 (organization) needs the industry; organization, job title and website are optional', () => {
-  assert.deepEqual(Object.keys(validateStep(2, emptyForm())), ['industry']);
-  assert.deepEqual(validateStep(2, { ...validForm(), organization: '', jobTitle: '', companyDomain: '' }), {});
+test('step 2 needs the organisation and industry; the job title is optional', () => {
+  assert.deepEqual(Object.keys(validateStep(2, emptyForm())).sort(), ['industry', 'organization']);
+  assert.deepEqual(validateStep(2, { ...validForm(), jobTitle: '' }), {});
 });
 
-test('step 2 accepts an empty company website but rejects a malformed one', () => {
-  assert.equal(validateStep(2, { ...validForm(), companyDomain: '' }).companyDomain, undefined);
-  assert.equal(validateStep(2, { ...validForm(), companyDomain: 'https://www.example.com/about' }).companyDomain, undefined);
-  assert.ok(validateStep(2, { ...validForm(), companyDomain: 'not a domain' }).companyDomain);
-  assert.equal(looksLikeDomain('example.com'), true);
-  assert.equal(looksLikeDomain('localhost'), false);
+test('step 3 needs the location and project type; the project name is optional', () => {
+  assert.deepEqual(Object.keys(validateStep(3, emptyForm())).sort(), ['projectLocation', 'projectType']);
+  assert.deepEqual(validateStep(3, { ...validForm(), projectName: '' }), {});
 });
 
-test('step 3 (project scope) needs the objective, location and timeline; budget and files are optional', () => {
-  assert.deepEqual(Object.keys(validateStep(3, emptyForm())).sort(), ['projectLocation', 'projectType', 'timeline']);
-  assert.deepEqual(validateStep(3, { ...validForm(), budgetRange: '' }), {}, 'no budget or file needed');
+test('step 5 needs the timeline; services and budget are optional', () => {
+  assert.deepEqual(Object.keys(validateStep(5, emptyForm())), ['timeline']);
+  assert.deepEqual(validateStep(5, { ...validForm(), budgetRange: '', servicesOfInterest: [] }), {});
 });
 
-test('step 4 (requirements) is optional: choosing a service never blocks an enquiry', () => {
-  assert.deepEqual(validateStep(4, { ...validForm(), servicesOfInterest: [] }), {});
+test('steps 4 and 6 are entirely optional', () => {
+  assert.deepEqual(validateStep(4, emptyForm()), {});
+  assert.deepEqual(validateStep(6, emptyForm()), {});
+});
+
+test('the written answers without a column of their own are sent together in the message', () => {
+  assert.equal(messageText(emptyForm()), '');
+  assert.equal(messageText({ ...emptyForm(), projectName: 'North block', comments: ' Call first ' }),
+    'Project name: North block\n\nAdditional requirements or notes: Call first');
 });
 
 test('a known date travels with the timeline; choices no longer offered are asked again', () => {
@@ -72,17 +72,12 @@ test('a known date travels with the timeline; choices no longer offered are aske
   assert.deepEqual([old.data.timeline, old.data.budgetRange], ['', '']);
 });
 
-test('step 5 (additional information) is entirely optional', () => {
-  assert.deepEqual(validateStep(5, emptyForm()), {});
-});
-
 test('firstInvalidStep points a final submit back at the earliest broken step', () => {
   assert.equal(firstInvalidStep(validForm()), null);
-  assert.equal(firstInvalidStep({ ...validForm(), name: '' }).step, 1);
+  assert.equal(firstInvalidStep({ ...validForm(), organization: '' }).step, 2);
   assert.equal(firstInvalidStep({ ...validForm(), industry: '' }).step, 2);
-  assert.equal(firstInvalidStep({ ...validForm(), timeline: '' }).step, 3);
-  assert.equal(firstInvalidStep({ ...validForm(), servicesOfInterest: [], budgetRange: '' }), null);
-  assert.equal(firstInvalidStep({ ...validForm(), name: '', timeline: '', servicesOfInterest: [] }).step, 1, 'earliest wins');
+  assert.equal(firstInvalidStep({ ...validForm(), timeline: '' }).step, 5);
+  assert.equal(firstInvalidStep({ ...validForm(), name: '', timeline: '' }).step, 1, 'earliest wins');
 });
 
 // ── file dropbox (one area-of-interest file: .kmz, .kml or .zip, up to 50 MB) ─────────────────────
@@ -146,14 +141,14 @@ test('draft round trip keeps what was typed and the current step, but never file
   assert.equal(back.step, 2);
   assert.equal(back.data.name, 'Dr. Sarah Chen');
   assert.equal(back.data.comments, 'hello');
-  assert.deepEqual(back.data.servicesOfInterest, ['UAV Aeromagnetics']);
+  assert.deepEqual(back.data.servicesOfInterest, ['UAV magnetometry']);
   assert.deepEqual(back.data.areaOfInterestFiles, []);
   assert.equal(back.data.marketingConsent, false, 'consent must be given freshly every time');
 });
 
 test('going back does not lose anything: the same form data restores at every step', () => {
   const data = validForm();
-  for (const step of [1, 2, 3, 4, 5]) {
+  for (const step of [1, 2, 3, 4, 5, 6]) {
     const back = restoreDraft(serializeDraft(data, step, 5), 6);
     assert.equal(back.step, step);
     assert.equal(back.data.projectLocation, data.projectLocation);

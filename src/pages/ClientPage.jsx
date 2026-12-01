@@ -17,8 +17,8 @@ function sectorData(c, id) {
   const k = (name) => c.text(`industries.${id}.${name}`);
   return {
     title: k('title'),
-    // the introduction first, then the two follow-on paragraphs
-    paragraphs: [k('overview'), k('detail_1'), k('detail_2')].filter(Boolean),
+    // one text box in the editor; an empty line starts a new paragraph
+    paragraphs: k('overview').split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean),
     cta: k('cta'),
     heroImage: c.image(`industries.${id}.photo`),
     accentImage: c.image(`industries.${id}.accent_photo`),

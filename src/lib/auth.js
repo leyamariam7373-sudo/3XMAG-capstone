@@ -5,7 +5,7 @@
  * backends/index.js, so the sign-in system can change without touching any screen.
  *
  * The signed-in session is attached automatically to later data and storage requests, which is what lets the
- * database's access rules allow admin writes (supabase/migrations/20261201000000_baseline.sql).
+ * database's access rules allow admin writes (supabase/sql/2_setup.sql).
  */
 
 import { backend } from './backends/index.js';

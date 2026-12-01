@@ -21,45 +21,20 @@ export default function Methods() {
 
   return (
     <div className="methods-page page-layout">
-      {/* Header */}
-      <section className="page-hero text-center" style={{ paddingBottom: '3rem' }}>
+      {/* ── OPENING PHOTO with the page title on it, as on the other pages ── */}
+      <section className="about-hero">
+        <img src={photo.src} alt={photo.alt} />
+        <div className="about-hero-shade" />
         <div className="container">
-          <span className="page-hero-label">{c.text('methods.common.label')}</span>
-          <h1 className="page-hero-title" style={{ margin: '0 auto' }}>
-            {c.text('methods.common.title')}
-          </h1>
+          <h1 className="page-hero-title">{c.text('methods.common.title')}</h1>
         </div>
       </section>
 
-      {/* ── FLAGSHIP METHOD — full-bleed photo ── */}
-      <div
-        id="method-detail"
-        style={{
-          width: '100%',
-          height: 'clamp(240px, 38vw, 500px)',
-          overflow: 'hidden',
-          position: 'relative',
-        }}
-        className="animate-fade-in"
-      >
-        <img
-          src={photo.src}
-          alt={photo.alt}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', display: 'block' }}
-        />
-        {/* Gradient overlay */}
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.65) 100%)' }} />
-        {/* Tag overlay */}
-        <div style={{ position: 'absolute', bottom: '1.75rem', left: '2.5rem', right: '2.5rem' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)', display: 'block', marginBottom: '0.35rem' }}>{c.text('methods.mag.tag')}</span>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.4rem, 2.5vw, 2.2rem)', fontWeight: 900, textTransform: 'uppercase', color: '#fff', margin: 0, lineHeight: 1.1 }}>{c.text('methods.mag.page_title')}</h2>
-        </div>
-      </div>
-
-      <section className="content-section">
+      <section className="content-section" id="method-detail">
         <div className="container">
-          {/* Flagship description */}
+          {/* Flagship method */}
           <div style={{ marginBottom: '4rem' }}>
+            <h2 className="section-title" style={{ marginBottom: '1rem' }}>{c.text('methods.mag.page_title')}</h2>
             <p style={{
               fontFamily: 'var(--font-body)',
               fontSize: '1.05rem',

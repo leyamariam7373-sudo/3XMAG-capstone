@@ -3,7 +3,7 @@ import { AppContext } from '../context/AppContext';
 import { CheckCircle, AlertCircle, ArrowRight, ArrowLeft, Upload, X as XIcon, FileText } from 'lucide-react';
 import {
   STEPS, TOTAL_STEPS, FILE_RULES, emptyForm, validateStep, firstInvalidStep, addFiles, removeFile,
-  formatBytes, DRAFT_KEY, serializeDraft, restoreDraft, TIMELINE_OPTIONS, BUDGET_OPTIONS, timelineText,
+  formatBytes, DRAFT_KEY, serializeDraft, restoreDraft, TIMELINE_OPTIONS, BUDGET_OPTIONS, timelineText, messageText,
 } from '../lib/inquiryForm';
 import { useContent } from '../content/useContent';
 
@@ -24,10 +24,10 @@ const ERROR_KEYS = {
   'Your name is required.': 'error_name',
   'Email address is required.': 'error_email',
   'Please provide a valid email address.': 'error_email_invalid',
+  'Organisation is required.': 'error_organization',
   'Industry selection is required.': 'error_industry',
-  'Enter a website domain such as example.com, or leave blank.': 'error_domain',
-  'Project objective is required.': 'error_objective',
-  'General location is required.': 'error_location',
+  'Project location is required.': 'error_location',
+  'Project type or service is required.': 'error_objective',
   'Choose a desired timeline.': 'error_timeline',
 };
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
@@ -75,7 +75,7 @@ export default function InquiryForm() {
     if (!isPreview) return undefined;
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.data?.type !== '3XMAG_CMS_NAVIGATE') return;
-      const step = Number(String(e.data.sectionId).match(/^form-step-([1-5])$/)?.[1]);
+      const step = Number(String(e.data.sectionId).match(/^form-step-([1-6])$/)?.[1]);
       if (step) setCurrentStep(step);
     };
     window.addEventListener('message', onMessage);
@@ -161,7 +161,7 @@ export default function InquiryForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError('');
-    // Pressing Enter on steps 1 or 2 must move forward, never submit half a form.
+    // Pressing Enter on an earlier step must move forward, never submit half a form.
     if (currentStep < TOTAL_STEPS) { handleNext(); return; }
 
     const bad = firstInvalidStep(formData);
@@ -175,7 +175,7 @@ export default function InquiryForm() {
     setIsSubmitting(true);
     setUploadProgress(null);
     const response = await addInquiry(
-      { ...formData, timeline: timelineText(formData), consentText: t('consent_text') },
+      { ...formData, comments: messageText(formData), timeline: timelineText(formData), consentText: t('consent_text') },
       { onProgress: setUploadProgress },
     );
     setIsSubmitting(false);
@@ -265,7 +265,7 @@ export default function InquiryForm() {
                               <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', fontWeight: 700, color: isCurrent ? '#fff' : 'var(--text-tertiary)' }}>{s.num}</span>
                             )}
                           </div>
-                          <span style={{
+                          <span className="form-step-name" style={{
                             fontFamily: 'var(--font-display)', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
                             color: isCurrent ? '#fff' : complete ? 'var(--text-secondary)' : 'var(--text-tertiary)', transition: 'color 0.25s ease',
                           }}>{stepLabel}</span>
@@ -303,7 +303,7 @@ export default function InquiryForm() {
                 {currentStep === 1 && (
                   <div className="animate-fade-in">
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    <p style={stepBlurb}>{stepMeta.blurb}</p>
+                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
 
                     <div className="form-group">
                       <label className="form-label" htmlFor="name">{t('name_label')}</label>
@@ -311,50 +311,43 @@ export default function InquiryForm() {
                       {errors.name && <span className="form-error">{errorText(errors.name)}</span>}
                     </div>
 
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="email">{t('email_label')}</label>
+                      <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder={t('email_placeholder')} />
+                      {errors.email && <span className="form-error">{errorText(errors.email)}</span>}
+                    </div>
+
                     <div style={twoCol}>
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="email">{t('email_label')}</label>
-                        <input type="email" id="email" name="email" maxLength={254} autoComplete="email" value={formData.email} onChange={handleInputChange} className="form-input" placeholder={t('email_placeholder')} />
-                        {errors.email && <span className="form-error">{errorText(errors.email)}</span>}
-                      </div>
                       <div className="form-group">
                         <label className="form-label" htmlFor="phone">{t('phone_label')} {optional}</label>
                         <input type="tel" id="phone" name="phone" maxLength={50} autoComplete="tel" value={formData.phone} onChange={handleInputChange} className="form-input" />
                       </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
+                        <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
+                          <option value="">{t('contact_none')}</option>
+                          {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
+                        </select>
+                      </div>
                     </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
-                      <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
-                        <option value="">{t('contact_none')}</option>
-                        {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
-                      </select>
-                    </div>
-
-                </div>
+                  </div>
                 )}
 
-                {/* ── STEP 2: Organization ── */}
+                {/* ── STEP 2: Organisation ── */}
                 {currentStep === 2 && (
                   <div className="animate-fade-in">
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    <p style={stepBlurb}>{stepMeta.blurb}</p>
+                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="organization">{t('organization_label')} {optional}</label>
+                      <label className="form-label" htmlFor="organization">{t('organization_label')}</label>
                       <input type="text" id="organization" name="organization" maxLength={200} autoComplete="organization" value={formData.organization} onChange={handleInputChange} className="form-input" placeholder={t('organization_placeholder')} />
+                      {errors.organization && <span className="form-error">{errorText(errors.organization)}</span>}
                     </div>
 
-                    <div style={twoCol}>
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="companyDomain">{t('website_label')} {optional}</label>
-                        <input type="text" id="companyDomain" name="companyDomain" maxLength={253} value={formData.companyDomain} onChange={handleInputChange} className="form-input" placeholder={t('website_placeholder')} />
-                        {errors.companyDomain && <span className="form-error">{errorText(errors.companyDomain)}</span>}
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="jobTitle">{t('job_label')} {optional}</label>
-                        <input type="text" id="jobTitle" name="jobTitle" maxLength={200} autoComplete="organization-title" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder={t('job_placeholder')} />
-                      </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="jobTitle">{t('job_label')} {optional}</label>
+                      <input type="text" id="jobTitle" name="jobTitle" maxLength={200} autoComplete="organization-title" value={formData.jobTitle} onChange={handleInputChange} className="form-input" placeholder={t('job_placeholder')} />
                     </div>
 
                     <div className="form-group">
@@ -368,22 +361,77 @@ export default function InquiryForm() {
                   </div>
                 )}
 
-                {/* ── STEP 3: Project Scope (with the file dropbox) ── */}
+                {/* ── STEP 3: Project ── */}
                 {currentStep === 3 && (
                   <div className="animate-fade-in">
                     <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    <p style={stepBlurb}>{stepMeta.blurb}</p>
+                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="projectType">{t('objective_label')}</label>
-                      <input type="text" id="projectType" name="projectType" value={formData.projectType} onChange={handleInputChange} className="form-input" />
-                      {errors.projectType && <span className="form-error">{errorText(errors.projectType)}</span>}
+                      <label className="form-label" htmlFor="projectName">{t('project_name_label')} {optional}</label>
+                      <input type="text" id="projectName" name="projectName" maxLength={200} value={formData.projectName} onChange={handleInputChange} className="form-input" />
                     </div>
 
                     <div className="form-group">
                       <label className="form-label" htmlFor="projectLocation">{t('location_label')}</label>
-                      <input type="text" id="projectLocation" name="projectLocation" value={formData.projectLocation} onChange={handleInputChange} className="form-input" />
+                      <input type="text" id="projectLocation" name="projectLocation" maxLength={300} value={formData.projectLocation} onChange={handleInputChange} className="form-input" placeholder={t('location_hint')} />
                       {errors.projectLocation && <span className="form-error">{errorText(errors.projectLocation)}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="projectType">{t('objective_label')}</label>
+                      <input type="text" id="projectType" name="projectType" maxLength={300} value={formData.projectType} onChange={handleInputChange} className="form-input" />
+                      {errors.projectType && <span className="form-error">{errorText(errors.projectType)}</span>}
+                    </div>
+                  </div>
+                )}
+
+                {/* ── STEP 4: Scope ── */}
+                {currentStep === 4 && (
+                  <div className="animate-fade-in">
+                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
+                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
+
+                    <div className="form-group">
+                      <textarea id="projectDescription" name="projectDescription" aria-label={stepMeta.title} rows="7" maxLength={6000} value={formData.projectDescription} onChange={handleInputChange} className="form-textarea" placeholder={t('description_hint')} />
+                    </div>
+                  </div>
+                )}
+
+                {/* ── STEP 5: Requirements ── */}
+                {currentStep === 5 && (
+                  <div className="animate-fade-in">
+                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
+                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
+
+                    <div className="form-group">
+                      <span className="form-label" id="services-label">{t('services_label')} {optional}</span>
+                      <div role="group" aria-labelledby="services-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        {SERVICES_OPTIONS.map((srv, index) => {
+                          const checked = formData.servicesOfInterest.includes(srv);
+                          return (
+                            <div
+                              key={srv}
+                              onClick={() => handleServiceToggle(srv)}
+                              role="checkbox"
+                              aria-checked={checked}
+                              tabIndex={0}
+                              onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleServiceToggle(srv); } }}
+                              style={{
+                                display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.75rem 0.9rem',
+                                border: checked ? '1px solid #ffffff' : '1px solid var(--border-color)',
+                                background: checked ? 'rgba(255,255,255,0.07)' : 'var(--bg-surface)',
+                                cursor: 'pointer', transition: 'all 0.15s ease', fontSize: '0.85rem',
+                                color: checked ? '#ffffff' : 'var(--text-secondary)', userSelect: 'none',
+                              }}
+                            >
+                              <div style={{ width: '14px', height: '14px', flexShrink: 0, border: checked ? '1px solid #fff' : '1px solid var(--text-tertiary)', background: checked ? '#fff' : 'transparent', transition: 'all 0.15s ease' }} />
+                              <span>{t(`service_${index + 1}`)}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {errors.servicesOfInterest && <span className="form-error" style={{ marginTop: '0.5rem' }}>{errorText(errors.servicesOfInterest)}</span>}
                     </div>
 
                     <div style={twoCol}>
@@ -409,9 +457,17 @@ export default function InquiryForm() {
                         </select>
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {/* ── STEP 6: Files ── */}
+                {currentStep === 6 && (
+                  <div className="animate-fade-in">
+                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
+                    {stepMeta.blurb && <p style={stepBlurb}>{stepMeta.blurb}</p>}
 
                     {/* Area-of-interest file dropbox: one .kmz, .kml or .zip */}
-                    <div className="form-group" style={{ marginTop: '1.75rem' }}>
+                    <div className="form-group">
                       <span className="form-label" id="aoi-label">{t('file_label')} {optional}</span>
                       <p id="aoi-help" style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem', margin: '0 0 0.75rem', lineHeight: 1.6 }}>
                         {t('file_help')}
@@ -477,58 +533,12 @@ export default function InquiryForm() {
                         </ul>
                       )}
                     </div>
-                  </div>
-                )}
-
-                {/* ── STEP 4: Requirements ── */}
-                {currentStep === 4 && (
-                  <div className="animate-fade-in">
-                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    <p style={stepBlurb}>{stepMeta.blurb}</p>
 
                     <div className="form-group">
-                      <span className="form-label" id="services-label">{t('services_label')} {optional}</span>
-                      <div role="group" aria-labelledby="services-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        {SERVICES_OPTIONS.map((srv, index) => {
-                          const checked = formData.servicesOfInterest.includes(srv);
-                          return (
-                            <div
-                              key={srv}
-                              onClick={() => handleServiceToggle(srv)}
-                              role="checkbox"
-                              aria-checked={checked}
-                              tabIndex={0}
-                              onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleServiceToggle(srv); } }}
-                              style={{
-                                display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.75rem 0.9rem',
-                                border: checked ? '1px solid #ffffff' : '1px solid var(--border-color)',
-                                background: checked ? 'rgba(255,255,255,0.07)' : 'var(--bg-surface)',
-                                cursor: 'pointer', transition: 'all 0.15s ease', fontSize: '0.85rem',
-                                color: checked ? '#ffffff' : 'var(--text-secondary)', userSelect: 'none',
-                              }}
-                            >
-                              <div style={{ width: '14px', height: '14px', flexShrink: 0, border: checked ? '1px solid #fff' : '1px solid var(--text-tertiary)', background: checked ? '#fff' : 'transparent', transition: 'all 0.15s ease' }} />
-                              <span>{t(`service_${index + 1}`)}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {errors.servicesOfInterest && <span className="form-error" style={{ marginTop: '0.5rem' }}>{errorText(errors.servicesOfInterest)}</span>}
-                    </div>
-                </div>
-                )}
-
-                {/* ── STEP 5: Additional Information ── */}
-                {currentStep === 5 && (
-                  <div className="animate-fade-in">
-                    <h3 ref={headingRef} tabIndex={-1} style={stepTitle}>{stepMeta.title}</h3>
-                    <p style={stepBlurb}>{stepMeta.blurb}</p>
-
-                    <div className="form-group" style={{ marginTop: '1.5rem' }}>
                       <label className="form-label" htmlFor="comments">{t('message_label')} {optional}</label>
                       <textarea
                         id="comments" name="comments" value={formData.comments} onChange={handleInputChange}
-                        rows="4" maxLength={4000} className="form-textarea"
+                        rows="3" maxLength={3500} className="form-textarea"
                       />
                     </div>
 
@@ -558,11 +568,11 @@ export default function InquiryForm() {
                   ) : <div />}
 
                   {currentStep < TOTAL_STEPS ? (
-                    <button type="button" onClick={handleNext} className="btn btn-primary">
+                    <button key="continue" type="button" onClick={(e) => { e.preventDefault(); handleNext(); }} className="btn btn-primary">
                       {t('continue')} <ArrowRight size={14} />
                     </button>
                   ) : (
-                    <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                    <button key="send" type="submit" className="btn btn-primary" disabled={isSubmitting}>
                       {isSubmitting
                         ? (uploadProgress ? fill(t('uploading'), uploadProgress) : t('submitting'))
                         : <> {t('send')} <ArrowRight size={14} /> </>}

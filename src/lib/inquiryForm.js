@@ -1,16 +1,17 @@
 /**
  * inquiryForm.js: the rules of the consultation wizard, kept separate from the screen so they can be unit-tested.
  *
- * Five short steps: 1 Contact, 2 Organization, 3 Project Scope (with the area-of-interest file dropbox), 4 Requirements, 5 Additional information.
+ * Six short steps: 1 Contact, 2 Organisation, 3 Project, 4 Description, 5 Requirements, 6 Files and notes.
  * Nothing here touches React, the network or a database.
  */
 
 export const STEPS = [
   { num: 1, key: 'contact', label: 'Contact', title: 'Contact Details', blurb: 'How should our team reach you?' },
-  { num: 2, key: 'organization', label: 'Organization', title: 'Your Organization', blurb: 'Tell us about your organization and the industry you work in.' },
-  { num: 3, key: 'scope', label: 'Project Scope', title: 'Project Scope', blurb: 'Where is the project and what do you want to achieve? Upload your area-of-interest file here.' },
-  { num: 4, key: 'requirements', label: 'Requirements', title: 'Project Requirements', blurb: 'Not sure which services you need? Leave this blank and we will review the options with you.' },
-  { num: 5, key: 'additional', label: 'Additional', title: 'Additional Information', blurb: 'Add a message or anything else we should know before we reply.' },
+  { num: 2, key: 'organization', label: 'Organisation', title: 'Your Organisation', blurb: 'Tell us about your organisation and the industry you work in.' },
+  { num: 3, key: 'project', label: 'Project', title: 'Your Project', blurb: 'Tell us about your project. Please do not include sensitive coordinates or confidential files.' },
+  { num: 4, key: 'description', label: 'Description', title: 'Project Description', blurb: '' },
+  { num: 5, key: 'requirements', label: 'Requirements', title: 'Requirements', blurb: 'Not sure which services you need? Leave them blank and we will review the options with you.' },
+  { num: 6, key: 'files', label: 'Files', title: 'Files and Notes', blurb: 'Optional. Add anything that helps us understand the site.' },
 ];
 export const TOTAL_STEPS = STEPS.length;
 
@@ -23,17 +24,32 @@ export const timelineText = (d) => (d.timeline === 'Known date' && d.timelineDat
 export const emptyForm = () => ({
   // Step 1: Contact
   name: '', email: '', phone: '', preferredContactMethod: '',
-  // Step 2: Organization
-  organization: '', companyDomain: '', jobTitle: '', industry: '',
-  // Step 3: Project scope
-  projectLocation: '', projectType: '', timeline: '', timelineDate: '', budgetRange: '',
+  // Step 2: Organisation
+  organization: '', jobTitle: '', industry: '',
+  // Step 3: Project
+  projectName: '', projectLocation: '', projectType: '',
+  // Step 4: Description
+  projectDescription: '',
+  // Step 5: Requirements
+  servicesOfInterest: [], timeline: '', timelineDate: '', budgetRange: '',
+  // Step 6: Files and notes
   areaOfInterestFiles: [], // File objects: never saved in the draft (browsers cannot serialise them)
-  // Step 4: Requirements
-  servicesOfInterest: [],
-  // Step 5: Additional information
   comments: '',
   marketingConsent: false, // never saved in the draft: consent must be given freshly
 });
+
+// The written answers that have no database column of their own travel together in the enquiry's message, which is
+// stored and shown on the HubSpot note. Together their length limits stay under the database's 10,000 characters.
+const MESSAGE_PARTS = [
+  ['Project name', 'projectName'],
+  ['Project description', 'projectDescription'],
+  ['Additional requirements or notes', 'comments'],
+];
+export const messageText = (d) => MESSAGE_PARTS
+  .map(([label, key]) => [label, String(d[key] || '').trim()])
+  .filter(([, value]) => value)
+  .map(([label, value]) => `${label}: ${value}`)
+  .join('\n\n');
 
 // ── file (one area-of-interest file per inquiry) ───────────────────────────
 
@@ -102,16 +118,18 @@ export function validateStep(step, d) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Please provide a valid email address.';
   }
   if (step === 2) {
+    if (!d.organization.trim()) e.organization = 'Organisation is required.';
     if (!d.industry) e.industry = 'Industry selection is required.';
-    if (d.companyDomain.trim() && !looksLikeDomain(d.companyDomain)) e.companyDomain = 'Enter a website domain such as example.com, or leave blank.';
   }
   if (step === 3) {
-    if (!d.projectType.trim()) e.projectType = 'Project objective is required.';
-    if (!d.projectLocation.trim()) e.projectLocation = 'General location is required.';
+    if (!d.projectLocation.trim()) e.projectLocation = 'Project location is required.';
+    if (!d.projectType.trim()) e.projectType = 'Project type or service is required.';
+  }
+  if (step === 5) {
     if (!d.timeline) e.timeline = 'Choose a desired timeline.';
     // budget is optional: it must never block a first enquiry
   }
-  // steps 4 and 5 (services, datasets, message, marketing choice) are entirely optional
+  // steps 4 (description) and 6 (files, notes, marketing choice) are entirely optional
   return e;
 }
 
