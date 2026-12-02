@@ -60,7 +60,6 @@ export default function InquiryForm() {
   const [currentStep, setCurrentStep] = useState(initialDraft ? initialDraft.step : 1);
   const [maxStepReached, setMaxStepReached] = useState(initialDraft ? initialDraft.step : 1);
   const [formData, setFormData] = useState(() => (initialDraft ? { ...emptyForm(), ...initialDraft.data } : emptyForm()));
-  const [draftNotice, setDraftNotice] = useState(Boolean(initialDraft));
 
   const [errors, setErrors] = useState({});
   const [fileMessages, setFileMessages] = useState([]);
@@ -148,17 +147,6 @@ export default function InquiryForm() {
     if (currentStep > 1) setCurrentStep((s) => s - 1); // nothing is cleared: answers live in formData
   };
 
-  const startOver = () => {
-    clearDraft();
-    setFormData(emptyForm());
-    setErrors({});
-    setFileMessages([]);
-    setSubmitError('');
-    setDraftNotice(false);
-    setMaxStepReached(1);
-    setCurrentStep(1);
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError('');
@@ -187,7 +175,6 @@ export default function InquiryForm() {
       setSubmittedData({ ...response.inquiry, fileCount: formData.areaOfInterestFiles.length });
       setIsSubmitted(true);
       setFormData(emptyForm());
-      setDraftNotice(false);
       setMaxStepReached(1);
       setCurrentStep(1);
     } else {
@@ -285,13 +272,6 @@ export default function InquiryForm() {
                 </div>
               </div>
 
-              {draftNotice && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.04)', padding: '0.75rem 1rem', marginBottom: '1.5rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  <span>{t('restored')}</span>
-                  <button type="button" onClick={startOver} className="btn btn-secondary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.72rem' }}>{t('start_over')}</button>
-                </div>
-              )}
-
               {submitError && (
                 <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'rgba(255,69,58,0.1)', border: '1px solid var(--danger)', color: '#ff453a', padding: '0.85rem 1rem', marginBottom: '1.5rem', fontSize: '0.85rem' }}>
                   <AlertCircle size={16} /><span>{submitError}</span>
@@ -340,6 +320,16 @@ export default function InquiryForm() {
                         <label className="form-label" htmlFor="companyDomain">{t('website_label')} {optional}</label>
                         <input type="text" id="companyDomain" name="companyDomain" maxLength={253} value={formData.companyDomain} onChange={handleInputChange} className="form-input" placeholder={t('website_placeholder')} />
                         {errors.companyDomain && <span className="form-error">{errorText(errors.companyDomain)}</span>}
+                      </div>
+                    </div>
+
+                    <div style={twoCol}>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
+                        <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
+                          <option value="">{t('contact_none')}</option>
+                          {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -461,16 +451,8 @@ export default function InquiryForm() {
                       <label className="form-label" htmlFor="comments">{t('message_label')} {optional}</label>
                       <textarea
                         id="comments" name="comments" value={formData.comments} onChange={handleInputChange}
-                        rows="3" maxLength={3500} className="form-textarea"
+                        rows="4" maxLength={3500} className="form-textarea"
                       />
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="preferredContactMethod">{t('contact_method_label')} {optional}</label>
-                      <select id="preferredContactMethod" name="preferredContactMethod" value={formData.preferredContactMethod} onChange={handleInputChange} className="form-select">
-                        <option value="">{t('contact_none')}</option>
-                        {CONTACT_OPTIONS.map((o, i) => <option key={o} value={o}>{t(`contact_${i + 1}`)}</option>)}
-                      </select>
                     </div>
 
                     {/* Area-of-interest file dropbox: one .kmz, .kml or .zip */}
@@ -494,18 +476,20 @@ export default function InquiryForm() {
                         style={{
                           border: dragActive ? '1px solid #ffffff' : '1px dashed var(--border-color)',
                           background: dragActive ? 'rgba(255,255,255,0.07)' : 'transparent',
-                          padding: '2rem', textAlign: 'center', cursor: 'pointer', transition: 'all 0.15s ease',
+                          padding: '1.1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', textAlign: 'left', cursor: 'pointer', transition: 'all 0.15s ease',
                         }}
                       >
-                        <Upload size={28} style={{ color: 'var(--text-tertiary)', margin: '0 auto 0.75rem' }} />
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
-                          {dragActive
-                            ? t('file_dropping')
-                            : <>{t('file_drag')} <strong style={{ color: '#fff', textDecoration: 'underline' }}>{t('file_browse')}</strong></>}
-                        </p>
-                        <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>
-                          {fill(t('file_rules'), { size: formatBytes(FILE_RULES.maxBytes) })}
-                        </p>
+                        <Upload size={26} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
+                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: '0 0 0.2rem' }}>
+                            {dragActive
+                              ? t('file_dropping')
+                              : <>{t('file_drag')} <strong style={{ color: '#fff', textDecoration: 'underline' }}>{t('file_browse')}</strong></>}
+                          </p>
+                          <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem', margin: 0 }}>
+                            {fill(t('file_rules'), { size: formatBytes(FILE_RULES.maxBytes) })}
+                          </p>
+                        </div>
                       </div>
                       <input
                         ref={fileInputRef}
@@ -542,16 +526,16 @@ export default function InquiryForm() {
                     </div>
 
                     {/* Marketing consent: separate from the inquiry, unchecked by default */}
-                    <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                    <div style={{ marginTop: '1.75rem', padding: '1rem 1.1rem', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.03)' }}>
                       <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                         <input
                           type="checkbox" name="marketingConsent" checked={formData.marketingConsent}
                           onChange={(e) => setFormData((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
-                          style={{ marginTop: '0.3rem' }}
+                          style={{ marginTop: '0.3rem', flexShrink: 0 }}
                         />
                         <span>{t('consent_text')}</span>
                       </label>
-                      <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem', marginTop: '0.4rem' }}>
+                      <p style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem', margin: '0.5rem 0 0 1.55rem' }}>
                         {t('consent_note')}
                       </p>
                     </div>
