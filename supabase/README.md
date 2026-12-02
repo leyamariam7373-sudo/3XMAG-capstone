@@ -13,7 +13,6 @@ supabase/
   sql/2_starter_content.sql                starting categories, projects and case studies
   sql/3_hubspot_connection.sql             template: the database webhook and 5-minute retry (placeholders, no secrets in git)
   sql/4_import_from_hubspot.sql            optional: copy contacts added by hand in HubSpot into Supabase (read only)
-  sql/archive/                             developer-only tools (reset, one-off rename, backup look-ups); not needed for a new setup
   functions/sync-hubspot/                  Edge Function: core.ts (all logic), hubspot.ts (API client), index.ts (HTTP), core.test.ts (incl. handover acceptance 1-8)
   functions/hubspot-webhook/               Edge Function (optional): HubSpot contact.deletion -> delete inquiries and files
 src/lib/

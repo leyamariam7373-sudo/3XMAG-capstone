@@ -40,8 +40,6 @@ Supabase Dashboard -> **SQL Editor**. Paste and run each file in `supabase/sql/`
 | `3_hubspot_connection.sql` | Connects HubSpot sync (step 7). Run it after deploying the function. Replace its three placeholders first. |
 | `4_import_from_hubspot.sql` | **Optional.** Copies contacts that someone adds by hand in HubSpot into Supabase (read only; starts with a dry run). Needs a Vault secret named `hubspot` that holds the HubSpot token. |
 
-Internal tools for the original developers (database reset, a one-off table rename, backup look-ups) are in `supabase/sql/archive/`.
-A client setting up a new project does not need them.
 
 ### 2. Turn OFF public sign-ups  (required)
 Dashboard -> Authentication -> Sign In / Providers -> **Email** -> switch off **Allow new users to sign up**.
