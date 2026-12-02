@@ -127,7 +127,10 @@ export interface Storage {
   removeFile(path: string): Promise<void>;
 }
 
+import { analyticsProperties, ANALYTICS_NAMES } from './analytics.ts';
+
 export type Config = {
+  analyticsProperties?: boolean;      // also write the reportable inquiry_* properties (they must exist in HubSpot first)
   lifecycleStage: string;            // only for brand-new contacts
   contactOwnerId?: string;           // only for brand-new contacts
   createCompanies?: boolean;         // create a company when a valid domain finds no match
@@ -305,6 +308,8 @@ export function toContactProperties(row: Inquiry, opts: { forCreate: boolean; cf
     all.lifecyclestage = opts.cfg.lifecycleStage;
     if (opts.cfg.contactOwnerId) all.hubspot_owner_id = opts.cfg.contactOwnerId;
   }
+  // Opt-in: the properties HubSpot can chart. They are owned by this integration, so they always carry the latest inquiry.
+  if (opts.cfg.analyticsProperties) Object.assign(all, analyticsProperties(row as unknown as Record<string, unknown>));
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== ''));
 }
 
@@ -381,10 +386,13 @@ export async function syncInquiry(row: Inquiry, deps: Deps): Promise<Outcome> {
         contactId = existing.id;
         // Fill only properties that are blank in HubSpot AND provided by the form. Lifecycle stage and owner are never touched.
         const fill: Record<string, string> = {};
+        const fillAnalytics: Record<string, string> = {}; // the integration's own properties: always the latest inquiry
         for (const [k, v] of Object.entries(toContactProperties(row, { forCreate: false, cfg }))) {
-          if (k !== 'email' && blank(existing.properties[k])) fill[k] = v;
+          if (ANALYTICS_NAMES.has(k)) fillAnalytics[k] = v;
+          else if (k !== 'email' && blank(existing.properties[k])) fill[k] = v;
         }
-        if (!skipFill && Object.keys(fill).length) await api.updateContact(contactId, fill);
+        const toWrite = skipFill ? fillAnalytics : { ...fill, ...fillAnalytics };
+        if (Object.keys(toWrite).length) await api.updateContact(contactId, toWrite);
         // If one of OUR earlier inquiries created this contact, this link inherits that fact (last one out deletes it).
         createdBySync = await db.contactCreatedBySync(contactId);
       }

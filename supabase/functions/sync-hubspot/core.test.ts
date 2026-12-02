@@ -645,6 +645,43 @@ test('SAFETY: at most 5 inquiries are deleted in one run', async () => {
   assert.match(out.note, /more than 5/);
 });
 
+// ── reportable properties for HubSpot dashboards (opt-in) ──────────────────
+
+const FORM = { industry: 'Mining & Energy', project_type: 'Mineral exploration', project_location: 'Veracruz, Mexico', timeline: 'Within 3 months', budget_range: '$50k-$100k', services_of_interest: ['UAV magnetometry', 'Technical interpretation'], page_path: '/contact', utm_source: 'newsletter', marketing_consent: true };
+
+test('OFF by default: no inquiry_* property is sent, so a HubSpot without them keeps working', async () => {
+  const { hubspot, db, deps } = world();
+  const row = db.add({ email: 'a@example.com', ...FORM });
+  await handleInquiryEvent(insert(row), deps);
+  const sent = [...hubspot.contacts.values()][0];
+  assert.ok(!Object.keys(sent).some((k) => k.startsWith('inquiry_')));
+});
+
+test('ON: a new contact carries the reportable properties, and never the consent or anything personal', async () => {
+  const { hubspot, db, deps } = world({ analyticsProperties: true });
+  const row = db.add({ email: 'a@example.com', ...FORM });
+  await handleInquiryEvent(insert(row), deps);
+  const sent = [...hubspot.contacts.values()][0];
+  assert.equal(sent.inquiry_industry, 'Mining & Energy');
+  assert.equal(sent.inquiry_project_location, 'Veracruz, Mexico');
+  assert.equal(sent.inquiry_services, 'UAV magnetometry; Technical interpretation');
+  assert.equal(sent.inquiry_source_page, '/contact');
+  assert.equal(sent.inquiry_utm_source, 'newsletter');
+  assert.ok(!Object.keys(sent).some((k) => /consent|marketing/i.test(k)), 'no consent or marketing property');
+  assert.ok(!Object.entries(sent).some(([k, v]) => k.startsWith('inquiry_') && /@/.test(String(v))), 'no email in them');
+});
+
+test('ON: an existing contact keeps its own details (fill blanks only) but its inquiry properties show the LATEST inquiry', async () => {
+  const { hubspot, db, deps } = world({ analyticsProperties: true });
+  const id = hubspot.seed({ email: 'a@example.com', firstname: 'Typed', lastname: 'ByStaff', phone: '555-9999', inquiry_industry: 'Old industry' });
+  const row = db.add({ email: 'a@example.com', name: 'Someone Else', phone: '555-0000', ...FORM });
+  await handleInquiryEvent(insert(row), deps);
+  const contact = hubspot.contacts.get(id)!;
+  assert.equal(contact.firstname, 'Typed');
+  assert.equal(contact.phone, '555-9999');
+  assert.equal(contact.inquiry_industry, 'Mining & Energy');
+});
+
 // ── mapping and helpers ─────────────────────────────────────────────────────
 
 test('SECURITY: the HubSpot link comes from the validated file path, never from the visitor-typed URL column', async () => {

@@ -3,6 +3,7 @@ import { AppContext } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Seo from './components/Seo';
+import Analytics from './components/Analytics';
 import Home from './pages/Home';
 import About from './pages/About';
 import ClientPage from './pages/ClientPage';
@@ -30,7 +31,7 @@ const ROUTE_PATHS = {
 };
 
 export default function App() {
-  const { currentRoute, navigateTo, caseSlug } = useContext(AppContext);
+  const { currentRoute, navigateTo, caseSlug, isPreview } = useContext(AppContext);
   const pathname = currentRoute === 'case-studies' && caseSlug
     ? `/case-studies/${encodeURIComponent(caseSlug)}`
     : ROUTE_PATHS[currentRoute] || '/';
@@ -74,6 +75,8 @@ export default function App() {
   return (
     <>
       <Seo route={currentRoute} pathname={pathname} />
+      {/* visitor analytics (HubSpot): only after the visitor accepts, never in the admin preview */}
+      <Analytics pathname={pathname} disabled={isPreview} />
       <div className="app-wrapper">
         <Navbar />
         <main className="main-content">

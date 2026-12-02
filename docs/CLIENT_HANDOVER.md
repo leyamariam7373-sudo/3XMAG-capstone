@@ -131,6 +131,7 @@ no slash at the end).
    | `VITE_SUPABASE_URL` | the same value as in your local `.env` |
    | `VITE_SUPABASE_ANON_KEY` | the same value as in your local `.env` |
    | `VITE_CARTO_API_KEY` | your map key. If CARTO limits the key to certain web addresses, add the new one there. |
+   | `VITE_HUBSPOT_PORTAL_ID` | optional: your HubSpot account number, for visitor analytics (see `docs/hubspot-analytics.md`). Leave out for no analytics. |
 
    Build command: `npm run build`. Folder to publish: `dist`.
 

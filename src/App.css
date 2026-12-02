@@ -1447,3 +1447,13 @@ a.case-tile { display: block; color: inherit; text-decoration: none; }
 
 /* Inquiry form: on a phone the step tracker shows the numbers only */
 @media (max-width: 600px) { .form-step-name { display: none; } }
+
+/* Analytics consent: a small notice in the corner until the visitor chooses */
+.analytics-consent { position: fixed; left: 16px; bottom: 16px; z-index: 90; max-width: 360px; padding: 14px 16px; background: #080808; border: 1px solid rgba(255,255,255,0.18); color: var(--text-secondary, #c4c4c8); font-size: 0.78rem; line-height: 1.5; }
+.analytics-consent p { margin: 0 0 10px; }
+.analytics-consent-actions { display: flex; gap: 8px; }
+.analytics-consent-btn { padding: 6px 14px; background: transparent; border: 1px solid rgba(255,255,255,0.28); color: #fff; font: inherit; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.analytics-consent-btn:hover { border-color: #fff; }
+.analytics-consent-btn.is-primary { background: #fff; color: #080808; border-color: #fff; }
+.analytics-consent-btn.is-primary:hover { background: #e4e4e7; }
+@media (max-width: 520px) { .analytics-consent { left: 8px; right: 8px; bottom: 8px; max-width: none; } }

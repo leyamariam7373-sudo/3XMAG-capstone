@@ -13,6 +13,7 @@
 //   HUBSPOT_CONTACT_OWNER_ID        optional  owner for NEW contacts (a real HubSpot owner id)
 //   HUBSPOT_DELETE_EXISTING_CONTACTS optional "true" to also delete HubSpot contacts that existed before the website created anything
 //   HUBSPOT_CREATE_COMPANIES        optional  "true" = create a company when a valid domain matches none (needs companies.write)
+//   HUBSPOT_ANALYTICS_PROPERTIES    optional  "true" = also fill the reportable inquiry_* contact properties (create them first: scripts/hubspot-create-properties.mjs)
 //   HUBSPOT_TASKS_ENABLED           optional  "true" = the follow-up task is allowed; also needs the next two, else it stays queued
 //   HUBSPOT_TASK_OWNER_ID           optional  HubSpot owner id the follow-up task is assigned to
 //   HUBSPOT_TASK_DUE_DAYS           optional  task due N days after submission, at 10:00 America/Toronto
@@ -115,6 +116,7 @@ Deno.serve(async (req) => {
       contactOwnerId: Deno.env.get('HUBSPOT_CONTACT_OWNER_ID') || undefined,
       deleteExistingContacts: Deno.env.get('HUBSPOT_DELETE_EXISTING_CONTACTS') === 'true',
       createCompanies: Deno.env.get('HUBSPOT_CREATE_COMPANIES') === 'true',
+      analyticsProperties: Deno.env.get('HUBSPOT_ANALYTICS_PROPERTIES') === 'true',
       tasksEnabled: Deno.env.get('HUBSPOT_TASKS_ENABLED') === 'true',
       taskOwnerId: Deno.env.get('HUBSPOT_TASK_OWNER_ID') || undefined,
       taskDueDays: Number.isFinite(Number(Deno.env.get('HUBSPOT_TASK_DUE_DAYS'))) && Deno.env.get('HUBSPOT_TASK_DUE_DAYS') ? Number(Deno.env.get('HUBSPOT_TASK_DUE_DAYS')) : undefined,
