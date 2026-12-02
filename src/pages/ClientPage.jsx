@@ -47,11 +47,11 @@ export default function ClientPage() {
     <div className="client-page page-layout" id="client-page">
 
       {/* ── CINEMATIC HERO IMAGE ── */}
-      <div style={{ width: '100%', height: 'clamp(300px, 45vw, 580px)', overflow: 'hidden', position: 'relative' }}>
+      <div style={{ width: '100%', height: 'max(520px, calc(100svh - var(--navbar-height)))', overflow: 'hidden', position: 'relative' }}>
         <img
           src={data.heroImage.src}
           alt={data.heroImage.alt}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', display: 'block' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 40%', display: 'block' }}
         />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.75) 100%)' }} />
         {/* Text overlay */}

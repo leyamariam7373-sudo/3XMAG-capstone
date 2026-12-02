@@ -144,6 +144,13 @@ const FALLBACK_KEYS = {
   '/models/fallback_payload.png': 'hardware.viewer.fallback_payload',
 };
 
+// Each step shows its own backup picture; the later steps have their own boxes in the editor.
+const FALLBACK_BY_STEP = {
+  response: 'hardware.viewer.fallback_response',
+  targets: 'hardware.viewer.fallback_targets',
+  interpretation: 'hardware.viewer.fallback_interpretation',
+};
+
 export default function DroneModel3D() {
   const c = useContent();
   // the viewer's own wording, replaced by whatever is saved in Website Content
@@ -1123,8 +1130,8 @@ export default function DroneModel3D() {
           {/* Fallback image */}
           <img
             className="drone-fallback"
-            src={c.text(FALLBACK_KEYS[currentStep.fallbackImage])}
-            alt={c.image(FALLBACK_KEYS[currentStep.fallbackImage]).alt}
+            src={c.text(FALLBACK_BY_STEP[currentStep.id] || FALLBACK_KEYS[currentStep.fallbackImage])}
+            alt={c.image(FALLBACK_BY_STEP[currentStep.id] || FALLBACK_KEYS[currentStep.fallbackImage]).alt}
           />
 
           {/* Interactive 3D Activation Overlay Button */}

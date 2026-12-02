@@ -139,5 +139,15 @@ export function createHubSpotApi(token: string, opts: Opts = {}): HubSpotApi {
     async deleteTask(id) {
       await request('DELETE', `/crm/v3/objects/tasks/${encodeURIComponent(id)}`);
     },
+
+    // ── which of these contacts still exist (deleted contacts are not returned) ──
+    async contactsExist(ids) {
+      const found = new Set<string>();
+      if (!ids.length) return found;
+      const r = await request('POST', `${CONTACTS}/batch/read`, { properties: ['email'], inputs: ids.map((id) => ({ id })) });
+      if (!r || !Array.isArray(r.results)) throw new HubSpotError(0, 'unexpected answer from HubSpot', true);
+      for (const hit of r.results) if (hit && hit.archived !== true) found.add(String(hit.id));
+      return found;
+    },
   };
 }

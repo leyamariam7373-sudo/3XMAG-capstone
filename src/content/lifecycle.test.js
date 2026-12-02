@@ -109,7 +109,7 @@ test('sector filter and home tiles', () => {
 });
 
 test('the database content script holds the same projects as the samples', () => {
-  const sql = fs.readFileSync('supabase/sql/3_content.sql', 'utf8');
+  const sql = fs.readFileSync('supabase/sql/2_starter_content.sql', 'utf8');
   for (const r of SAMPLE_PROJECTS) assert.ok(sql.includes(r.title), r.id);
   for (const r of SAMPLE_CASE_STUDIES) { assert.ok(sql.includes(r.slug), r.slug); assert.ok(fs.existsSync(`public${r.cover_image}`), r.cover_image); }
 });

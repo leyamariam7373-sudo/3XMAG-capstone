@@ -1,23 +1,23 @@
-// scripts/lib/content-transfer.mjs: logic for moving website content between Supabase projects.
+// scripts/lib/content-transfer.mjs: logic for moving website content between Supabase map_projects.
 //
 // Pure functions plus a small REST/storage client that takes an injectable `fetchImpl`, so the whole
 // export -> import round trip is unit-tested against a fake server (scripts/content-transfer.test.mjs).
 // The CLI (scripts/content-transfer.mjs) adds files, prompts and console output.
 //
-// What moves:    categories, projects (map pins and case studies), site_content (text AND images: CMS photos are stored
-//                inline as data URLs), content_revisions (edit history), and files in the `site-images` bucket.
-// What never moves: inquiries, auth users. They hold personal data (inquiries live on in HubSpot),
+// What moves:    project_categories, map_projects (map pins and case studies), website_content (text AND images: CMS photos are stored
+//                inline as data URLs), website_content_history (edit history), and files in the `site-images` bucket.
+// What never moves: contact_inquiries, auth users. They hold personal data (contact_inquiries live on in HubSpot),
 //                or cannot be copied (passwords).
 // Safety:        import only ever INSERTS or UPDATES by primary key; it never deletes anything in the target.
 
 export const EXPORT_VERSION = 1;
 
-/** Tables in dependency order: categories must exist before projects reference them. */
+/** Tables in dependency order: project_categories must exist before map_projects reference them. */
 export const TABLES = [
-  { name: 'categories', key: 'id' },
-  { name: 'projects', key: 'id' },
-  { name: 'site_content', key: 'key' },
-  { name: 'content_revisions', key: 'id' },
+  { name: 'project_categories', key: 'id' },
+  { name: 'map_projects', key: 'id' },
+  { name: 'website_content', key: 'key' },
+  { name: 'website_content_history', key: 'id' },
 ];
 
 export const FILE_BUCKETS = ['site-images'];
@@ -85,8 +85,8 @@ export function validateExport(data) {
     });
   }
   if (!errors.length) {
-    const cats = new Set(data.tables.categories.map((c) => c.id));
-    const orphans = data.tables.projects.filter((p) => p.category_id && !cats.has(p.category_id));
+    const cats = new Set(data.tables.project_categories.map((c) => c.id));
+    const orphans = data.tables.map_projects.filter((p) => p.category_id && !cats.has(p.category_id));
     if (orphans.length) warnings.push(`${orphans.length} project(s) reference a category that is not in the export (their category will be cleared by the database)`);
   }
   return { ok: errors.length === 0, errors, warnings };
@@ -206,7 +206,7 @@ export function planImport(data, targetOrigin) {
   return { ...sum, rewritesStorageUrls: data.source.origin !== targetOrigin && sum.storageReferences > 0, from: data.source.origin, to: targetOrigin };
 }
 
-/** Apply an import. Order matters (categories before projects). Returns before/after counts for verification. */
+/** Apply an import. Order matters (project_categories before map_projects). Returns before/after counts for verification. */
 export async function importAll(client, data, getBytes, { onProgress = () => {} } = {}) {
   const rewritten = rewriteStorageUrls(data.tables, data.source.origin, client.origin);
   for (const t of TABLES) {

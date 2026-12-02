@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
 import {
-  EDITOR_SECTIONS, GLOBAL_GROUPS, FIELDS, IMAGE_FIELDS, GALLERY_FILTERS, storeSectionFor, teamOrder,
+  EDITOR_SECTIONS, GLOBAL_GROUPS, FIELDS, IMAGE_FIELDS, storeSectionFor, teamOrder,
 } from '../../content/siteContentSchema.js';
 import { getItem, listChanges, readValue } from '../../content/contentModel.js';
 import { ImageField, TextField } from './content/fields';
@@ -9,7 +9,7 @@ import PreviewPane, { DEVICES } from './content/PreviewPane';
 import { prepareImage } from './content/imageFile.js';
 import './content/contentManager.css';
 import {
-  LayoutList, Images, Globe, Send, Eye, EyeOff, Monitor, Tablet, Smartphone, CheckCircle2, AlertTriangle, X, ArrowRight, ArrowUp, ArrowDown, ChevronDown,
+  LayoutList, Images, Globe, Send, Eye, EyeOff, Monitor, Tablet, Smartphone, CheckCircle2, AlertTriangle, X, ArrowRight, ArrowUp, ArrowDown, ChevronDown, Search,
 } from 'lucide-react';
 
 const MODES = [
@@ -39,7 +39,6 @@ export default function WebsiteContentView() {
   const [sectionId, setSectionId] = useState('header');
   const [tabId, setTabId] = useState('logos');
   const [openPage, setOpenPage] = useState('header'); // the page whose parts are listed in the side list
-  const [galleryFilter, setGalleryFilter] = useState('all');
   const [previewOpen, setPreviewOpen] = useState(true);
   const [device, setDevice] = useState('desktop');
   const [target, setTarget] = useState(() => sectionTarget('header', 'logos'));
@@ -48,6 +47,9 @@ export default function WebsiteContentView() {
   const [publishing, setPublishing] = useState(false);
   const [jumpKey, setJumpKey] = useState(null);
   const [openedPeople, setOpenedPeople] = useState([]); // team places opened for editing
+  const [reveal, setReveal] = useState(null); // the item the preview should scroll to
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const changes = useMemo(() => listChanges(siteContent), [siteContent]);
   const section = EDITOR_SECTIONS.find((s) => s.id === sectionId);
@@ -59,9 +61,18 @@ export default function WebsiteContentView() {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  // Selecting a box takes the preview to its words or picture.
+  const revealField = (key) => {
+    const field = FIELDS[key];
+    if (!field || field.editor.global) return;
+    const value = String(readValue(siteContent, key, 'draft') || '');
+    if (value) setReveal({ kind: field.type === 'image' ? 'image' : 'text', value, within: EDITOR_SECTIONS.find((s) => s.id === field.editor.section)?.tabs.find((t) => t.id === field.editor.tab)?.anchor, n: Date.now() });
+  };
+
   // After "Jump to section": bring that field into view and highlight it.
   useEffect(() => {
     if (!jumpKey || mode !== 'editor') return undefined;
+    revealField(jumpKey);
     const el = document.getElementById(`field-${jumpKey}`);
     if (!el) return undefined;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -124,6 +135,7 @@ export default function WebsiteContentView() {
     }
     setMode('editor');
     openSection(field.editor.section, field.editor.tab);
+    setTarget((t) => ({ ...t, anchor: '' })); // the preview goes to the item itself, not the top of the part
     setJumpKey(field.key);
   };
 
@@ -144,7 +156,7 @@ export default function WebsiteContentView() {
   const personFields = (n) => EDITOR_SECTIONS.flatMap((s) => s.tabs.flatMap((t) => t.fields)).filter((f) => f.person === n);
   const personInUse = (n) => openedPeople.includes(n) || personFields(n).some((f) => f.def || readValue(siteContent, f.key, 'editor'));
   const listedImages = IMAGE_FIELDS.filter((f) => !f.person || personInUse(f.person));
-  const galleryImages = listedImages.filter((f) => galleryFilter === 'all' || f.gallery === galleryFilter);
+  const galleryImages = listedImages;
 
   const people = [...new Set(tab.fields.filter((f) => f.person).map((f) => f.person))];
   const nextPerson = people.find((n) => !personInUse(n));
@@ -170,6 +182,66 @@ export default function WebsiteContentView() {
     setOpenedPeople((list) => list.filter((x) => x !== n));
     saveOrder(shownPeople.filter((x) => x !== n));
   };
+  // ── search: every box on the site, by its name, the box it sits in, or its words ──
+  const oneLine = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+  const searchIndex = useMemo(() => {
+    const rows = [];
+    for (const s of EDITOR_SECTIONS) {
+      for (const t of s.tabs) {
+        for (const b of t.boxes) {
+          for (const f of b.fields) {
+            if (f.shared || f.card === 'hidden' || (f.person && !personInUse(f.person))) continue;
+            rows.push({ key: f.key, label: f.label, tabKey: `${s.id}/${t.id}`, where: `${s.label}${s.tabs.length > 1 ? ` › ${t.label}` : ''}`, box: b.title, words: f.type === 'image' ? '' : String(readValue(siteContent, f.key, 'draft') || ''), src: f.type === 'image' ? String(readValue(siteContent, f.key, 'draft') || f.def || '') : '' });
+          }
+        }
+      }
+    }
+    for (const g of GLOBAL_GROUPS) for (const f of g.fields) rows.push({ key: f.key, label: f.label, where: 'Global & SEO', box: g.label, words: String(readValue(siteContent, f.key, 'draft') || '') });
+    return rows;
+  }, [siteContent, openedPeople]); // eslint-disable-line react-hooks/exhaustive-deps
+  const results = useMemo(() => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (query.trim().length < 2) return [];
+    return searchIndex.filter((r) => { const hay = `${r.label} ${r.box} ${r.where} ${r.words}`.toLowerCase(); return terms.every((t) => hay.includes(t)); }).slice(0, 10);
+  }, [query, searchIndex]);
+  // A click in the preview: find the box whose words or picture were clicked and open it.
+  const handlePreviewClick = ({ texts = [], images = [], direct }) => {
+    const plain = (s) => String(s || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const here = `${sectionId}/${tab.id}`;
+    const best = (rows) => rows.find((r) => r.tabKey === here) || rows[0];
+    const path = (u) => { if (!u) return ''; if (u.startsWith('data:')) return u; try { return decodeURIComponent(new URL(u, window.location.origin).pathname); } catch { return u; } };
+    const byImage = (list) => { for (const src of list) { const hit = best(searchIndex.filter((r) => r.src && path(r.src) === path(src))); if (hit) return hit; } return null; };
+    let hit = direct ? byImage(images.slice(0, 1)) : null;
+    if (!hit) {
+      for (const words of texts) { // the clicked element first, then what holds it
+        const w = plain(words);
+        hit = best(searchIndex.filter((r) => !r.src && plain(r.words) === w && w));
+        if (hit) break;
+      }
+    }
+    if (!hit) {
+      for (const words of texts.slice(0, 3)) { // a line made of several boxes (for example a tile's name and line)
+        const w = plain(words);
+        const inside = searchIndex.filter((r) => !r.src && plain(r.words).length >= 4 && w.includes(plain(r.words))).sort((a, b) => plain(b.words).length - plain(a.words).length);
+        hit = best(inside.filter((r) => plain(r.words).length === plain(inside[0]?.words).length));
+        if (hit) break;
+      }
+    }
+    if (!hit) hit = byImage(images);
+    if (!hit) return;
+    const field = FIELDS[hit.key];
+    if (!field) return;
+    if (!field.editor.global && field.editor.section === sectionId && field.editor.tab === tab.id && mode === 'editor') setJumpKey(hit.key); // same part: do not move the preview
+    else jumpTo(field);
+    if (field.editor.global) setTimeout(() => document.getElementById(`group-${field.editor.global}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  const pickResult = (r) => {
+    setQuery('');
+    setSearchOpen(false);
+    jumpTo(FIELDS[r.key]);
+    if (FIELDS[r.key]?.editor.global) setTimeout(() => document.getElementById(`group-${FIELDS[r.key].editor.global}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+
   // inside a person's own card the labels do not need to say which person
   const shortLabel = (f) => (f.type === 'image' ? 'Photo' : f.label.replace(/^Person \d+: /, '').replace(/^./, (ch) => ch.toUpperCase()));
 
@@ -191,6 +263,31 @@ export default function WebsiteContentView() {
           ))}
         </div>
 
+        <div className="cms-search">
+          <Search size={14} aria-hidden="true" />
+          <input
+            type="search" placeholder="Search every box…" aria-label="Search every box" value={query}
+            onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
+            onFocus={() => setSearchOpen(true)}
+            onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); setSearchOpen(false); } else if (e.key === 'Enter' && results[0]) pickResult(results[0]); }}
+          />
+          {searchOpen && query.trim().length >= 2 && (
+            <ul className="cms-search-results" role="listbox">
+              {results.length === 0 && <li className="cms-search-none">No box matches "{query.trim()}".</li>}
+              {results.map((r) => (
+                <li key={r.key}>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pickResult(r)}>
+                    <strong>{r.label}</strong>
+                    <span>{r.where} · {r.box}</span>
+                    {r.words && <em>{oneLine(r.words).slice(0, 80)}</em>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         <div className="cms-bar-actions">
           <button type="button" className={`cms-counter p-badge ${changes.length ? 'p-badge-amber' : 'p-badge-green'}`} onClick={() => setChangesOpen(true)} title="Review unpublished changes">
             <span className="p-badge-dot" /> {changes.length ? `${changes.length} unpublished change${changes.length === 1 ? '' : 's'}` : 'All changes published'}
@@ -198,18 +295,6 @@ export default function WebsiteContentView() {
           <button type="button" className="p-btn p-btn-secondary" onClick={() => setPreviewOpen(!previewOpen)} aria-pressed={previewOpen}>
             {previewOpen ? <EyeOff size={14} /> : <Eye size={14} />} {previewOpen ? 'Hide preview' : 'Show preview'}
           </button>
-          {previewOpen && (
-            <div className="cms-segment" aria-label="Preview width">
-              {Object.entries(DEVICES).map(([id, d]) => {
-                const Icon = DEVICE_ICONS[id];
-                return (
-                  <button key={id} type="button" className={device === id ? 'is-active' : ''} onClick={() => setDevice(id)} title={`${d.label}: ${d.width} × ${d.height} screen`}>
-                    <Icon size={13} /> {d.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
           <button type="button" className="p-btn p-btn-primary" onClick={handlePublish} disabled={publishing}>
             <Send size={14} /> {publishing ? 'Publishing…' : 'Publish Live'}
           </button>
@@ -228,9 +313,9 @@ export default function WebsiteContentView() {
       )}
 
       <div className="cms-workspace">
-        <div className={`cms-grid ${previewOpen ? 'preview-open' : ''}`}>
+        <div className={`cms-grid ${previewOpen && mode !== 'gallery' ? 'preview-open' : ''} ${mode === 'gallery' ? 'is-gallery' : ''}`}>
           {/* ── Left: sections / filters / groups ── */}
-          <nav className="cms-panel cms-nav" aria-label="Content navigation">
+          {mode !== 'gallery' && <nav className="cms-panel cms-nav" aria-label="Content navigation">
             {mode === 'editor' && (
               <>
                 {EDITOR_SECTIONS.map((s) => {
@@ -254,16 +339,6 @@ export default function WebsiteContentView() {
                 })}
               </>
             )}
-            {mode === 'gallery' && (
-              <>
-                {GALLERY_FILTERS.map((f) => (
-                  <button key={f.id} type="button" className={f.id === galleryFilter ? 'is-active' : ''} onClick={() => setGalleryFilter(f.id)}>
-                    {f.label}
-                    <small>{f.id === 'all' ? listedImages.length : listedImages.filter((i) => i.gallery === f.id).length}</small>
-                  </button>
-                ))}
-              </>
-            )}
             {mode === 'global' && (
               <>
                 {GLOBAL_GROUPS.map((g) => (
@@ -271,10 +346,10 @@ export default function WebsiteContentView() {
                 ))}
               </>
             )}
-          </nav>
+          </nav>}
 
           {/* ── Middle: editor ── */}
-          <section className="cms-panel cms-editor" key={`${mode}-${sectionId}-${tab.id}`}>
+          <section className="cms-panel cms-editor" key={`${mode}-${sectionId}-${tab.id}`} onFocus={(e) => { const box = e.target.closest?.('[id^="field-"]'); if (box && mode === 'editor') revealField(box.id.slice(6)); }}>
             {mode === 'editor' && (
               <>
                 <header>
@@ -376,12 +451,22 @@ export default function WebsiteContentView() {
           </section>
 
           {/* ── Right: live preview ── */}
-          {previewOpen && (
+          {previewOpen && mode !== 'gallery' && (
             <div className="cms-panel cms-preview">
               <div className="cms-preview-bar">
                 <span>Preview</span>
+                <div className="cms-segment" aria-label="Preview width">
+                  {Object.entries(DEVICES).map(([id, d]) => {
+                    const Icon = DEVICE_ICONS[id];
+                    return (
+                      <button key={id} type="button" className={device === id ? 'is-active' : ''} onClick={() => setDevice(id)} title={`${d.label}: ${d.width} × ${d.height} screen`}>
+                        <Icon size={13} /> {d.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <PreviewPane content={siteContent} target={target} device={device} />
+              <PreviewPane content={siteContent} target={target} device={device} onPick={handlePreviewClick} reveal={reveal} />
             </div>
           )}
         </div>

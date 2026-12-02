@@ -173,7 +173,9 @@ export function readValue(content, key, mode = 'published') {
   if (!f) return '';
   if (mode === 'editor') return getItem(content, key)?.draft ?? '';
   const value = getItem(content, key)?.[mode];
-  return typeof value === 'string' && value !== '' ? value : f.def;
+  // Nothing saved: the built-in wording. A box left empty on purpose is saved as blank space and stays empty.
+  if (typeof value === 'string' && value !== '') return value.trim() === '' ? '' : value;
+  return f.def;
 }
 
 export function readAlt(content, key, mode = 'published') {

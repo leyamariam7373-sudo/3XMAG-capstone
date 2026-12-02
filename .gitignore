@@ -25,3 +25,8 @@ dist-ssr
 
 # Content exports contain private admin notes and must never be committed
 content-export/
+
+# Local environment: never commit it (copy .env.example to .env)
+.env
+.env.*
+!.env.example

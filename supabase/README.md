@@ -9,13 +9,11 @@ sync to HubSpot. HubSpot is the CRM.
 ## Layout
 ```
 supabase/
-  sql/1_reset.sql                          start again: backs up every table, then removes it (asks for confirmation)
-  sql/2_setup.sql                          tables, security rules, functions and file stores
-  sql/3_content.sql                        starting categories, projects and case studies
-  sql/4_hubspot_webhook.sql                template: the database webhook and 5-minute retry (placeholders, no secrets in git)
-  sql/look_at_backups.sql                  read only: page text and pictures saved in each reset backup
-  sql/look_at_history.sql                  read only: every wording ever published, before and after a reset
-  sql/restore_page_text.sql                puts saved page text and pictures back from a backup
+  sql/1_setup.sql                          tables, security rules, functions and file stores
+  sql/2_starter_content.sql                starting categories, projects and case studies
+  sql/3_hubspot_connection.sql             template: the database webhook and 5-minute retry (placeholders, no secrets in git)
+  sql/4_import_from_hubspot.sql            optional: copy contacts added by hand in HubSpot into Supabase (read only)
+  sql/archive/                             developer-only tools (reset, one-off rename, backup look-ups); not needed for a new setup
   functions/sync-hubspot/                  Edge Function: core.ts (all logic), hubspot.ts (API client), index.ts (HTTP), core.test.ts (incl. handover acceptance 1-8)
   functions/hubspot-webhook/               Edge Function (optional): HubSpot contact.deletion -> delete inquiries and files
 src/lib/
@@ -33,9 +31,9 @@ scripts/
 ## Data and security model
 | Table / bucket | Public site (anon key) | Signed-in staff | Service role (the functions) |
 |---|---|---|---|
-| `categories`, `projects`, `site_content` | read | read + write | everything |
-| `content_revisions` | none | read + write | everything |
-| `inquiries` | **insert only**, and it may not pre-fill the HubSpot link columns | read, update, delete | everything |
+| `project_categories`, `map_projects`, `website_content` | read | read + write | everything |
+| `website_content_history` | none | read + write | everything |
+| `contact_inquiries` | **insert only**, and it may not pre-fill the HubSpot link columns | read, update, delete | everything |
 | bucket `inquiry-files` (public) | **upload only** (`.kmz`, `.kml`, `.zip`; random-UUID name; 50 MB); no listing; anyone with a link can download | upload | delete |
 | bucket `site-images` (public) | read | read + write | everything |
 
@@ -43,7 +41,7 @@ Admins sign in at `/admin` (Supabase Auth, email + password). **Public sign-ups 
 `node scripts/verify-setup.mjs` tests this.
 
 ## How an inquiry reaches HubSpot
-Form -> file uploaded to `inquiry-files` -> row inserted into `inquiries` -> Database Webhook -> `sync-hubspot`:
+Form -> file uploaded to `inquiry-files` -> row inserted into `contact_inquiries` -> Database Webhook -> `sync-hubspot`:
 - **INSERT**: atomically claims the row (`claim_inquiry_for_sync`), re-reads it from the database (the webhook body is never trusted), then runs contact -> company -> note -> task, saving each HubSpot id as it goes. Existing contacts are only filled where blank; lifecycle stage and owner are never touched; companies match by reliable domain only; one note per inquiry; the task only when owner + due-date policy + permission exist, else `followup_status = 'queued'`.
 - **UPDATE**: pushes changed fields to the contact. An update that only changes bookkeeping columns is ignored (this prevents an endless webhook loop).
 - **DELETE**: deletes the file, note and task; deletes the HubSpot contact only if the website created it and no other inquiry uses it.

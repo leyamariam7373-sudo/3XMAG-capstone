@@ -1,5 +1,5 @@
 /**
- * backends/supabase/categories.js: map categories / pin colours (table `categories`).
+ * backends/supabase/categories.js: map categories / pin colours (table `project_categories`).
  * See backends/README.md for the contract.
  */
 
@@ -11,7 +11,7 @@ const TAG = '[backend:categories]';
 export const getCategories = async () => {
   if (!isSupabaseConfigured || !supabase) return null;
   try {
-    const { data, error } = await supabase.from('categories').select('*').order('created_at', { ascending: true });
+    const { data, error } = await supabase.from('project_categories').select('*').order('created_at', { ascending: true });
     if (error) {
       console.warn(TAG, 'getCategories notice:', error.message);
       return null;
@@ -27,7 +27,7 @@ export const getCategories = async () => {
 export const setCategoryColor = async (id, color) => {
   if (!isSupabaseConfigured || !supabase) return false;
   try {
-    const { error } = await supabase.from('categories').update({ color }).eq('id', id);
+    const { error } = await supabase.from('project_categories').update({ color }).eq('id', id);
     if (error) {
       console.warn(TAG, 'setCategoryColor error:', error.message);
       return false;
@@ -43,7 +43,7 @@ export const setCategoryColor = async (id, color) => {
 export const saveCategory = async (category) => {
   if (!isSupabaseConfigured || !supabase) return false;
   try {
-    const { error } = await supabase.from('categories').upsert(category, { onConflict: 'id' });
+    const { error } = await supabase.from('project_categories').upsert(category, { onConflict: 'id' });
     if (error) {
       console.warn(TAG, 'saveCategory error:', error.message);
       return false;

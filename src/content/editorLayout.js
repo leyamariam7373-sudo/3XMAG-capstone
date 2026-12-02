@@ -15,7 +15,7 @@ const tab = (id, label, route, anchor, groups, extra = {}) => ({ id, label, rout
 
 const viewerGroups = (titles) => titles.map((title) => [title, VIEWER_TEXT.filter((v) => v[1] === title).map((v) => viewerKey(v[0]))]);
 
-const BACKUP_PICTURE = { overview: 'fallback_hero', terrain: 'fallback_surface', acquisition: 'fallback_payload' };
+const BACKUP_PICTURE = { overview: 'fallback_hero', terrain: 'fallback_surface', acquisition: 'fallback_payload', response: 'fallback_response', targets: 'fallback_targets', interpretation: 'fallback_interpretation' };
 
 // The captions, figures, pointers and buttons that appear on each story step ("+name": also used by an earlier step).
 const figures = (id, first, second) => [`value_${id}_1`, first, `value_${id}_2`, second];
@@ -33,8 +33,8 @@ export function editorLayout({ chapters, teamKeys }) {
   const industry = (id, label) => tab(id, label, `client-${id}`, 'client-page', [
     ['Banner photo and headline', [`industries.${id}.photo`, `industries.${id}.title`]],
     ['Page text and side photo', each(`industries.${id}.`, ['accent_photo', 'overview'])],
-    ['Menu name and home page tile line', each(`industries.${id}.`, ['nav_label', 'highlight'])],
     ['Bottom button', [`industries.${id}.cta`]],
+    ['Menu and tile text', each(`industries.${id}.`, ['nav_label', 'highlight'])],
   ]);
 
   return [
@@ -42,8 +42,7 @@ export function editorLayout({ chapters, teamKeys }) {
       id: 'header', label: 'Header & menu',
       tabs: [
         tab('logos', 'Logos', 'home', 'top', [
-          ['Top bar logo and name', ['header.brand_logo_light', '+header.brand_name']],
-          ['Phone menu logo', ['header.brand_logo_dark']],
+          ['Logo (top bar, phone menu and footer) and name', ['header.brand_logo_light', '+header.brand_name']],
           ['Browser tab icon', ['header.favicon']],
         ]),
         tab('menu', 'Menu', 'home', 'top', [
@@ -58,19 +57,19 @@ export function editorLayout({ chapters, teamKeys }) {
       tabs: [
         tab('hero', 'Top banner', 'home', 'hero', [['Banner photo and headline', ['home.hero.bg_image', 'home.hero.title']]]),
         tab('tiles', 'Tiles', 'home', 'industries', [
-          ['Project enquiry tile', ['industries.collab.photo', 'home.hero.cta_project']],
-          ['Case studies tile', ['cases.section.tile_photo', 'cases.section.tile_label']],
-          ...[['mining', 'Mining & Energy'], ['defense', 'Defence'], ['env', 'Environmental']].map(([id, name]) => [`${name} tile`, [`+industries.${id}.photo`, `+industries.${id}.nav_label`, `+industries.${id}.highlight`]]),
+          ['Tile 1', ['industries.collab.photo', 'home.hero.cta_project', 'home.tile.contact_line']],
+          ['Tile 2', ['cases.section.tile_photo', 'cases.section.tile_label', 'cases.section.tile_line']],
+          ...['mining', 'defense', 'env'].map((id, i) => [`Tile ${3 + i}`, [`+industries.${id}.photo`, `+industries.${id}.nav_label`, `+industries.${id}.highlight`]]),
         ]),
         tab('steps', 'How we work', 'home', 'methods', [
-          ['Problem statement', ['methods.overview.heading', 'methods.overview.desc']],
-          ['Label above the steps', ['methods.overview.badge']],
+          ['Heading, paragraph and photo', ['methods.overview.heading', 'methods.overview.desc', 'methods.overview.photo']],
+          ['Small label', ['methods.overview.badge']],
           ...range(4).map((n) => [`Step ${n}`, [`methods.step${n}_title`, `methods.step${n}_desc`]]),
         ]),
-        tab('viewer', '3D viewer: story', 'home', 'drone', [
+        tab('viewer', '3D viewer: screens', 'home', 'drone', [
           ['Section heading', ['hardware.drone.model_name', 'hardware.drone.description']],
           // each backup picture sits with the first step it stands in for
-          ...chapters.map(([id, name]) => [`Story step: ${name}`, [
+          ...chapters.map(([id, name], i) => [`Screen ${i + 1}: ${name}`, [
             ...(BACKUP_PICTURE[id] ? [`hardware.viewer.${BACKUP_PICTURE[id]}`] : []),
             ...each(`hardware.chapter.${id}_`, ['name', 'eyebrow', 'title', 'description', 'insight', ...(id === 'overview' ? [] : ['next'])]),
             ...STEP_WORDING[id].map((entry) => (entry.startsWith('+') ? `+${viewerKey(entry.slice(1))}` : viewerKey(entry))),
@@ -104,10 +103,10 @@ export function editorLayout({ chapters, teamKeys }) {
       tabs: [
         tab('story', 'Story & focus', 'about', 'about', [
           ['Opening photo and page title', ['about.feature_photo', 'about.title']],
-          ['Introduction', ['about.subtitle']],
-          ['Story box', ['about.story_heading', 'about.story']],
-          ['Focus box', ['about.mission_heading', 'about.mission', 'about.mission_points']],
-          ['Sensor photo box', ['about.sensor_photo', 'about.sensor_caption']],
+          ['Line under the title', ['about.subtitle']],
+          ['Text block 1', ['about.story_heading', 'about.story']],
+          ['Text block 2', ['about.mission_heading', 'about.mission', 'about.mission_points']],
+          ['Photo block', ['about.sensor_photo', 'about.sensor_caption']],
         ]),
         tab('team', 'Team', 'about', 'about-team', [['Heading', ['about.team_heading', 'about.team_subtitle']], ['People', teamKeys]]),
       ],
@@ -116,14 +115,14 @@ export function editorLayout({ chapters, teamKeys }) {
       id: 'methods', label: 'Methods page',
       tabs: [
         tab('header', 'Page heading', 'methods', 'top', [['Banner photo and page title', ['methods.uav_mag.photo', 'methods.common.title']]]),
-        tab('flagship', 'UAV magnetometry', 'methods', 'method-detail', [
-          ['Text', ['methods.mag.page_title', 'methods.mag.page_overview', 'methods.mag.specs']],
+        tab('flagship', 'Main section', 'methods', 'method-detail', [
+          ['Heading and text', ['methods.mag.page_title', 'methods.mag.page_overview', 'methods.mag.specs']],
         ]),
-        tab('supporting', 'Supporting capabilities', 'methods', 'method-supporting', [
-          ['Label above the list', ['methods.common.cards_badge']],
-          ...range(3).map((n) => [`Capability ${n}`, [`methods.mag.card${n}_title`, `methods.mag.card${n}_desc`]]),
-          ['Capability 4', ['methods.lidar.page_title', 'methods.lidar.page_overview']],
-          ['Capability 5', ['methods.radiometrics.page_title', 'methods.radiometrics.page_overview']],
+        tab('supporting', 'Lower section', 'methods', 'method-supporting', [
+          ['Small label', ['methods.common.cards_badge']],
+          ...range(3).map((n) => [`Card ${n}`, [`methods.mag.card${n}_title`, `methods.mag.card${n}_desc`]]),
+          ['Card 4', ['methods.lidar.page_title', 'methods.lidar.page_overview']],
+          ['Card 5', ['methods.radiometrics.page_title', 'methods.radiometrics.page_overview']],
         ]),
         tab('cta', 'Bottom banner', 'methods', 'method-cta', [['Button', ['methods.common.cta']]]),
       ],
@@ -140,9 +139,9 @@ export function editorLayout({ chapters, teamKeys }) {
       tabs: [
         tab('list', 'List of case studies', 'case-studies', 'case-studies', [
           ['Page heading', ['cases.section.badge', 'cases.page.title', 'cases.page.intro']],
-          ['News feature under the case studies', each('cases.media.', ['headline', 'summary', 'link_label', 'link_url'])],
           ['Filter buttons', each('cases.', ['filter_all', 'filter_mining', 'filter_defense', 'filter_env'])],
           ['Messages', each('cases.', ['notice_loading', 'notice_error', 'notice_missing', 'notice_empty'])],
+          ['Feature under the list', each('cases.media.', ['headline', 'summary', 'link_label', 'link_url'])],
         ]),
         tab('single', 'Single case study', 'case-studies', 'case-study', [
           ['Top of the page', ['cases.article.back', 'cases.article.image_credit']],
@@ -199,26 +198,29 @@ export function editorLayout({ chapters, teamKeys }) {
     {
       id: 'procedures', label: 'Procedures page',
       tabs: [
-        tab('page', 'Page', 'procedures', 'procedures', [
+        tab('page', 'Opening', 'procedures', 'procedures', [
           ['Opening photo, title and introduction', ['procedures.photo', 'procedures.title', 'procedures.intro']],
-          ['Bottom button', ['procedures.cta']],
-          ['Framework', ['procedures.framework_heading', 'procedures.framework_text']],
-          ['Methods heading', ['procedures.methods_heading', 'procedures.methods_subtitle']],
-          ...range(3).map((n) => [`Method card ${n}`, [`procedures.method${n}_title`, `procedures.method${n}_desc`]]),
-          ['Method card button', ['procedures.method_link']],
+          ['Text block', ['procedures.framework_heading', 'procedures.framework_text']],
         ]),
         tab('timeline', 'Timeline', 'procedures', 'procedures-timeline', [
           ['Timeline headings', ['procedures.timeline_title', 'procedures.timeline_desc', 'procedures.step_word', 'procedures.team_heading', 'procedures.client_heading', 'procedures.outputs_heading']],
-          ...range(5).map((n) => [`Milestone ${n}`, each(`procedures.step${n}_`, ['title', 'duration', 'status', 'summary', 'team', 'client', 'outputs'])]),
+          ...range(5).map((n) => [`Row ${n}`, each(`procedures.step${n}_`, ['title', 'duration', 'status', 'summary', 'team', 'client', 'outputs'])]),
         ]),
+        tab('cards', 'Cards', 'procedures', 'procedures-timeline', [
+          ['Heading for the cards', ['procedures.methods_heading', 'procedures.methods_subtitle']],
+          ...range(3).map((n) => [`Card ${n}`, [`procedures.method${n}_title`, `procedures.method${n}_desc`]]),
+          ['Card button', ['procedures.method_link']],
+        ]),
+        tab('cta', 'Bottom button', 'procedures', 'procedures-timeline', [['Bottom button', ['procedures.cta']]]),
       ],
     },
     {
       id: 'footer', label: 'Footer',
       tabs: [tab('main', 'Footer', 'home', 'footer', [
-        ['Logo, name and footer text', ['footer.secondary_logo', '+footer.brand', '+footer.details']],
-        ['Badges and copyright', ['footer.cert_badge', 'footer.partner_badge', '+footer.copyright']],
+        ['Logo and footer text', ['+header.brand_logo_light', '+footer.brand', '+footer.details']],
+        ['Badges', ['footer.cert_badge', 'footer.partner_badge']],
         ['Links', each('footer.', ['link_cases', 'link_mining', 'link_defense', 'link_env', 'link_admin', 'link_contact'])],
+        ['Copyright', ['+footer.copyright']],
       ])],
     },
   ];

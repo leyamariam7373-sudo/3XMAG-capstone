@@ -22,7 +22,7 @@
   right: 0;
   z-index: 1000;
   height: var(--navbar-height);
-  background: #000000;
+  background: #080808;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -125,7 +125,7 @@
   top: calc(100% + 0px);
   left: 50%;
   transform: translateX(-50%);
-  background: #0d0d0d;
+  background: #080808;
   border: 1px solid var(--border-color);
   padding: 0.4rem;
   min-width: 260px;
@@ -273,7 +273,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: #000;
+  background: #080808;
   overflow-y: auto;
   z-index: 999;
   padding: 2rem;
@@ -439,6 +439,7 @@
    ============================ */
 .products-section {
   background: var(--bg-void);
+  padding-top: 10px; /* the same space above the tiles as between them */
 }
 
 .products-grid {
@@ -491,9 +492,9 @@
 
 .product-tile-name {
   position: absolute;
-  bottom: 1.5rem;
-  left: 1.75rem;
-  right: 1.75rem;
+  bottom: 1.75rem;
+  left: 2rem;
+  right: 2rem;
   font-family: var(--font-body);
   font-size: 0.84rem;
   font-weight: 500;
@@ -504,9 +505,10 @@
 }
 
 /* Thin grid-gap lines between tiles */
+/* the industry tiles: a little space between them, over the page background */
 .products-grid {
-  gap: 2px;
-  background: var(--border-color);
+  gap: 10px;
+  background: transparent;
 }
 .product-tile {
   background: var(--bg-dark);
@@ -515,10 +517,11 @@
 /* ============================
    SERVICES — Numbered list
    ============================ */
+.services-section .services-photo { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin-top: 1.5rem; }
 .services-section {
-  padding: 7rem 0;
+  padding: 4.5rem 0;
   background: var(--bg-void);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--section-line);
 }
 
 .services-header {
@@ -550,12 +553,22 @@
   gap: 0;
 }
 
+/* On a wide screen the heading sits beside the four steps, so the whole section fits one screen. */
+@media (min-width: 901px) {
+  .services-section > .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "head badge" "head list"; column-gap: 4rem; align-items: start; }
+  .services-section .section-header { grid-area: head; margin-bottom: 0; }
+  .services-section .services-photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 340px; object-fit: cover; margin-top: 2rem; }
+  .services-section .section-badge { grid-area: badge; }
+  .services-section .services-list { grid-area: list; }
+  .services-section .service-item:first-child { border-top: 0; }
+}
+
 .service-item {
   display: grid;
   grid-template-columns: 80px 1fr;
   align-items: start;
   gap: 2rem;
-  padding: 2.25rem 0;
+  padding: 1.5rem 0;
   border-top: 1px solid var(--border-color);
 }
 
@@ -574,7 +587,7 @@
 
 .service-title {
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
   font-weight: 800;
   color: var(--text-primary);
   text-transform: uppercase;
@@ -608,9 +621,9 @@
    INTERACTIVE MAP
    ============================ */
 .map-section {
-  padding: 7rem 0;
+  padding: 4rem 0;
   background: var(--bg-dark);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--section-line);
 }
 
 .map-filter-bar {
@@ -647,7 +660,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgb(13, 13, 14); /* the colour of the water, while tiles load */
-  height: 480px;
+  height: clamp(480px, calc(100vh - 280px), 580px); /* tall enough to show every pin */
   position: relative;
 }
 
@@ -779,11 +792,11 @@
    ============================ */
 .cases-section {
   background: var(--bg-void);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--section-line);
 }
 
 .cases-header {
-  padding: 5rem 2rem 3rem;
+  padding: 3.5rem 2rem 2rem;
   max-width: var(--max-width);
   margin: 0 auto;
   display: flex;
@@ -884,7 +897,7 @@
 .cta-banner-section {
   padding: 4.5rem 0;
   background: var(--bg-void);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--section-line);
   text-align: center;
 }
 
@@ -899,6 +912,7 @@
 }
 
 .cta-banner-title {
+  text-wrap: balance;
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 3.2vw, 2.4rem);
   font-weight: 800;
@@ -906,7 +920,7 @@
   color: var(--text-primary);
   letter-spacing: -0.01em;
   line-height: 1.1;
-  max-width: 700px;
+  max-width: 980px;
   margin: 0 auto 1.25rem;
 }
 
@@ -921,7 +935,7 @@
    FOOTER
    ============================ */
 .footer {
-  background: #000;
+  background: #080808;
   border-top: 1px solid var(--border-color);
   padding: 3.5rem 2rem;
 }
@@ -979,7 +993,7 @@
 .page-hero {
   padding: 7rem 0 4rem;
   background: var(--bg-void);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--section-line);
 }
 
 .page-hero-label {
@@ -1006,7 +1020,9 @@
 }
 
 /* About and Methods pages: title on the opening photo, the text underneath, both starting on the page's left line */
-.about-hero { position: relative; display: flex; align-items: flex-end; height: clamp(360px, 66vh, 660px); overflow: hidden; }
+/* About, Methods and Procedures: the opening photo fills the first screen, like the home page */
+.about-hero { position: relative; display: flex; align-items: flex-end; height: calc(100vh - var(--navbar-height)); min-height: 520px; overflow: hidden; }
+@supports (height: 100svh) { .about-hero { height: calc(100svh - var(--navbar-height)); } }
 .about-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
 .about-hero-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.3) 55%, rgba(0,0,0,0.8) 100%); }
 .about-hero > .container { position: relative; padding-bottom: 3rem; }
@@ -1053,7 +1069,7 @@
 /* Content sections on inner pages */
 .content-section {
   padding: 5rem 0;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--section-line);
 }
 
 .content-grid-2 {
@@ -1107,8 +1123,8 @@
 .stats-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
+  border-top: 1px solid var(--section-line);
+  border-bottom: 1px solid var(--section-line);
   background: var(--bg-dark);
 }
 
@@ -1334,10 +1350,14 @@
 
 /* Industry pages: two paragraphs beside a photo (one column on phones) */
 .sector-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
-.sector-detail p { font-family: var(--font-body); font-size: 1.05rem; line-height: 1.8; color: var(--text-secondary); }
+.sector-detail p { font-family: var(--font-body); font-size: 1.15rem; line-height: 1.8; color: var(--text-secondary); }
 .sector-detail p + p { margin-top: 1.5rem; }
-.sector-detail img { width: 100%; height: clamp(260px, 30vw, 420px); object-fit: cover; display: block; }
-@media (max-width: 768px) { .sector-detail { grid-template-columns: 1fr; gap: 2rem; } }
+.sector-detail img { width: 100%; height: clamp(300px, 56vh, 640px); object-fit: cover; display: block; }
+/* The text and photo are one full screen under the hero, so the next section starts on its own screen. */
+.content-section:has(.sector-detail) { min-height: calc(100vh - var(--navbar-height)); display: flex; align-items: center; }
+.content-section:has(.sector-detail) > .container { width: 100%; }
+@supports (height: 100svh) { .content-section:has(.sector-detail) { min-height: calc(100svh - var(--navbar-height)); } }
+@media (max-width: 768px) { .sector-detail { grid-template-columns: 1fr; gap: 2rem; } .content-section:has(.sector-detail) { min-height: 0; } }
 .case-tile-desc { font-size: 0.82rem; color: rgba(255,255,255,0.5); margin-bottom: 0.75rem; line-height: 1.6; font-family: var(--font-body); font-weight: 400; }
 .case-tile-heatmap { position: absolute; top: 1rem; right: 1rem; width: 120px; height: 80px; background-size: cover; background-position: center; border: 1px solid rgba(255,255,255,0.35); z-index: 1; }
 
@@ -1359,7 +1379,7 @@ a.case-tile { display: block; color: inherit; text-decoration: none; }
 @media (min-width: 800px) { .cases-grid:has(> .case-tile:nth-child(4):last-child) > .case-tile { flex-basis: 40%; } }
 .case-filters { justify-content: center; margin-top: 2rem; }
 /* the news feature under the list of case studies */
-.case-media { padding: 4rem 0; border-top: 1px solid var(--border-color); }
+.case-media { padding: 4rem 0; border-top: 1px solid var(--section-line); }
 .case-media h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 900; text-transform: uppercase; color: #fff; line-height: 1.1; margin: 0 0 0.75rem; }
 .case-media p { color: var(--text-secondary); line-height: 1.75; max-width: 620px; margin: 0 0 1.25rem; }
 .case-media a { text-decoration: none; }

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  handleInquiryEvent, retryDue, syncInquiry, HubSpotError, buildMessage, buildNoteBody, splitName, toContactProperties,
+  handleInquiryEvent, retryDue, reconcileDeletedContacts, syncInquiry, HubSpotError, buildMessage, buildNoteBody, splitName, toContactProperties,
   changedSyncedFields, onlyBookkeepingChanged, sanitize, normalizeDomain, dueAtTenEastern, retryDelayMs, followupConfigured,
   type Inquiry, type Config, type Deps, type WebhookPayload,
 } from './core.ts';
@@ -71,6 +71,12 @@ class FakeHubSpot {
     this.hit('createTask'); const id = String(++this.seq); this.tasks.set(id, a); return { id };
   }
   async deleteTask(id: string) { this.hit('deleteTask'); if (!this.tasks.delete(id)) throw new HubSpotError(404, 'gone', false); }
+  failExistCheck = false;
+  async contactsExist(ids: string[]) {
+    this.hit('contactsExist');
+    if (this.failExistCheck) throw new HubSpotError(503, 'down', true);
+    return new Set(ids.filter((id) => this.contacts.has(id)));
+  }
 }
 
 const MIN = 60_000;
@@ -110,6 +116,8 @@ class FakeDb {
     }
     return out;
   }
+  async listLinkedInquiries() { return [...this.rows.values()].filter((r) => r.hubspot_contact_id).map((r) => ({ id: r.id, email: r.email, hubspot_contact_id: r.hubspot_contact_id!, hubspot_missing_since: r.hubspot_missing_since ?? null, kmz_file_path: r.kmz_file_path ?? null })); }
+  async deleteInquiry(id: string) { this.rows.delete(id); }
   async countOtherInquiriesForContact(c: string, ex: string) { return [...this.rows.values()].filter((r) => r.hubspot_contact_id === c && r.id !== ex).length; }
   async contactCreatedBySync(c: string) { return [...this.rows.values()].some((r) => r.hubspot_contact_id === c && r.hubspot_created_by_sync); }
 }
@@ -134,9 +142,9 @@ function world(cfgOver: Partial<Config> = {}) {
   return { hubspot, db, storage, deps, alerts };
 }
 
-const insert = (row: Partial<Inquiry>): WebhookPayload => ({ type: 'INSERT', table: 'inquiries', record: { ...row } });
-const update = (o: Partial<Inquiry>, n: Partial<Inquiry>): WebhookPayload => ({ type: 'UPDATE', table: 'inquiries', record: { ...n }, old_record: { ...o } });
-const del = (o: Partial<Inquiry>): WebhookPayload => ({ type: 'DELETE', table: 'inquiries', old_record: { ...o } });
+const insert = (row: Partial<Inquiry>): WebhookPayload => ({ type: 'INSERT', table: 'contact_inquiries', record: { ...row } });
+const update = (o: Partial<Inquiry>, n: Partial<Inquiry>): WebhookPayload => ({ type: 'UPDATE', table: 'contact_inquiries', record: { ...n }, old_record: { ...o } });
+const del = (o: Partial<Inquiry>): WebhookPayload => ({ type: 'DELETE', table: 'contact_inquiries', old_record: { ...o } });
 const stored = (db: FakeDb, id: string) => db.rows.get(id)!;
 
 // ── Acceptance 1-8 (CRM handover, page 6) ───────────────────────────────────
@@ -533,9 +541,108 @@ test('DELETE: things already gone in HubSpot (404) are fine; a HubSpot outage su
 
 test('events for other tables or unknown types are ignored', async () => {
   const { hubspot, deps } = world();
-  assert.equal((await handleInquiryEvent({ type: 'INSERT', table: 'projects', record: { id: 'x' } }, deps)).action, 'ignored');
-  assert.equal((await handleInquiryEvent({ type: 'TRUNCATE' as any, table: 'inquiries' }, deps)).action, 'ignored');
+  assert.equal((await handleInquiryEvent({ type: 'INSERT', table: 'map_projects', record: { id: 'x' } }, deps)).action, 'ignored');
+  assert.equal((await handleInquiryEvent({ type: 'TRUNCATE' as any, table: 'contact_inquiries' }, deps)).action, 'ignored');
   assert.equal(hubspot.calls.length, 0);
+});
+
+test('contacts copied IN from HubSpot are never sent back: insert, update and delete are all ignored, HubSpot is not called', async () => {
+  const { hubspot, deps } = world();
+  const row = { id: 'h1', name: 'Copied Person', email: 'copied@example.com', source: 'hubspot', hubspot_contact_id: '555', hubspot_created_by_sync: false, sync_status: 'synced' };
+  assert.equal((await handleInquiryEvent(insert(row), deps)).action, 'ignored');
+  assert.equal((await handleInquiryEvent(update(row, { ...row, phone: '555-0100' }), deps)).action, 'ignored');
+  assert.equal((await handleInquiryEvent(del(row), deps)).action, 'ignored');
+  assert.equal(hubspot.calls.length, 0);
+});
+
+// ── HubSpot -> Supabase deletions ───────────────────────────────────────────
+
+const HOUR = 3_600_000;
+function linked() {
+  const w = world();
+  const cid = w.hubspot.seed({ email: 'gone@example.com' });
+  const row = w.db.add({ email: 'gone@example.com', hubspot_contact_id: cid, sync_status: 'synced', kmz_file_path: 'f.kmz' });
+  const other = w.db.add({ email: 'stay@example.com', hubspot_contact_id: w.hubspot.seed({ email: 'stay@example.com' }), sync_status: 'synced' });
+  return { ...w, cid, row, other };
+}
+const later = (w: { db: FakeDb }, ms: number) => { w.db.t += ms; };
+
+test('a contact deleted in HubSpot is first only MARKED; nothing is deleted straight away', async () => {
+  const w = linked();
+  w.hubspot.contacts.delete(w.cid);
+  const first = await reconcileDeletedContacts({ ...w.deps, now: () => w.db.t });
+  assert.equal(first.held, 1); assert.equal(first.deleted, 0);
+  assert.ok(w.db.rows.get(w.row.id)!.hubspot_missing_since);
+  assert.ok(w.db.rows.has(w.row.id));
+  assert.deepEqual(w.storage.removed, []);
+});
+
+test('after the waiting period the inquiry AND its file are deleted; other inquiries are untouched', async () => {
+  const w = linked();
+  const deps = { ...w.deps, now: () => w.db.t };
+  w.hubspot.contacts.delete(w.cid);
+  await reconcileDeletedContacts(deps);
+  later(w, 23 * HOUR);
+  assert.equal((await reconcileDeletedContacts(deps)).deleted, 0, 'still inside the 24 hour wait');
+  later(w, 2 * HOUR);
+  const out = await reconcileDeletedContacts(deps);
+  assert.equal(out.deleted, 1); assert.equal(out.filesRemoved, 1);
+  assert.ok(!w.db.rows.has(w.row.id)); assert.ok(w.db.rows.has(w.other.id));
+  assert.deepEqual(w.storage.removed, ['f.kmz']);
+});
+
+test('SAFETY: a contact restored from the HubSpot recycle bin clears the mark and nothing is deleted', async () => {
+  const w = linked();
+  const deps = { ...w.deps, now: () => w.db.t };
+  const props = w.hubspot.contacts.get(w.cid)!;
+  w.hubspot.contacts.delete(w.cid);
+  await reconcileDeletedContacts(deps);
+  w.hubspot.contacts.set(w.cid, props);
+  later(w, 30 * HOUR);
+  const out = await reconcileDeletedContacts(deps);
+  assert.equal(out.restored, 1); assert.equal(out.deleted, 0);
+  assert.equal(w.db.rows.get(w.row.id)!.hubspot_missing_since, null);
+});
+
+test('SAFETY: a merged contact (old id gone, same email still in HubSpot) is re-linked, never deleted', async () => {
+  const w = linked();
+  const deps = { ...w.deps, now: () => w.db.t };
+  w.hubspot.contacts.delete(w.cid);
+  const survivor = w.hubspot.seed({ email: 'gone@example.com' });
+  await reconcileDeletedContacts(deps);
+  later(w, 30 * HOUR);
+  const out = await reconcileDeletedContacts(deps);
+  assert.equal(out.relinked, 1); assert.equal(out.deleted, 0);
+  assert.equal(w.db.rows.get(w.row.id)!.hubspot_contact_id, survivor);
+});
+
+test('SAFETY: if HubSpot cannot be checked, nothing at all changes', async () => {
+  const w = linked();
+  const deps = { ...w.deps, now: () => w.db.t };
+  w.hubspot.contacts.delete(w.cid);
+  w.hubspot.failExistCheck = true;
+  await assert.rejects(reconcileDeletedContacts(deps));
+  assert.equal(w.db.rows.get(w.row.id)!.hubspot_missing_since ?? null, null);
+  assert.ok(w.db.rows.has(w.row.id));
+});
+
+test('SAFETY: if none of several linked contacts can be found (wrong account or token), nothing changes', async () => {
+  const w = world();
+  for (let i = 0; i < 3; i++) w.db.add({ email: `p${i}@example.com`, hubspot_contact_id: `9${i}`, sync_status: 'synced' });
+  const out = await reconcileDeletedContacts({ ...w.deps, now: () => w.db.t });
+  assert.match(out.note, /wrong HubSpot account/);
+  assert.equal(out.held + out.deleted, 0);
+});
+
+test('SAFETY: at most 5 inquiries are deleted in one run', async () => {
+  const w = world();
+  w.hubspot.seed({ email: 'keep@example.com' });
+  for (let i = 0; i < 8; i++) w.db.add({ email: `p${i}@example.com`, hubspot_contact_id: `7${i}`, sync_status: 'synced', hubspot_missing_since: new Date(w.db.t - 48 * HOUR).toISOString() });
+  const keep = [...w.hubspot.contacts.keys()][0];
+  w.db.add({ email: 'keep@example.com', hubspot_contact_id: keep, sync_status: 'synced' });
+  const out = await reconcileDeletedContacts({ ...w.deps, now: () => w.db.t });
+  assert.equal(out.deleted, 5);
+  assert.match(out.note, /more than 5/);
 });
 
 // ── mapping and helpers ─────────────────────────────────────────────────────

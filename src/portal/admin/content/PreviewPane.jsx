@@ -2,6 +2,8 @@
  * The live website preview. The site runs in a same-origin frame and is driven by postMessage:
  *   3XMAG_CMS_PREVIEW_UPDATE  every content change (drafts)
  *   3XMAG_CMS_NAVIGATE        open a page and scroll to a section
+ *   3XMAG_CMS_REVEAL         scroll to the words or picture of the box being edited
+ * and the frame answers with 3XMAG_PREVIEW_CLICK (what was clicked) so the editor can open that box.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -11,7 +13,7 @@ export const DEVICES = {
   mobile: { label: 'Mobile', width: 375, height: 812 },
 };
 
-export default function PreviewPane({ content, target, device, records }) {
+export default function PreviewPane({ content, target, device, records, onPick, reveal }) {
   const frameRef = useRef(null);
   const stageRef = useRef(null);
   const [stage, setStage] = useState({ width: 0, height: 0 });
@@ -20,6 +22,8 @@ export default function PreviewPane({ content, target, device, records }) {
   const contentRef = useRef(content);
   const targetRef = useRef(target);
   const recordsRef = useRef(records);
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
 
   const post = useCallback((message) => {
     frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
@@ -37,12 +41,15 @@ export default function PreviewPane({ content, target, device, records }) {
   useEffect(() => { recordsRef.current = records; sendRecords(); }, [recordsKey, sendRecords]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { contentRef.current = content; sendContent(); }, [content, sendContent]);
+  // scroll the page to the item of the box being edited
+  useEffect(() => { if (reveal) post({ type: '3XMAG_CMS_REVEAL', kind: reveal.kind, value: reveal.value, within: reveal.within }); }, [reveal, post]);
   useEffect(() => { targetRef.current = target; sendTarget(); }, [target, sendTarget]);
 
   useEffect(() => {
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
       if (e.data?.type === '3XMAG_PREVIEW_READY') { sendContent(); sendRecords(); sendTarget(); }
+      if (e.data?.type === '3XMAG_PREVIEW_CLICK') pickRef.current?.(e.data);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);

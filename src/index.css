@@ -2,13 +2,16 @@
 
 :root {
   /* === Core Palette — Black/White/Gray only === */
-  --bg-void:    #111111 ;
-  --bg-dark:    #101010;
-  --bg-surface: #111111;
+  --bg-void:    #080808;
+  --bg-dark:    #080808;
+  --bg-surface: #080808;
   --bg-raised:  #181818;
   --bg-muted:   #222222;
 
-  /* === Text === */
+  /* A line break typed in the Website Content editor shows as a line break on the page. */
+h1, h2, h3, h4, h5, p, li, figcaption, blockquote { white-space: pre-line; }
+
+/* === Text === */
   --text-primary:   #ffffff;
   --text-secondary: #a0a0a0;
   --text-tertiary:  #555555;
@@ -20,6 +23,7 @@
 
   /* === Borders === */
   --border-color:   rgba(255, 255, 255, 0.08);
+  --section-line:   rgba(255, 255, 255, 0.04); /* between whole sections: fainter than a card or list border */
   --border-strong:  rgba(255, 255, 255, 0.15);
   --border-hover:   rgba(255, 255, 255, 0.25);
 
@@ -226,7 +230,7 @@ img {
 
 .section-title {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
   font-weight: 900;
   color: var(--text-primary);
   text-transform: uppercase;
@@ -245,7 +249,7 @@ img {
 }
 
 .section-header {
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 }
 .section-header.text-center .section-subtitle {
   margin: 0 auto;

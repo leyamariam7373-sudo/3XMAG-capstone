@@ -1,8 +1,8 @@
 /**
- * backends/supabase/content.js: website text and images (tables `site_content`, `content_revisions`).
+ * backends/supabase/content.js: website text and images (tables `website_content`, `website_content_history`).
  * See backends/README.md for the contract.
  *
- * Note: CMS photos are currently stored INSIDE `site_content` rows as inline (base64) data URLs, not as
+ * Note: CMS photos are currently stored INSIDE `website_content` rows as inline (base64) data URLs, not as
  * files in storage, so exporting these tables carries every image with it.
  */
 
@@ -17,7 +17,7 @@ const TAG = '[backend:content]';
 export const getSiteContent = async () => {
   if (!isSupabaseConfigured || !supabase) return null;
   try {
-    const { data, error } = await supabase.from('site_content').select('*');
+    const { data, error } = await supabase.from('website_content').select('*');
     if (error) {
       console.warn(TAG, 'getSiteContent notice:', error.message);
       return null;
@@ -65,14 +65,14 @@ export const publishSiteContent = async (allContent, author = 'Super Admin') => 
     });
 
     if (rows.length > 0) {
-      const { error: upsertErr } = await supabase.from('site_content').upsert(rows, { onConflict: 'key' });
+      const { error: upsertErr } = await supabase.from('website_content').upsert(rows, { onConflict: 'key' });
       if (upsertErr) {
         console.warn(TAG, 'publishSiteContent upsert failed:', upsertErr.message);
         return false;
       }
 
       // Snapshot for the revision history
-      await supabase.from('content_revisions').insert([{
+      await supabase.from('website_content_history').insert([{
         author,
         revision_summary: `Published ${rows.length} website content keys`,
         snapshot: allContent,

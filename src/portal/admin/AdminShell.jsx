@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { LayoutDashboard, Map as MapIcon, Globe, ArrowLeft, Menu, X, ChevronRight, LogOut } from 'lucide-react';
 import '../portalStyles.css';
 
@@ -9,7 +9,14 @@ const NAV_ITEMS = [
 ];
 
 export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, userEmail, onSignOut, children }) {
+  // The menu stays out of the way. Hovering the button shows it; a click keeps it open until a page is picked or the
+  // page is clicked.
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const leaveTimer = useRef(null);
+  const hoverOn = () => { clearTimeout(leaveTimer.current); setHovering(true); };
+  const hoverOff = () => { clearTimeout(leaveTimer.current); leaveTimer.current = setTimeout(() => setHovering(false), 250); };
+  const menuShown = mobileMenuOpen || hovering;
   const currentTabObj = NAV_ITEMS.find((i) => i.id === currentTab) || NAV_ITEMS[0];
 
   return (
@@ -19,7 +26,10 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, us
           <button
             className="p-btn p-btn-secondary p-btn-sm"
             style={{ display: 'inline-flex' }}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setHovering(false); }}
+            onMouseEnter={hoverOn}
+            onMouseLeave={hoverOff}
+            aria-expanded={menuShown}
             title="Toggle Menu"
           >
             {mobileMenuOpen ? <X size={14} /> : <Menu size={14} />}
@@ -51,7 +61,8 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, us
       </header>
 
       <div className="portal-shell-body">
-        <aside className={`portal-sidebar ${mobileMenuOpen ? 'open' : ''}`}>
+        {mobileMenuOpen && <div className="portal-sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />}
+        <aside className={`portal-sidebar ${menuShown ? 'open' : ''}`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
           <div>
             <nav className="portal-sidebar-nav">
               {NAV_ITEMS.map((item) => {
@@ -60,7 +71,7 @@ export default function AdminShell({ currentTab, onSelectTab, onNavigateHome, us
                 return (
                   <button
                     key={item.id}
-                    onClick={() => { onSelectTab(item.id); setMobileMenuOpen(false); }}
+                    onClick={() => { onSelectTab(item.id); setMobileMenuOpen(false); setHovering(false); }}
                     className={`portal-nav-item${isActive ? ' active' : ''}`}
                   >
                     <Icon size={14} />

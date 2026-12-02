@@ -51,7 +51,7 @@ const write = async (run) => {
 export const getProjects = async () => {
   if (!isSupabaseConfigured || !supabase) return null;
   try {
-    const { data, error } = await supabase.from('projects').select('*').order('updated_at', { ascending: false });
+    const { data, error } = await supabase.from('map_projects').select('*').order('updated_at', { ascending: false });
     if (error) { console.warn(TAG, 'read notice:', error.message); return null; }
     return (data || []).map(fromRow);
   } catch (err) { console.warn(TAG, 'read exception:', err); return null; }
@@ -60,10 +60,10 @@ export const getProjects = async () => {
 /** Public: active projects only. */
 export const getPublishedProjects = async () => readPublic('public_projects');
 
-export const saveProject = async (project) => write(() => supabase.from('projects').upsert(toRow(project), { onConflict: 'id' }).select().single());
+export const saveProject = async (project) => write(() => supabase.from('map_projects').upsert(toRow(project), { onConflict: 'id' }).select().single());
 
 export const deleteProject = async (id) => write(async () => {
-  const { data, error } = await supabase.from('projects').delete().eq('id', id).select('id');
+  const { data, error } = await supabase.from('map_projects').delete().eq('id', id).select('id');
   if (error) return { error };
   if (!data?.length) return { error: { code: 'PGRST116', message: 'nothing deleted' } };
   return { data: null };

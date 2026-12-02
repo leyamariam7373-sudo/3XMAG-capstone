@@ -12,12 +12,12 @@ Conventions every function follows:
 
 | Module | Export | Returns |
 |---|---|---|
-| `projects` | `getProjects()` | admin: every project (map pin, details and case study), hidden ones included, or `null` |
+| `map_projects` | `getProjects()` | admin: every project (map pin, details and case study), hidden ones included, or `null` |
 | | `getPublishedProjects()` | public, active projects only: `{ status: 'ok', items }`, `{ status: 'unavailable' }` (not set up) or `{ status: 'error' }` |
 | | `saveProject(project)` | `{ ok, record?, error? }`: insert or update; `state` is `draft`, `active` or `archived` |
 | | `deleteProject(id)` | `{ ok, error? }`: permanent |
 | `caseStudies` | `getPublishedCaseStudies()` | public: the case studies of active projects, same shape as `getPublishedProjects()` |
-| `categories` | `getCategories()` | `Array<{id,name,color}> \| null` |
+| `project_categories` | `getCategories()` | `Array<{id,name,color}> \| null` |
 | | `saveCategory(category)` | `boolean` |
 | | `setCategoryColor(id, color)` | `boolean` |
 | `content` | `getSiteContent()` | `{ [section]: { [key]: {label,type,draft,published,alt} } } \| null` |
@@ -25,7 +25,7 @@ Conventions every function follows:
 | `storage` | `STORAGE_BUCKETS` | `{ INQUIRY_FILES, SITE_IMAGES }` (bucket names) |
 | | `uploadFile(bucket, path, file, options?)` | `{ path, publicUrl } \| null` |
 | | `getFileUrl(bucket, path)` | `string` |
-| `inquiries` | `add(entry)` | `{ success, inquiry?, duplicate?, error? }` (idempotent on the entry's `id`, a UUID) |
+| `contact_inquiries` | `add(entry)` | `{ success, inquiry?, duplicate?, error? }` (idempotent on the entry's `id`, a UUID) |
 | `health` | `getInquirySyncHealth()` | `{ total, linked, unlinked, stalled }`, **no personal data**, or `null` |
 | `changeFeed` | `subscribeToWebsiteChanges({projects?, site_content?, categories?})` | `unsubscribe()` function (no-op if unsupported) |
 | `auth` | `authAvailable` | `boolean` |

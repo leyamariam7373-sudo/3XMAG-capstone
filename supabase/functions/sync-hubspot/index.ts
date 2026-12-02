@@ -1,7 +1,7 @@
 // supabase/functions/sync-hubspot/index.ts: HTTP entry point (Deno / Supabase Edge Function).
 //
-// Called by a Supabase Database Webhook on every INSERT / UPDATE / DELETE of public.inquiries
-// (see supabase/sql/4_hubspot_webhook.sql and docs/MIGRATING.md), and by a scheduled retry.
+// Called by a Supabase Database Webhook on every INSERT / UPDATE / DELETE of public.contact_inquiries
+// (see supabase/sql/3_hubspot_connection.sql and docs/MIGRATING.md), and by a scheduled retry.
 //
 // Request body (sent by the webhook):  { type, table, schema, record, old_record }
 // Scheduled retry:                      { "type": "RETRY" }
@@ -17,13 +17,15 @@
 //   HUBSPOT_TASK_OWNER_ID           optional  HubSpot owner id the follow-up task is assigned to
 //   HUBSPOT_TASK_DUE_DAYS           optional  task due N days after submission, at 10:00 America/Toronto
 //   HUBSPOT_MAX_ATTEMPTS            optional  automatic attempts before "requires attention" (default 5)
+//   HUBSPOT_DELETE_FROM_SUPABASE    optional  "true" = a contact deleted in HubSpot also deletes its inquiry and file here (off by default)
+//   HUBSPOT_DELETE_GRACE_HOURS      optional  how long a contact must stay missing before anything is deleted (default 24)
 //   ALERT_WEBHOOK_URL               optional  Slack/Teams/Chat incoming-webhook URL for the one-time "needs attention" alert
 //   (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically)
 //
 // Logging: only ids and actions. Never emails or message text.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { handleInquiryEvent, retryDue, sanitize, type Db, type Deps, type Inquiry, type Storage, type WebhookPayload } from './core.ts';
+import { handleInquiryEvent, reconcileDeletedContacts, retryDue, sanitize, type Db, type Deps, type Inquiry, type Storage, type WebhookPayload } from './core.ts';
 import { createHubSpotApi } from './hubspot.ts';
 
 const BUCKET = 'inquiry-files';
@@ -56,13 +58,13 @@ Deno.serve(async (req) => {
 
   const db: Db = {
     async getInquiry(id) {
-      const { data, error } = await admin.from('inquiries').select('*').eq('id', id).maybeSingle();
+      const { data, error } = await admin.from('contact_inquiries').select('*').eq('id', id).maybeSingle();
       if (error) throw new Error('database read failed');
       return (data as Inquiry) ?? null;
     },
     async patch(id, fields) {
       // undefined values are dropped by JSON; null clears a column
-      const { error } = await admin.from('inquiries').update(fields).eq('id', id);
+      const { error } = await admin.from('contact_inquiries').update(fields).eq('id', id);
       if (error) throw new Error('database write failed');
     },
     async claim(id, force) {
@@ -76,13 +78,23 @@ Deno.serve(async (req) => {
       return (data as Inquiry[]) ?? [];
     },
     async countOtherInquiriesForContact(contactId, excludeId) {
-      const { count, error } = await admin.from('inquiries').select('id', { count: 'exact', head: true })
+      const { count, error } = await admin.from('contact_inquiries').select('id', { count: 'exact', head: true })
         .eq('hubspot_contact_id', contactId).neq('id', excludeId);
       if (error) throw new Error('database read failed');
       return count ?? 0;
     },
+    async listLinkedInquiries() {
+      const { data, error } = await admin.from('contact_inquiries')
+        .select('id, email, hubspot_contact_id, hubspot_missing_since, kmz_file_path').not('hubspot_contact_id', 'is', null);
+      if (error) throw new Error('database read failed');
+      return data ?? [];
+    },
+    async deleteInquiry(id) {
+      const { error } = await admin.from('contact_inquiries').delete().eq('id', id);
+      if (error) throw new Error('database delete failed');
+    },
     async contactCreatedBySync(contactId) {
-      const { count, error } = await admin.from('inquiries').select('id', { count: 'exact', head: true })
+      const { count, error } = await admin.from('contact_inquiries').select('id', { count: 'exact', head: true })
         .eq('hubspot_contact_id', contactId).eq('hubspot_created_by_sync', true);
       if (error) throw new Error('database read failed');
       return (count ?? 0) > 0;
@@ -121,7 +133,18 @@ Deno.serve(async (req) => {
     if ((payload as { type?: string }).type === 'RETRY') {
       const result = await retryDue(deps);
       console.log(JSON.stringify({ event: 'retry', ...result }));
-      return json({ ok: true, ...result });
+      // OPTIONAL and off by default: deletions that start in HubSpot (see reconcileDeletedContacts)
+      let deletions: unknown;
+      if (Deno.env.get('HUBSPOT_DELETE_FROM_SUPABASE') === 'true') {
+        try {
+          deletions = await reconcileDeletedContacts(deps, { graceHours: Number(Deno.env.get('HUBSPOT_DELETE_GRACE_HOURS')) || 24 });
+          console.log(JSON.stringify({ event: 'reconcile_deletions', ...(deletions as object) }));
+        } catch (err) {
+          deletions = { error: 'check failed, nothing was changed' };
+          console.log(JSON.stringify({ event: 'reconcile_failed', error: sanitize((err as Error)?.message) }));
+        }
+      }
+      return json({ ok: true, ...result, deletions });
     }
     const out = await handleInquiryEvent(payload, deps);
     console.log(JSON.stringify({ event: 'sync', type: payload.type, id: payload.record?.id ?? payload.old_record?.id, ...out }));

@@ -9,12 +9,12 @@ import {
 } from './contentModel.js';
 
 const REQUIRED_IMAGES = [
-  'header.brand_logo_light', 'header.brand_logo_dark', 'home.hero.bg_image',
+  'header.brand_logo_light', 'home.hero.bg_image',
   'methods.uav_mag.photo',
   'industries.mining.photo', 'industries.defense.photo', 'industries.env.photo', 'industries.collab.photo',
   'hardware.drone.photo_main', 'hardware.drone.photo_frame', 'hardware.drone.photo_sensor', 'hardware.drone.photo_avionics',
   'about.feature_photo', 'about.sensor_photo', 'about.team1_photo', 'about.team2_photo', 'about.team3_photo',
-  'map.reference_photo', 'wizard.banner_photo', 'footer.secondary_logo', 'footer.cert_badge', 'footer.partner_badge',
+  'map.reference_photo', 'wizard.banner_photo', 'footer.cert_badge', 'footer.partner_badge',
 ];
 
 test('every required image is registered, in the initial content, and in a gallery filter', () => {
@@ -81,7 +81,7 @@ test('discard returns to the published value', () => {
   assert.equal(listChanges(c).length, 0);
 });
 
-test('empty values fall back to the default; optional slots stay empty', () => {
+test('nothing saved falls back to the default (a box left empty on purpose stays empty); optional slots stay empty', () => {
   const c = setDraft(buildInitialContent(), 'home.hero.title', '');
   assert.equal(readValue(c, 'home.hero.title', 'draft'), FIELDS['home.hero.title'].def);
   assert.equal(readValue(c, 'header.brand_logo_light', 'published'), '');

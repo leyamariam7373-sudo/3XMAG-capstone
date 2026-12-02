@@ -1,5 +1,5 @@
 /** Form controls of the content manager: one for images, one for text. */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UploadCloud, Trash2, ImageOff } from 'lucide-react';
 
 /**
@@ -8,12 +8,13 @@ import { UploadCloud, Trash2, ImageOff } from 'lucide-react';
  * when the box is left.
  */
 function useFilled(saved, original, save) {
-  const [emptied, setEmptied] = useState(false);
+  const blank = saved !== '' && saved.trim() === ''; // left empty on purpose (saved as blank space)
   return {
-    shown: saved !== '' ? saved : (emptied ? '' : original),
-    emptied: emptied && saved === '' && original !== '',
-    onChange: (e) => { setEmptied(e.target.value === ''); save(e.target.value === original ? '' : e.target.value); },
-    onBlur: () => setEmptied(false),
+    shown: saved === '' ? original : (blank ? '' : saved),
+    emptied: blank && original !== '',
+    // emptying a box that has built-in wording keeps it empty on the website; the original returns only on Restore
+    onChange: (e) => { const text = e.target.value; save(text === original ? '' : (text === '' && original !== '' ? ' ' : text)); },
+    onBlur: () => {},
   };
 }
 
@@ -94,12 +95,23 @@ export function ImageField({ field, item, onImageUpload, onAltChange, onReset, f
 export function TextField({ field, item, onChange }) {
   const value = item?.draft ?? '';
   const unpublished = item && item.draft !== item.published;
-  const multiline = field.type === 'richtext';
+  // Every box in every section wraps and can be dragged taller, and Enter starts a new line. Only web addresses stay on
+  // one line, because a line break would break the link.
+  const oneLine = field.key.endsWith('_url') || field.key.endsWith('.url');
+  const multiline = !oneLine || (field.def || '').length > 55;
   const id = `input-${field.key}`;
   const box = useFilled(value, field.def || '', (text) => onChange(field.section, field.key, text));
+  // A text box opens tall enough to show all its words, and grows as they are typed; it can still be dragged taller.
+  const areaRef = useRef(null);
+  const fit = () => { const el = areaRef.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; } };
+  useEffect(() => { fit(); }, [box.shown, multiline]);
+  useEffect(() => { window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit); }, []);
   const over = field.max && box.shown.length > field.max;
   // sized to the text
-  const rows = field.list ? Math.max(4, box.shown.split('\n').length + 1) : Math.min(7, Math.max(2, Math.ceil(box.shown.length / 70)));
+  // a short line of wording gets a one-line box (it grows when more lines are typed); longer texts open taller
+  // Every box is as small as its words need: one line, growing as lines are added or the words wrap.
+  const compact = true;
+  const rows = 1;
   // a short hint that used to sit greyed inside an optional box
   const hint = !field.def && field.suggestion && field.suggestion !== 'Optional' ? `${field.suggestion}.` : '';
 
@@ -107,27 +119,32 @@ export function TextField({ field, item, onChange }) {
     <div className="cms-text" id={`field-${field.key}`}>
       <div className="cms-field-head">
         <label className="p-label" htmlFor={id}>{field.label}</label>
-        {unpublished && <span className="cms-dot" title="Unpublished change">Draft</span>}
-      </div>
-      {multiline ? (
-        <textarea id={id} rows={rows} className="p-textarea" value={box.shown} onChange={box.onChange} onBlur={box.onBlur} />
-      ) : (
-        <input id={id} type="text" className="p-input" value={box.shown} onChange={box.onChange} onBlur={box.onBlur} />
-      )}
-      <div className="cms-field-foot">
-        <span className="cms-help">
-          {field.help}
-          {hint && ` ${hint}`}
-          {!field.def && !value && ' Optional: hidden on the website while empty.'}
-          {box.emptied && ' Left empty, the original text comes back.'}
-        </span>
-        <span className={`cms-help ${over ? 'is-over' : ''}`}>
-          {field.max ? `${box.shown.length} / ${field.max} recommended` : `${box.shown.length} characters`}
+        <span className={`cms-help cms-count ${over ? 'is-over' : ''}`}>
+          {unpublished && <span className="cms-dot" title="Unpublished change">Draft</span>}
+          {over && `${box.shown.length} / ${field.max}: too long`}
           {value !== '' && (
             <button type="button" className="cms-link" onClick={() => onChange(field.section, field.key, '')}>{field.def ? 'Restore original' : 'Clear'}</button>
           )}
         </span>
       </div>
+      {multiline ? (
+        <textarea
+          ref={areaRef} id={id} rows={rows} className={`p-textarea${compact ? ' is-compact' : ''}`} value={box.shown} onBlur={box.onBlur}
+          onChange={oneLine ? (e) => box.onChange({ target: { value: e.target.value.split('\n').join(' ') } }) : box.onChange}
+          onKeyDown={oneLine ? (e) => { if (e.key === 'Enter') e.preventDefault(); } : undefined}
+        />
+      ) : (
+        <input id={id} type="text" className="p-input" value={box.shown} onChange={box.onChange} onBlur={box.onBlur} />
+      )}
+      {(field.help || hint || (!field.def && !value)) && (
+        <div className="cms-field-foot">
+          <span className="cms-help">
+            {field.help}
+            {hint && ` ${hint}`}
+            {!field.def && !value && ' Optional: hidden on the website while empty.'}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

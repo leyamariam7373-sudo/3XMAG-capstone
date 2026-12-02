@@ -77,11 +77,12 @@ function wholeSite(options) {
 
 // Only visible after a click, on submit, on a failed 3D load, or in <head>. Each must still be read by the code.
 const AFTER_INTERACTION = new Set([
-  'header.cta_mobile', 'header.brand_logo_dark', // mobile menu
+  'header.cta_mobile', // mobile menu
   ...['mining', 'defense', 'env'].map((s) => `industries.${s}.nav_label`), // dropdown
   'wizard.success_title', 'wizard.success_message', // after submitting
   ...CHAPTER_IDS.flatMap((id) => ['eyebrow', 'title', 'description', 'insight', 'next'].map((p) => `hardware.chapter.${id}_${p}`)),
   'hardware.viewer.fallback_hero', 'hardware.viewer.fallback_surface', 'hardware.viewer.fallback_payload',
+  'hardware.viewer.fallback_response', 'hardware.viewer.fallback_targets', 'hardware.viewer.fallback_interpretation', // shown on their own steps
   ...Array.from({ length: TIMELINE_COUNT }, (_, i) => ['status', 'summary', 'team', 'client', 'outputs'].map((p) => `procedures.step${i + 1}_${p}`)).flat(),
   ...FIELD_LIST.filter((f) => f.key.startsWith('seo.')).map((f) => f.key), // document <head>
   ...FIELD_LIST.filter((f) => f.later).map((f) => f.key), // a form step, a message, an open window
@@ -93,7 +94,7 @@ const NOT_PRINTED = ['about.team_order'];
 
 test('every editable field is shown somewhere on the website', () => {
   const html = wholeSite({ content: markedContent() });
-  const wordmarks = wholeSite({ content: markedContent(['header.brand_logo_light', 'footer.secondary_logo', 'header.brand_name']) });
+  const wordmarks = wholeSite({ content: markedContent(['header.brand_logo_light', 'header.brand_name']) });
   const missing = FIELD_LIST.filter((f) => !AFTER_INTERACTION.has(f.key) && !WORDMARKS.includes(f.key) && !NOT_PRINTED.includes(f.key))
     .filter((f) => !html.includes(marker(f))).map((f) => f.key);
   assert.deepEqual(missing, []);
@@ -107,7 +108,7 @@ test('fields that only appear after an interaction are still read by the website
     'src/components/TimelineVisualizer.jsx', 'src/components/Seo.jsx',
   ].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   for (const needle of [
-    'header.cta_mobile', 'header.brand_logo_dark', '.nav_label', 'wizard.success_title', 'wizard.success_message',
+    'header.cta_mobile', '.nav_label', 'wizard.success_title', 'wizard.success_message',
     '_eyebrow`', '_title`', '_description`', '_insight`', '_next`', 'FALLBACK_KEYS', "k('status')", "k('summary')", "k('team')", "k('client')", '_outputs`',
     'seo.${known}.title', 'seo.${known}.description',
   ]) assert.ok(sources.includes(needle), `not read anywhere: ${needle}`);

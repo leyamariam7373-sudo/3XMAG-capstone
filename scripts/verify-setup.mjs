@@ -51,49 +51,49 @@ const uuid = () => crypto.randomUUID();
 async function main() {
   // 1. Reachability + public read of website data
   let r;
-  try { r = await anon('/rest/v1/categories?select=id'); } catch { fail('Supabase reachable', 'could not connect; check VITE_SUPABASE_URL'); return; }
+  try { r = await anon('/rest/v1/project_categories?select=id'); } catch { fail('Supabase reachable', 'could not connect; check VITE_SUPABASE_URL'); return; }
   if (r.status === 401) { fail('Supabase reachable', 'anon key rejected (HTTP 401); check VITE_SUPABASE_ANON_KEY'); return; }
   const cats = await json(r);
-  r.ok && Array.isArray(cats) ? pass('website tables exist; public can read categories', `${cats.length} categories`)
-    : fail('website tables exist; public can read categories', `HTTP ${r.status}; has supabase/sql/2_setup.sql been run?`);
-  const sc = await anon('/rest/v1/site_content?select=key&limit=1');
-  sc.ok ? pass('public can read site_content') : fail('public can read site_content', `HTTP ${sc.status}`);
+  r.ok && Array.isArray(cats) ? pass('website tables exist; public can read project_categories', `${cats.length} categories`)
+    : fail('website tables exist; public can read project_categories', `HTTP ${r.status}; has supabase/sql/1_setup.sql been run?`);
+  const sc = await anon('/rest/v1/website_content?select=key&limit=1');
+  sc.ok ? pass('public can read website_content') : fail('public can read website_content', `HTTP ${sc.status}`);
   // Projects and case studies: visitors receive the public fields of active projects, never the table itself.
   for (const fn of ['public_projects', 'public_case_studies']) {
     const rpc = await anon(`/rest/v1/rpc/${fn}`, { method: 'POST', body: '{}' });
-    rpc.ok ? pass(`public can read ${fn.replace('public_', '').replace('_', ' ')}`) : fail(`public can call ${fn}`, `HTTP ${rpc.status}; run supabase/sql/2_setup.sql`);
+    rpc.ok ? pass(`public can read ${fn.replace('public_', '').replace('_', ' ')}`) : fail(`public can call ${fn}`, `HTTP ${rpc.status}; run supabase/sql/1_setup.sql`);
   }
-  const direct = await anon('/rest/v1/projects?select=*&limit=1');
+  const direct = await anon('/rest/v1/map_projects?select=*&limit=1');
   const rowsSeen = direct.ok ? await json(direct) : [];
   Array.isArray(rowsSeen) && rowsSeen.length === 0
-    ? pass('public cannot read the projects table (drafts stay private)')
-    : fail('public cannot read the projects table', 'rows are visible with the public key; run supabase/sql/2_setup.sql');
+    ? pass('public cannot read the map_projects table (drafts stay private)')
+    : fail('public cannot read the map_projects table', 'rows are visible with the public key; run supabase/sql/1_setup.sql');
 
   // 2. Public key must NOT be able to write website tables
   const probe = `verify-setup-${crypto.randomBytes(4).toString('hex')}`;
-  const w = await anon('/rest/v1/projects', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: probe, title: 'verify-setup', method: 'x' }) });
+  const w = await anon('/rest/v1/map_projects', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: probe, title: 'verify-setup', method: 'x' }) });
   if (w.ok) {
-    fail('public key cannot WRITE projects', 'the write SUCCEEDED, so row-level security is too open. Re-run supabase/sql/2_setup.sql.');
-    const del = SERVICE ? await svc(`/rest/v1/projects?id=eq.${probe}`, { method: 'DELETE' }) : await anon(`/rest/v1/projects?id=eq.${probe}`, { method: 'DELETE' });
+    fail('public key cannot WRITE projects', 'the write SUCCEEDED, so row-level security is too open. Re-run supabase/sql/1_setup.sql.');
+    const del = SERVICE ? await svc(`/rest/v1/map_projects?id=eq.${probe}`, { method: 'DELETE' }) : await anon(`/rest/v1/map_projects?id=eq.${probe}`, { method: 'DELETE' });
     del.ok ? info('clean-up', 'removed the test project row') : warn('clean-up', `delete project id ${probe} manually`);
-  } else pass('public key cannot write projects', `blocked (HTTP ${w.status})`);
+  } else pass('public key cannot write map_projects', `blocked (HTTP ${w.status})`);
 
   // 3. The inquiries table
-  const shape = await anon('/rest/v1/inquiries?select=id,kmz_file_path,kmz_public_url,hubspot_contact_id&limit=1');
+  const shape = await anon('/rest/v1/contact_inquiries?select=id,kmz_file_path,kmz_public_url,hubspot_contact_id&limit=1');
   if (shape.status === 404 || shape.status === 400) {
-    fail('inquiries table has the new shape', `HTTP ${shape.status}; run supabase/sql/2_setup.sql`);
+    fail('contact_inquiries table has the new shape', `HTTP ${shape.status}; run supabase/sql/1_setup.sql`);
   } else {
     const rows = await json(shape);
     (Array.isArray(rows) && rows.length === 0) || !shape.ok
-      ? pass('inquiries table exists and the public key cannot read it')
-      : fail('the public key cannot read inquiries', 'inquiry rows were returned: personal data is exposed');
+      ? pass('contact_inquiries table exists and the public key cannot read it')
+      : fail('the public key cannot read contact_inquiries', 'inquiry rows were returned: personal data is exposed');
   }
 
   const health = await anon('/rest/v1/rpc/inquiry_sync_health', { method: 'POST', body: '{}' });
   const hj = await json(health);
   health.ok && hj && typeof hj.total === 'number' && 'synced' in hj && 'requiresAttention' in hj && 'followupsQueued' in hj
     ? pass('dashboard health function works', `${hj.total} inquiries: ${hj.synced} synced, ${hj.failed} failed, ${hj.requiresAttention} need attention, ${hj.stalled} stalled, ${hj.followupsQueued} follow-ups queued`)
-    : fail('dashboard health function works', `HTTP ${health.status}; run supabase/sql/2_setup.sql`);
+    : fail('dashboard health function works', `HTTP ${health.status}; run supabase/sql/1_setup.sql`);
 
   // 4. The public file bucket: listable by nobody, writable only in the allowed way
   const listed = await anon('/storage/v1/object/list/inquiry-files', { method: 'POST', body: JSON.stringify({ prefix: '', limit: 5 }) });
@@ -106,7 +106,7 @@ async function main() {
   const oldRows = await json(oldList);
   !oldList.ok || (Array.isArray(oldRows) && oldRows.length === 0)
     ? pass('the old inquiry-attachments bucket is closed (or does not exist)')
-    : fail('the old inquiry-attachments bucket is still listable', 'run supabase/sql/2_setup.sql (it makes that bucket private)');
+    : fail('the old inquiry-attachments bucket is still listable', 'run supabase/sql/1_setup.sql (it makes that bucket private)');
 
   if (SERVICE) {
     const upload = (name, body = 'x') => anon(`/storage/v1/object/inquiry-files/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });
@@ -138,18 +138,18 @@ async function main() {
     const id = uuid();
     const email = `verify-setup-${id.slice(0, 8)}@example.com`;
     const good = { id, name: 'Verify Setup', email, notes: 'automated setup check' };
-    const ins = await anon('/rest/v1/inquiries', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(good) });
+    const ins = await anon('/rest/v1/contact_inquiries', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(good) });
     if (!ins.ok) fail('a visitor can submit an inquiry', `HTTP ${ins.status}: ${(await ins.text()).slice(0, 140)}`);
     else {
       pass('a visitor can submit an inquiry');
-      const read = await json(await anon(`/rest/v1/inquiries?id=eq.${id}&select=email`));
+      const read = await json(await anon(`/rest/v1/contact_inquiries?id=eq.${id}&select=email`));
       Array.isArray(read) && read.length === 0 ? pass('the public key CANNOT read inquiries back (privacy)') : fail('the public key CANNOT read inquiries back', 'the row was readable');
 
       // Is the database webhook connected, and is HubSpot reachable from the function?
       let state = null;
       for (let i = 0; i < 10 && state?.sync_status !== 'synced'; i++) {
         await sleep(2500);
-        const row = await json(await svc(`/rest/v1/inquiries?id=eq.${id}&select=hubspot_contact_id,hubspot_note_id,sync_status,sync_attempts,sync_error,followup_status,company_status`));
+        const row = await json(await svc(`/rest/v1/contact_inquiries?id=eq.${id}&select=hubspot_contact_id,hubspot_note_id,sync_status,sync_attempts,sync_error,followup_status,company_status`));
         state = row?.[0] || null;
         if (state?.sync_status === 'requires_attention') break;
       }
@@ -159,28 +159,28 @@ async function main() {
             state?.sync_error || 'the database webhook is not connected, a secret is missing, or the HubSpot token lacks a scope (docs/MIGRATING.md)');
 
       // Deleting the row should (via the webhook) delete the contact the sync created.
-      const del = await svc(`/rest/v1/inquiries?id=eq.${id}`, { method: 'DELETE' });
+      const del = await svc(`/rest/v1/contact_inquiries?id=eq.${id}`, { method: 'DELETE' });
       del.ok ? info('clean-up', 'removed the test inquiry (the webhook removes its HubSpot contact)') : warn('clean-up', `delete inquiry ${id} manually`);
     }
 
-    const bad = await anon('/rest/v1/inquiries', { method: 'POST', body: JSON.stringify({ id: uuid(), name: 'x', email: 'not-an-email' }) });
+    const bad = await anon('/rest/v1/contact_inquiries', { method: 'POST', body: JSON.stringify({ id: uuid(), name: 'x', email: 'not-an-email' }) });
     if (bad.ok) fail('malformed inquiries are rejected by the database', 'an invalid email was accepted');
     else pass('malformed inquiries are rejected by the database', `HTTP ${bad.status}`);
 
     const forgedId = uuid();
-    const forged = await anon('/rest/v1/inquiries', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: forgedId, name: 'Forged', email: 'forged@example.com', hubspot_contact_id: '1', hubspot_created_by_sync: true }) });
-    if (forged.ok) { fail('a visitor cannot pre-fill the HubSpot link columns', 'a forged link was accepted'); await svc(`/rest/v1/inquiries?id=eq.${forgedId}`, { method: 'DELETE' }); }
+    const forged = await anon('/rest/v1/contact_inquiries', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: forgedId, name: 'Forged', email: 'forged@example.com', hubspot_contact_id: '1', hubspot_created_by_sync: true }) });
+    if (forged.ok) { fail('a visitor cannot pre-fill the HubSpot link columns', 'a forged link was accepted'); await svc(`/rest/v1/contact_inquiries?id=eq.${forgedId}`, { method: 'DELETE' }); }
     else pass('a visitor cannot pre-fill the HubSpot link columns', `HTTP ${forged.status}`);
 
     const forgedSyncId = uuid();
-    const forgedSync = await anon('/rest/v1/inquiries', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: forgedSyncId, name: 'Forged', email: 'forged2@example.com', sync_status: 'synced', hubspot_note_id: 'x' }) });
-    if (forgedSync.ok) { fail('a visitor cannot pre-fill the sync status or note id', 'a forged "synced" row was accepted: it would never reach HubSpot'); await svc(`/rest/v1/inquiries?id=eq.${forgedSyncId}`, { method: 'DELETE' }); }
+    const forgedSync = await anon('/rest/v1/contact_inquiries', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: forgedSyncId, name: 'Forged', email: 'forged2@example.com', sync_status: 'synced', hubspot_note_id: 'x' }) });
+    if (forgedSync.ok) { fail('a visitor cannot pre-fill the sync status or note id', 'a forged "synced" row was accepted: it would never reach HubSpot'); await svc(`/rest/v1/contact_inquiries?id=eq.${forgedSyncId}`, { method: 'DELETE' }); }
     else pass('a visitor cannot pre-fill the sync status or note id', `HTTP ${forgedSync.status}`);
 
     const claim = await anon('/rest/v1/rpc/claim_due_inquiries', { method: 'POST', body: JSON.stringify({ p_limit: 1 }) });
     claim.ok ? fail('the public key cannot call the claim functions', 'claim_due_inquiries is callable by anyone') : pass('the public key cannot call the claim functions', `HTTP ${claim.status}`);
 
-    const badPath = await anon('/rest/v1/inquiries', { method: 'POST', body: JSON.stringify({ id: uuid(), name: 'x', email: 'x@example.com', kmz_file_path: '../../etc/passwd' }) });
+    const badPath = await anon('/rest/v1/contact_inquiries', { method: 'POST', body: JSON.stringify({ id: uuid(), name: 'x', email: 'x@example.com', kmz_file_path: '../../etc/passwd' }) });
     badPath.ok ? fail('file paths are validated by the database', 'a hostile path was accepted') : pass('file paths are validated by the database', `HTTP ${badPath.status}`);
   } else {
     warn('inquiry tests skipped', 'set SUPABASE_SERVICE_ROLE_KEY to run them (submit, privacy, validation, forged links, end-to-end HubSpot link)');

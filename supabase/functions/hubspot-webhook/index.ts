@@ -41,12 +41,12 @@ Deno.serve(async (req) => {
   try {
     const result = await handleContactDeletions(events, {
       async findByHubspotId(contactId) {
-        const { data, error } = await admin.from('inquiries').select('id, kmz_file_path').eq('hubspot_contact_id', contactId);
+        const { data, error } = await admin.from('contact_inquiries').select('id, kmz_file_path').eq('hubspot_contact_id', contactId);
         if (error) throw new Error('database read failed');
         return data ?? [];
       },
       async deleteRows(ids) {
-        const { data, error } = await admin.from('inquiries').delete().in('id', ids).select('id');
+        const { data, error } = await admin.from('contact_inquiries').delete().in('id', ids).select('id');
         if (error) throw new Error('database delete failed');
         return data?.length ?? 0;
       },

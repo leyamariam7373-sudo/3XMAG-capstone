@@ -1,6 +1,6 @@
-// core.ts: keeps HubSpot in step with the `inquiries` table (pure logic: no Deno, network or database imports).
+// core.ts: keeps HubSpot in step with the `contact_inquiries` table (pure logic: no Deno, network or database imports).
 //
-// A Supabase Database Webhook calls the function on every INSERT / UPDATE / DELETE of public.inquiries, and a scheduled
+// A Supabase Database Webhook calls the function on every INSERT / UPDATE / DELETE of public.contact_inquiries, and a scheduled
 // call ({type:'RETRY'}) picks up anything that failed. Per inquiry the sync does, in order, saving each HubSpot id as soon
 // as it exists (so a retry resumes and never duplicates):
 //   1. contact   matched by email; an existing contact is only ever FILLED where blank, never overwritten;
@@ -56,6 +56,10 @@ export type Inquiry = {
   followup_status?: string | null;
   sync_status?: string | null;
   sync_attempts?: number | null;
+  /** 'website' (the contact form) or 'hubspot' (copied in FROM HubSpot: never sent back) */
+  source?: string | null;
+  /** set when HubSpot stops reporting the linked contact; cleared if it comes back (see reconcileDeletedContacts) */
+  hubspot_missing_since?: string | null;
 };
 
 export type WebhookPayload = {
@@ -94,6 +98,8 @@ export interface HubSpotApi {
   deleteNote(id: string): Promise<void>;
   createTask(args: { subject: string; body: string; dueIso: string; ownerId: string; contactId: string; companyId?: string }): Promise<{ id: string }>;
   deleteTask(id: string): Promise<void>;
+  /** Of these contact ids (at most 100), the ones HubSpot still has (not deleted / archived). Throws on any failure. */
+  contactsExist(ids: string[]): Promise<Set<string>>;
 }
 
 export interface Db {
@@ -110,7 +116,12 @@ export interface Db {
   countOtherInquiriesForContact(contactId: string, excludeId: string): Promise<number>;
   /** true if any inquiry linked to this contact is flagged as created by this sync */
   contactCreatedBySync(contactId: string): Promise<boolean>;
+  /** every inquiry that is linked to a HubSpot contact */
+  listLinkedInquiries(): Promise<LinkedInquiry[]>;
+  deleteInquiry(id: string): Promise<void>;
 }
+
+export type LinkedInquiry = { id: string; email: string; hubspot_contact_id: string; hubspot_missing_since?: string | null; kmz_file_path?: string | null };
 
 export interface Storage {
   removeFile(path: string): Promise<void>;
@@ -549,13 +560,63 @@ async function onDelete(old: Partial<Inquiry> | null | undefined, deps: Deps): P
 }
 
 export async function handleInquiryEvent(payload: WebhookPayload, deps: Deps): Promise<Outcome> {
-  if (payload.table && payload.table !== 'inquiries') return { action: 'ignored', reason: 'other table' };
+  if (payload.table && !['contact_inquiries', 'inquiries'].includes(payload.table)) return { action: 'ignored', reason: 'other table' };
+  // Contacts copied IN from HubSpot are never sent back to HubSpot (no loops, no writes to HubSpot for them).
+  if (payload.record?.source === 'hubspot' || payload.old_record?.source === 'hubspot') return { action: 'ignored', reason: 'copied from HubSpot' };
   switch (payload.type) {
     case 'INSERT': return onInsert(payload.record ?? {}, deps);
     case 'UPDATE': return onUpdate(payload, deps);
     case 'DELETE': return onDelete(payload.old_record, deps);
     default: return { action: 'ignored', reason: 'unknown event type' };
   }
+}
+
+/**
+ * HubSpot -> Supabase deletions. When a contact has been deleted in HubSpot, delete the matching inquiry and its file here too.
+ * Deleting is permanent, so it is slow and careful:
+ *   - it only runs when the whole check of HubSpot succeeded (any failure changes nothing);
+ *   - a contact must stay missing for `graceHours` (default 24) before anything is deleted. If it comes back (restored from
+ *     HubSpot's recycle bin), the mark is cleared;
+ *   - a contact that vanished but whose email still exists in HubSpot (a merge) is re-linked, never deleted;
+ *   - if none of many linked contacts can be found, it assumes the wrong HubSpot account or token and changes nothing;
+ *   - at most `maxDeletes` inquiries per run.
+ * It only ever logs counts.
+ */
+export async function reconcileDeletedContacts(deps: Deps, opts: { graceHours?: number; maxDeletes?: number } = {}) {
+  const graceMs = (opts.graceHours ?? 24) * 3_600_000;
+  const maxDeletes = opts.maxDeletes ?? 5;
+  const now = (deps.now ?? Date.now)();
+  const out = { checked: 0, missing: 0, held: 0, restored: 0, relinked: 0, deleted: 0, filesRemoved: 0, note: '' };
+  const rows = await deps.db.listLinkedInquiries();
+  out.checked = rows.length;
+  if (!rows.length) return out;
+
+  const ids = [...new Set(rows.map((r) => r.hubspot_contact_id))];
+  const found = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) for (const id of await deps.hubspot.contactsExist(ids.slice(i, i + 100))) found.add(id);
+  if (ids.length > 2 && found.size === 0) { out.note = 'none of the linked contacts were found: wrong HubSpot account or token? nothing was changed'; return out; }
+
+  for (const row of rows) {
+    if (found.has(row.hubspot_contact_id)) {
+      if (row.hubspot_missing_since) { await deps.db.patch(row.id, { hubspot_missing_since: null }); out.restored++; }
+      continue;
+    }
+    out.missing++;
+    if (!row.hubspot_missing_since) { await deps.db.patch(row.id, { hubspot_missing_since: new Date(now).toISOString() }); out.held++; continue; }
+    if (now - Date.parse(row.hubspot_missing_since) < graceMs) { out.held++; continue; }
+
+    // the id is gone, but the same email still exists in HubSpot: most likely a merge. Keep the inquiry and follow the contact.
+    const same = row.email ? await deps.hubspot.findContactByEmail(row.email) : null;
+    if (same) { await deps.db.patch(row.id, { hubspot_contact_id: same.id, hubspot_missing_since: null }); out.relinked++; continue; }
+
+    if (out.deleted >= maxDeletes) { out.note = `more than ${maxDeletes} deletions are waiting; the rest are handled in the next run`; continue; }
+    if (row.kmz_file_path) {
+      try { await deps.storage.removeFile(row.kmz_file_path); out.filesRemoved++; } catch { continue; } // keep the row until its file can go
+    }
+    await deps.db.deleteInquiry(row.id);
+    out.deleted++;
+  }
+  return out;
 }
 
 /** Scheduled safety net (webhooks do not retry): process everything that is due, honouring backoff and locks. */

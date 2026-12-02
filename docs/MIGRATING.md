@@ -35,13 +35,13 @@ Supabase Dashboard -> **SQL Editor**. Paste and run each file in `supabase/sql/`
 
 | File | What it does |
 |---|---|
-| `1_reset.sql` | **Only to start again** on a project that already has data. Copies every table into a private `backup_...` schema, then removes them. Does nothing until you change `'no'` to `'yes'` at the top. |
-| `2_setup.sql` | Creates the tables, security rules and file stores. Safe to run again. |
-| `3_content.sql` | Loads the categories and the three projects with their case studies, and copies back uploaded website photos from the newest backup. Never overwrites. |
-| `4_hubspot_webhook.sql` | Connects HubSpot sync (step 7). Run it after deploying the function, and **again after every reset**. |
+| `1_setup.sql` | Creates the tables, security rules and file stores. Safe to run again. |
+| `2_starter_content.sql` | Loads the four categories and the three projects with their case studies. Never overwrites. |
+| `3_hubspot_connection.sql` | Connects HubSpot sync (step 7). Run it after deploying the function. Replace its three placeholders first. |
+| `4_import_from_hubspot.sql` | **Optional.** Copies contacts that someone adds by hand in HubSpot into Supabase (read only; starts with a dry run). Needs a Vault secret named `hubspot` that holds the HubSpot token. |
 
-After a reset, also: deploy the function again (step 6) if it has changed, and in the browser you use for the admin, reload
-the page so it picks up the clean content.
+Internal tools for the original developers (database reset, a one-off table rename, backup look-ups) are in `supabase/sql/archive/`.
+A client setting up a new project does not need them.
 
 ### 2. Turn OFF public sign-ups  (required)
 Dashboard -> Authentication -> Sign In / Providers -> **Email** -> switch off **Allow new users to sign up**.
@@ -82,12 +82,12 @@ Keep the 64-character value in a password manager: you paste it into the webhook
 `npm install -g supabase` is not supported; always use `npx supabase ...`.
 
 ### 7. Connect the Database Webhook and the retry schedule
-**Easiest (does both): SQL Editor -> open `supabase/sql/4_hubspot_webhook.sql`**, replace its three placeholders
-(project URL, anon key, the webhook secret) and run it. It creates the webhook trigger on `inquiries` (INSERT, UPDATE, DELETE) and
+**Easiest (does both): SQL Editor -> open `supabase/sql/3_hubspot_connection.sql`**, replace its three placeholders
+(project URL, anon key, the webhook secret) and run it. It creates the webhook trigger on `contact_inquiries` (INSERT, UPDATE, DELETE) and
 the 5-minute retry. Do not commit the file with real values.
 
 **Or click it in the dashboard:** Database -> **Webhooks** -> **Create a new hook**
-- Name `sync_hubspot`, Table `inquiries`, Events: **Insert**, **Update**, **Delete**
+- Name `sync_hubspot`, Table `contact_inquiries`, Events: **Insert**, **Update**, **Delete**
 - Type: **Supabase Edge Functions**, Function `sync-hubspot`, Method `POST`
 - HTTP Headers: add `x-webhook-secret` with the value from step 6 (the Authorization header is added for you)
 - Confirm, then still run the retry part of that file (step 3 inside it).
@@ -115,7 +115,7 @@ node scripts/verify-setup.mjs
 node scripts/hubspot-check.mjs
 ```
 Every line should say PASS (WARN/INFO lines tell you what is still to do). Then submit one fictional inquiry (`test@example.com`,
-with a small KML file) on the website and confirm: the row is in `inquiries` with `sync_status = synced`, the contact is in HubSpot
+with a small KML file) on the website and confirm: the row is in `contact_inquiries` with `sync_status = synced`, the contact is in HubSpot
 the contact has one **note** with the file link, and the link opens the file.
 
 ### 10. Move existing content (only if the old project has real data)
@@ -151,6 +151,8 @@ Inquiries are deliberately not exported (they hold personal data and live on in 
 | `HUBSPOT_MAX_ATTEMPTS` | `supabase secrets` | no (default 5) | Automatic tries before "needs attention" | number |
 | `ALERT_WEBHOOK_URL` | `supabase secrets` | no | One alert per inquiry that needs a person (id + reason only, no personal data) | Slack / Teams / Chat incoming webhook |
 | `HUBSPOT_DELETE_EXISTING_CONTACTS` | `supabase secrets` | no (default off) | `true` = deleting an inquiry may delete a HubSpot contact that existed before the website | `true` / unset |
+| `HUBSPOT_DELETE_FROM_SUPABASE` | `supabase secrets` | no (default off) | `true` = a contact deleted in HubSpot also deletes its inquiry and uploaded file in Supabase, after the waiting period below | `true` / unset |
+| `HUBSPOT_DELETE_GRACE_HOURS` | `supabase secrets` | no (default 24) | How long a contact must stay missing in HubSpot before its inquiry is deleted (the time to restore a mistake) | number |
 | `HUBSPOT_WEBHOOK_URL` | `supabase secrets` | no | Only if HubSpot calls a custom domain for `hubspot-webhook` | the exact URL you gave HubSpot |
 
 ## Windows tips

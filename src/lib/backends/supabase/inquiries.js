@@ -1,5 +1,5 @@
 /**
- * backends/supabase/inquiries.js: saves a website inquiry (table `inquiries`).
+ * backends/supabase/inquiries.js: saves a website inquiry (table `contact_inquiries`).
  *
  * The website only CAPTURES inquiries. Copying them to HubSpot is done server-side by a Database Webhook that calls the
  * `sync-hubspot` Edge Function, so there is nothing to trigger from the browser. Reading and following up on inquiries
@@ -11,7 +11,7 @@
 
 import { supabase } from '../../supabase';
 
-const TABLE = 'inquiries';
+const TABLE = 'contact_inquiries';
 
 /**
  * Convert a camelCase entry (as built by AppContext) to the table's snake_case row.

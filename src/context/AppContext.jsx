@@ -107,10 +107,43 @@ export const AppProvider = ({ children }) => {
       }, corrections ? 700 : 120);
     };
 
+    // Scroll to the words or picture of the box being edited, and mark them briefly. The page may still be drawing after
+    // a route change, so the item is looked for a few times.
+    const plain = (s) => String(s || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const pathOf = (u) => { if (!u) return ''; if (u.startsWith('data:')) return u; try { return decodeURIComponent(new URL(u, window.location.origin).pathname); } catch { return u; } };
+    const findItem = ({ kind, value, within }) => {
+      const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      // the same words can appear in several places (the menu button and the bottom banner): look in the part being edited first
+      const part = within && within !== 'top' ? document.getElementById(within) : null;
+      const all = [...(part || document.body).querySelectorAll('*')];
+      if (part && !all.length) return null;
+      if (kind === 'image') {
+        const want = pathOf(value);
+        return all.find((el) => shown(el) && ((el.tagName === 'IMG' && pathOf(el.currentSrc || el.src) === want) || (getComputedStyle(el).backgroundImage || '').includes(want)));
+      }
+      const want = plain(value);
+      if (want.length < 2) return null;
+      const smallest = (list) => list.sort((a, b) => a.textContent.length - b.textContent.length)[0];
+      const same = all.filter((el) => shown(el) && plain(el.textContent) === want);
+      if (same.length) return smallest(same);
+      return smallest(all.filter((el) => shown(el) && el.textContent.length < 3000 && plain(el.textContent).includes(want)));
+    };
+    const revealItem = (request, attempt) => {
+      const el = findItem(request) || (request.within ? findItem({ ...request, within: '' }) : null);
+      if (!el) { if (attempt < 10) setTimeout(() => revealItem(request, attempt + 1), 200); return; }
+      const r = el.getBoundingClientRect();
+      if (r.top < 90 || r.bottom > window.innerHeight - 40) window.scrollTo({ top: Math.max(0, r.top + window.scrollY - window.innerHeight / 3), behavior: 'smooth' });
+      const before = [el.style.outline, el.style.outlineOffset];
+      el.style.outline = '2px solid #3B82F6';
+      el.style.outlineOffset = '6px';
+      setTimeout(() => { el.style.outline = before[0]; el.style.outlineOffset = before[1]; }, 1600);
+    };
+
     const handleMessage = (e) => {
       if (e.origin !== window.location.origin) return; // only this site's own admin console may drive the preview
       if (e.data?.type === '3XMAG_CMS_PREVIEW_UPDATE') setLiveSiteContent(e.data.payload);
       if (e.data?.type === '3XMAG_CMS_RECORDS') setRecordPreview(e.data.records);
+      if (e.data?.type === '3XMAG_CMS_REVEAL') revealItem(e.data, 0);
       if (e.data?.type === '3XMAG_CMS_NAVIGATE') {
         const { route, sectionId, slug } = e.data;
         if (route === 'case-studies') setCaseSlug(slug || '');
@@ -122,9 +155,26 @@ export const AppProvider = ({ children }) => {
       }
     };
 
+    // A click in the preview tells the editor what was clicked (its words, or its picture) so it can open that box.
+    const handleClick = (e) => {
+      if (e.target.closest?.('.navbar, .mobile-drawer')) return; // the top menu only moves around the site; it does not open a box
+      const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+      const texts = [];
+      const images = [];
+      let el = e.target;
+      for (let depth = 0; el && el !== document.body && depth < 7; depth += 1, el = el.parentElement) {
+        const words = flat(el.textContent);
+        if (words && words.length <= 800) texts.push(words);
+        if (el.tagName === 'IMG') images.push(el.currentSrc || el.src);
+        const back = /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(el).backgroundImage || '');
+        if (back) images.push(back[1]);
+      }
+      window.parent.postMessage({ type: '3XMAG_PREVIEW_CLICK', texts, images, direct: e.target.tagName === 'IMG' }, window.location.origin);
+    };
     window.addEventListener('message', handleMessage);
+    document.addEventListener('click', handleClick, true);
     window.parent.postMessage({ type: '3XMAG_PREVIEW_READY' }, window.location.origin);
-    return () => { clearTimeout(scrollTimer); window.removeEventListener('message', handleMessage); };
+    return () => { clearTimeout(scrollTimer); window.removeEventListener('message', handleMessage); document.removeEventListener('click', handleClick, true); };
   }, [isPreview]);
 
   // ── Navigation ──────────────────────────────────────────────────────────

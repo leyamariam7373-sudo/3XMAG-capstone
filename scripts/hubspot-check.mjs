@@ -79,7 +79,7 @@ const add = (over) => {
   const r = { id: uuid(), name: 'Check Person', email: `check-${RUN}@example.com`, created_at: new Date(now).toISOString(), hubspot_contact_id: null, hubspot_created_by_sync: false, sync_status: 'pending', sync_attempts: 0, ...over };
   rows.set(r.id, r); return r;
 };
-const ev = (type, record, old = null) => handleInquiryEvent({ type, table: 'inquiries', record, old_record: old }, deps);
+const ev = (type, record, old = null) => handleInquiryEvent({ type, table: 'contact_inquiries', record, old_record: old }, deps);
 
 async function main() {
   const ping = await raw('GET', '/crm/v3/objects/contacts?limit=1');
@@ -125,7 +125,8 @@ async function main() {
   const d = add({ email: `check-consent-${RUN}@example.com`, marketing_consent: true, company_domain: null });
   const r4 = await ev('INSERT', d);
   const p4 = await props(rows.get(d.id).hubspot_contact_id);
-  t('7  consent recorded but nothing is enrolled: contact and note still created', r4.status === 'synced' && r4.marketing === 'opt_in_recorded_no_enrollment' && !/consent|marketing/i.test(JSON.stringify(p4)));
+  // only the property NAMES are checked: the test email itself contains the word "consent"
+  t('7  consent recorded but nothing is enrolled: contact and note still created', r4.status === 'synced' && r4.marketing === 'opt_in_recorded_no_enrollment' && !Object.keys(p4).some((name) => /consent|marketing/i.test(name)));
 
   // Acceptance 8: outage then retry, no duplicates
   const e = add({ email: `check-outage-${RUN}@example.com`, company_domain: null });

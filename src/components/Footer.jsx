@@ -5,7 +5,7 @@ import { useContent } from '../content/useContent';
 export default function Footer() {
   const { navigateTo } = useContext(AppContext);
   const c = useContent();
-  const logo = c.image('footer.secondary_logo');
+  const logo = c.image('header.brand_logo_light');
   const badges = [c.image('footer.cert_badge'), c.image('footer.partner_badge')].filter((b) => b.src);
   const [firstWord, ...otherWords] = c.text('footer.brand').split(' ');
 

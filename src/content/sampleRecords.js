@@ -1,7 +1,7 @@
 /**
  * The three project records (map pin + case study) the website starts with.
  *
- * Shown only while no database is connected. The same projects are loaded into a database by supabase/sql/3_content.sql;
+ * Shown only while no database is connected. The same projects are loaded into a database by supabase/sql/2_starter_content.sql;
  * after that the database is the only source: edit them in the admin.
  * Text from the website copy review. 3XMAG should confirm attribution, image rights and map positions before launch.
  */

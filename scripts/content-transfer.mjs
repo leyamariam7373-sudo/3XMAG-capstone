@@ -12,8 +12,8 @@
 //   TARGET_SUPABASE_URL                 the new project's URL           (no fallback, on purpose, to prevent mix-ups)
 //   TARGET_SUPABASE_SERVICE_ROLE_KEY    the new project's service key
 //
-// Moves: categories, projects (map entries), site_content (text AND images, which are stored inline), content_revisions,
-//        files in the site-images bucket.   Never moves: inquiries, erasure log, admin users.
+// Moves: project_categories, map_projects (map entries), website_content (text AND images, which are stored inline), website_content_history,
+//        files in the site-images bucket.   Never moves: contact_inquiries, erasure log, admin users.
 // Import only inserts or updates by id; it never deletes anything in the target. Storage URLs inside the content are
 // rewritten from the old project's address to the new one. The export folder holds private admin notes: keep it private
 // (it is git-ignored). Keys are read from the environment only and never printed or saved.

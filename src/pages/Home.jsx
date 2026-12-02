@@ -28,7 +28,7 @@ export default function Home() {
 
   const sectors = SECTOR_IDS.map((id) => ({
     id: `client-${id}`,
-    name: [c.text(`industries.${id}.nav_label`), c.text(`industries.${id}.highlight`)].filter(Boolean).join(' — '),
+    name: [c.text(`industries.${id}.nav_label`), c.text(`industries.${id}.highlight`)].map((t) => t.trim()).filter(Boolean).join(' — '),
     photo: c.image(`industries.${id}.photo`),
   }));
 
@@ -37,8 +37,8 @@ export default function Home() {
 
   // Top row: two wider tiles for the inquiry form and the case studies. Bottom row: the three industries.
   const tiles = [
-    { id: 'contact', wide: true, name: c.text('home.hero.cta_project'), photo: c.image('industries.collab.photo') },
-    { id: 'case-studies', wide: true, name: c.text('cases.section.tile_label'), photo: c.image('cases.section.tile_photo') },
+    { id: 'contact', wide: true, name: [c.text('home.hero.cta_project'), c.text('home.tile.contact_line')].map((t) => t.trim()).filter(Boolean).join(' — '), photo: c.image('industries.collab.photo') },
+    { id: 'case-studies', wide: true, name: [c.text('cases.section.tile_label'), c.text('cases.section.tile_line')].map((t) => t.trim()).filter(Boolean).join(' — '), photo: c.image('cases.section.tile_photo') },
     ...sectors,
   ];
 
@@ -101,6 +101,7 @@ export default function Home() {
             <p className="section-subtitle" style={{ marginTop: '0.75rem' }}>
               {c.text('methods.overview.desc')}
             </p>
+            {c.image('methods.overview.photo').src && <img className="services-photo" src={c.image('methods.overview.photo').src} alt={c.image('methods.overview.photo').alt} />}
           </div>
 
           <span className="section-badge">{c.text('methods.overview.badge')}</span>

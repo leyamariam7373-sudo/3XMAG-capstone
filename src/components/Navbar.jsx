@@ -16,7 +16,6 @@ export default function Navbar() {
   ];
 
   const logo = c.image('header.brand_logo_light');
-  const darkLogo = c.image('header.brand_logo_dark');
   const [firstWord, ...otherWords] = c.text('header.brand_name').split(' ');
 
   const handleNavigate = (route) => {
@@ -108,7 +107,7 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div className="mobile-drawer animate-fade-in">
           <div className="mobile-drawer-links">
-            {darkLogo.src && <img src={darkLogo.src} alt={darkLogo.alt} className="mobile-drawer-logo" />}
+            {logo.src && <img src={logo.src} alt={logo.alt} className="mobile-drawer-logo" />}
             <button onClick={() => handleNavigate('home')} className={`mobile-nav-link ${isActive('home')}`}>{c.text('header.nav_home')}</button>
             <button onClick={() => handleNavigate('about')} className={`mobile-nav-link ${isActive('about')}`}>{c.text('header.nav_about')}</button>
 

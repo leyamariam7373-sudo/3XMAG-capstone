@@ -1,14 +1,15 @@
 -- ============================================================================
--- STEP 4 of 4: connect the database to HubSpot (webhook and 5-minute retry). Run again after any reset.
--- Run in: Dashboard -> SQL Editor, AFTER 2_setup.sql and AFTER deploying the sync-hubspot function.
--- Replace the THREE placeholders (PASTE_PROJECT_URL and PASTE_ANON_KEY appear twice, PASTE_WEBHOOK_SECRET once or twice) below first (do not commit real values):
+-- STEP 3 of 3: connect the database to HubSpot (webhook and 5-minute retry).
+-- Run in: Dashboard -> SQL Editor, AFTER 1_setup.sql and AFTER deploying the sync-hubspot function.
+-- Replace the THREE placeholders below first. PASTE_PROJECT_URL and PASTE_ANON_KEY appear several times: replace every one.
+-- Never save or commit the real values:
 --   PASTE_PROJECT_URL     e.g. https://abcd1234.supabase.co
 --   PASTE_ANON_KEY        Project Settings -> API Keys (the public anon / publishable key)
 --   PASTE_WEBHOOK_SECRET  the same value you set with: supabase secrets set WEBHOOK_SECRET=...
 -- (Prefer clicking? Dashboard -> Database -> Webhooks does the same; see docs/MIGRATING.md. The header
 --  x-webhook-secret is required either way.)
 --
--- Re-running is safe: it replaces the trigger, the vault entry and the job.
+-- Re-running is safe: it replaces the trigger, the vault entry and the job. Use the same secret value as WEBHOOK_SECRET.
 -- ============================================================================
 
 create extension if not exists pg_net;
@@ -40,9 +41,9 @@ exception when others then
 end $fn$;
 revoke all on function public.notify_sync_hubspot() from public, anon, authenticated;
 
-drop trigger if exists sync_hubspot_on_inquiry on public.inquiries;
+drop trigger if exists sync_hubspot_on_inquiry on public.contact_inquiries;
 create trigger sync_hubspot_on_inquiry
-  after insert or update or delete on public.inquiries
+  after insert or update or delete on public.contact_inquiries
   for each row execute function public.notify_sync_hubspot();
 
 -- 2. The secret again, in Vault (encrypted), so the schedule below does not carry it in its text.

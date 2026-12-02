@@ -15,6 +15,7 @@ import VectorSource from 'ol/source/Vector';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import { fromLonLat } from 'ol/proj';
+import { boundingExtent } from 'ol/extent';
 import { Style, Circle, Fill, Stroke } from 'ol/style';
 import { defaults as defaultInteractions } from 'ol/interaction/defaults';
 import DragPan from 'ol/interaction/DragPan';
@@ -23,7 +24,7 @@ import 'ol/ol.css';
 
 import { createTechnicalDarkTileLayers } from '../utils/mapTileProvider';
 
-// Where the map starts, and where "Recenter" returns to.
+// Where the map starts when there are no pins to frame.
 const START_VIEW = { center: [-88, 33], zoom: 4 };
 
 // The standard categories have editable names; other categories use their own name.
@@ -47,6 +48,7 @@ export default function OLInteractiveMap() {
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const vectorSourceRef = useRef(null);
+  const framedRef = useRef(false);
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
 
@@ -108,7 +110,7 @@ export default function OLInteractiveMap() {
       view: new View({
         center: fromLonLat(START_VIEW.center),
         zoom: START_VIEW.zoom,
-        minZoom: 4,
+        minZoom: 3,
         maxZoom: 14,
       }),
     });
@@ -133,12 +135,26 @@ export default function OLInteractiveMap() {
     };
   }, []);
 
+  // Frame every pin in the map, whatever its size: on a wide screen a fixed view would cut the southern pins off.
+  const frameAllPins = (animate) => {
+    const map = mapInstanceRef.current;
+    const view = map?.getView();
+    if (!view) return false;
+    const size = map.getSize() || [mapRef.current?.clientWidth || 0, mapRef.current?.clientHeight || 0];
+    if (!size[0] || !size[1]) return false;
+    if (!pins.length) { view.animate({ center: fromLonLat(START_VIEW.center), zoom: START_VIEW.zoom, duration: animate ? 600 : 0 }); return true; }
+    view.cancelAnimations();
+    view.fit(boundingExtent(pins.map((p) => fromLonLat([p.lng, p.lat]))), { size, padding: [70, 90, 70, 70], maxZoom: 6, duration: animate ? 600 : 0 });
+    return true;
+  };
+
   // Draw the pins whenever the projects, colours, filter or selection change.
   const pinKey = JSON.stringify(pins.map((p) => [p.id, p.lat, p.lng, p.category_id, getCategoryColor(p.category_id)]));
   useEffect(() => {
     const source = vectorSourceRef.current;
     if (!source) return;
     source.clear();
+    if (!framedRef.current && pins.length && frameAllPins(false)) framedRef.current = true; // the first time pins arrive
     pins.forEach((project) => {
       if (filter !== 'all' && project.category_id !== filter) return;
       const feature = new Feature({ geometry: new Point(fromLonLat([project.lng, project.lat])), project });
@@ -161,9 +177,7 @@ export default function OLInteractiveMap() {
   // Back to the starting view, closing any open project, for a visitor who has zoomed or dragged too far.
   const recenter = () => {
     closePanel();
-    const view = mapInstanceRef.current?.getView();
-    view?.cancelAnimations();
-    view?.animate({ center: fromLonLat(START_VIEW.center), zoom: START_VIEW.zoom, duration: 600 });
+    frameAllPins(true);
   };
 
   const readStudy = () => openCaseStudy(study.slug);

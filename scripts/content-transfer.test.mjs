@@ -1,4 +1,4 @@
-// content-transfer.test.mjs: export -> import round trip against two fake Supabase projects.
+// content-transfer.test.mjs: export -> import round trip against two fake Supabase map_projects.
 // Run: npm run test:scripts
 
 import test from 'node:test';
@@ -8,12 +8,12 @@ import {
   readTable, TABLES, EXPORT_VERSION,
 } from './lib/content-transfer.mjs';
 
-// ── a tiny fake Supabase (REST + storage) that enforces the projects -> categories foreign key ──
+// ── a tiny fake Supabase (REST + storage) that enforces the map_projects -> project_categories foreign key ──
 class FakeProject {
   constructor(origin) {
     this.origin = origin;
-    this.tables = { categories: [], projects: [], site_content: [], content_revisions: [], inquiries: [], erasure_log: [] };
-    this.keys = { categories: 'id', projects: 'id', site_content: 'key', content_revisions: 'id' };
+    this.tables = { project_categories: [], map_projects: [], website_content: [], website_content_history: [], contact_inquiries: [], erasure_log: [] };
+    this.keys = { project_categories: 'id', map_projects: 'id', website_content: 'key', website_content_history: 'id' };
     this.files = new Map(); // "bucket/path" -> Uint8Array
     this.requests = [];
     this.headersSeen = [];
@@ -40,7 +40,7 @@ class FakeProject {
       if (method === 'POST') {
         const incoming = JSON.parse(init.body);
         for (const row of incoming) {
-          if (table === 'projects' && row.category_id && !this.tables.categories.some((c) => c.id === row.category_id)) {
+          if (table === 'map_projects' && row.category_id && !this.tables.project_categories.some((c) => c.id === row.category_id)) {
             return this.json({ code: '23503', message: 'foreign key violation' }, 409);
           }
           const i = this.tables[table].findIndex((r) => r[key] === row[key]);
@@ -78,18 +78,18 @@ const NEW = 'https://newref.supabase.co';
 
 function seedSource() {
   const src = new FakeProject(OLD);
-  src.tables.categories.push({ id: 'cat_mining', name: 'Mining', color: '#EAB308' }, { id: 'cat_env', name: 'Environmental', color: '#16A34A' });
-  src.tables.projects.push(
+  src.tables.project_categories.push({ id: 'cat_mining', name: 'Mining', color: '#EAB308' }, { id: 'cat_env', name: 'Environmental', color: '#16A34A' });
+  src.tables.map_projects.push(
     { id: 'p1', title: 'Sudbury', category_id: 'cat_mining', show_on_map: true, private_notes: 'secret' },
     { id: 'p2', title: 'Ottawa', category_id: 'cat_env', show_on_map: false },
   );
-  src.tables.site_content.push(
+  src.tables.website_content.push(
     { key: 'hero.title', section: 'hero', draft_value: 'Hello', published_value: 'Hello' },
     { key: 'hero.image', section: 'hero', type: 'image', draft_value: 'data:image/png;base64,AAAA', published_value: 'data:image/png;base64,AAAA' },
     { key: 'about.photo', section: 'about', type: 'image', draft_value: `${OLD}/storage/v1/object/public/site-images/about/team.png`, published_value: `${OLD}/storage/v1/object/public/site-images/about/team.png` },
   );
-  src.tables.content_revisions.push({ id: 'r1', author: 'Admin', snapshot: { about: { photo: `${OLD}/storage/v1/object/public/site-images/about/team.png` } } });
-  src.tables.inquiries.push({ id: 'INQ-1', email: 'private@example.com' });
+  src.tables.website_content_history.push({ id: 'r1', author: 'Admin', snapshot: { about: { photo: `${OLD}/storage/v1/object/public/site-images/about/team.png` } } });
+  src.tables.contact_inquiries.push({ id: 'INQ-1', email: 'private@example.com' });
   src.files.set('site-images/about/team.png', new Uint8Array([1, 2, 3, 4]));
   src.files.set('site-images/hero.png', new Uint8Array([9, 9]));
   return src;
@@ -100,46 +100,46 @@ test('round trip: every table and file arrives, storage links are rewritten, and
   const { data, fileBytes } = await exportAll(src.client());
   assert.equal(data.version, EXPORT_VERSION);
   assert.deepEqual(data.files.map((f) => f.path).sort(), ['about/team.png', 'hero.png'], 'nested folders are listed');
-  assert.ok(!src.requests.some((r) => r.includes('inquiries') || r.includes('erasure_log')), 'inquiries are never read');
+  assert.ok(!src.requests.some((r) => r.includes('contact_inquiries') || r.includes('erasure_log')), 'contact_inquiries are never read');
   assert.ok(!JSON.stringify(data).includes('private@example.com'));
 
   const target = new FakeProject(NEW);
   const { after } = await importAll(target.client(), data, (f) => fileBytes.get(`${f.bucket}/${f.path}`));
 
-  assert.deepEqual(after, { categories: 2, projects: 2, site_content: 3, content_revisions: 1 });
-  assert.equal(target.tables.projects.find((p) => p.id === 'p1').private_notes, 'secret');
-  assert.equal(target.tables.site_content.find((r) => r.key === 'hero.image').draft_value, 'data:image/png;base64,AAAA', 'inline images are untouched');
-  const link = target.tables.site_content.find((r) => r.key === 'about.photo').draft_value;
+  assert.deepEqual(after, { project_categories: 2, map_projects: 2, website_content: 3, website_content_history: 1 });
+  assert.equal(target.tables.map_projects.find((p) => p.id === 'p1').private_notes, 'secret');
+  assert.equal(target.tables.website_content.find((r) => r.key === 'hero.image').draft_value, 'data:image/png;base64,AAAA', 'inline images are untouched');
+  const link = target.tables.website_content.find((r) => r.key === 'about.photo').draft_value;
   assert.equal(link, `${NEW}/storage/v1/object/public/site-images/about/team.png`, 'storage link points at the new project');
-  assert.ok(JSON.stringify(target.tables.content_revisions).includes(NEW), 'links inside revision snapshots are rewritten too');
+  assert.ok(JSON.stringify(target.tables.website_content_history).includes(NEW), 'links inside revision snapshots are rewritten too');
   assert.ok(!JSON.stringify(target.tables).includes(OLD), 'no reference to the old project remains');
   assert.deepEqual([...target.files.get('site-images/about/team.png')], [1, 2, 3, 4], 'file bytes are identical');
-  assert.equal(target.tables.inquiries.length, 0);
+  assert.equal(target.tables.contact_inquiries.length, 0);
 });
 
-test('import order satisfies the foreign key (categories before projects)', async () => {
+test('import order satisfies the foreign key (project_categories before map_projects)', async () => {
   const src = seedSource();
   const { data } = await exportAll(src.client());
   const target = new FakeProject(NEW);
   await importAll(target.client(), data, () => new Uint8Array());
   const writes = target.requests.filter((r) => r.startsWith('POST /rest/v1/')).map((r) => r.split('/').pop());
-  assert.ok(writes.indexOf('categories') < writes.indexOf('projects'));
-  assert.deepEqual(TABLES.map((t) => t.name).slice(0, 2), ['categories', 'projects']);
+  assert.ok(writes.indexOf('project_categories') < writes.indexOf('map_projects'));
+  assert.deepEqual(TABLES.map((t) => t.name).slice(0, 2), ['project_categories', 'map_projects']);
 });
 
 test('import never deletes: pre-existing rows in the target survive, and re-importing is idempotent', async () => {
   const src = seedSource();
   const { data, fileBytes } = await exportAll(src.client());
   const target = new FakeProject(NEW);
-  target.tables.categories.push({ id: 'cat_other', name: 'Client-made category', color: '#000000' });
-  target.tables.site_content.push({ key: 'client.only', section: 'x', draft_value: 'keep me', published_value: 'keep me' });
+  target.tables.project_categories.push({ id: 'cat_other', name: 'Client-made category', color: '#000000' });
+  target.tables.website_content.push({ key: 'client.only', section: 'x', draft_value: 'keep me', published_value: 'keep me' });
   const get = (f) => fileBytes.get(`${f.bucket}/${f.path}`);
   await importAll(target.client(), data, get);
   const first = JSON.stringify(target.tables);
   const again = await importAll(target.client(), data, get);
   assert.equal(JSON.stringify(target.tables), first, 'a second import changes nothing');
-  assert.equal(again.after.categories, 3);
-  assert.ok(target.tables.site_content.some((r) => r.key === 'client.only'));
+  assert.equal(again.after.project_categories, 3);
+  assert.ok(target.tables.website_content.some((r) => r.key === 'client.only'));
   assert.ok(!target.requests.some((r) => r.startsWith('DELETE')), 'no DELETE request is ever sent');
 });
 
@@ -147,17 +147,17 @@ test('import merges: an existing row is updated, not duplicated', async () => {
   const src = seedSource();
   const { data } = await exportAll(src.client());
   const target = new FakeProject(NEW);
-  target.tables.categories.push({ id: 'cat_mining', name: 'Old name', color: '#111111' });
+  target.tables.project_categories.push({ id: 'cat_mining', name: 'Old name', color: '#111111' });
   await importAll(target.client(), data, () => new Uint8Array());
-  const rows = target.tables.categories.filter((c) => c.id === 'cat_mining');
+  const rows = target.tables.project_categories.filter((c) => c.id === 'cat_mining');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].name, 'Mining');
 });
 
 test('reading pages through large tables', async () => {
   const src = new FakeProject(OLD);
-  for (let i = 0; i < 1203; i++) src.tables.categories.push({ id: `c${String(i).padStart(5, '0')}`, name: 'x', color: '#fff' });
-  const rows = await readTable(src.client(), 'categories', 'id', 500);
+  for (let i = 0; i < 1203; i++) src.tables.project_categories.push({ id: `c${String(i).padStart(5, '0')}`, name: 'x', color: '#fff' });
+  const rows = await readTable(src.client(), 'project_categories', 'id', 500);
   assert.equal(rows.length, 1203);
   assert.equal(new Set(rows.map((r) => r.id)).size, 1203, 'no duplicates or gaps across pages');
 });
@@ -167,30 +167,30 @@ test('dry-run plan reports the rewrite and writes nothing', async () => {
   const { data } = await exportAll(src.client());
   const target = new FakeProject(NEW);
   const plan = planImport(data, target.origin);
-  assert.equal(plan.projects, 2);
+  assert.equal(plan.map_projects, 2);
   assert.equal(plan.files, 2);
   assert.equal(plan.rewritesStorageUrls, true);
-  assert.equal(plan.storageReferences, 3, 'two in site_content/revisions rows plus the snapshot reference');
+  assert.equal(plan.storageReferences, 3, 'two in website_content/revisions rows plus the snapshot reference');
   assert.deepEqual(target.requests, [], 'planning makes no requests to the target');
 });
 
 test('same-project restore needs no rewriting', () => {
-  const data = { version: 1, source: { origin: OLD }, tables: { categories: [], projects: [], site_content: [], content_revisions: [] }, files: [] };
+  const data = { version: 1, source: { origin: OLD }, tables: { project_categories: [], map_projects: [], website_content: [], website_content_history: [] }, files: [] };
   assert.equal(planImport(data, OLD).rewritesStorageUrls, false);
 });
 
 test('validateExport rejects bad files and warns about orphans', () => {
   assert.equal(validateExport(null).ok, false);
   assert.equal(validateExport({ version: 99, source: { origin: OLD }, tables: {} }).ok, false);
-  const base = () => ({ version: 1, source: { origin: OLD }, tables: { categories: [{ id: 'a' }], projects: [], site_content: [], content_revisions: [] } });
+  const base = () => ({ version: 1, source: { origin: OLD }, tables: { project_categories: [{ id: 'a' }], map_projects: [], website_content: [], website_content_history: [] } });
   assert.equal(validateExport(base()).ok, true);
-  const dup = base(); dup.tables.categories.push({ id: 'a' });
+  const dup = base(); dup.tables.project_categories.push({ id: 'a' });
   assert.match(validateExport(dup).errors.join(), /duplicate/);
-  const nokey = base(); nokey.tables.categories.push({ name: 'x' });
+  const nokey = base(); nokey.tables.project_categories.push({ name: 'x' });
   assert.match(validateExport(nokey).errors.join(), /no id/);
-  const missing = base(); delete missing.tables.site_content;
-  assert.match(validateExport(missing).errors.join(), /site_content/);
-  const orphan = base(); orphan.tables.projects.push({ id: 'p', category_id: 'cat_missing' });
+  const missing = base(); delete missing.tables.website_content;
+  assert.match(validateExport(missing).errors.join(), /website_content/);
+  const orphan = base(); orphan.tables.map_projects.push({ id: 'p', category_id: 'cat_missing' });
   const v = validateExport(orphan);
   assert.equal(v.ok, true);
   assert.equal(v.warnings.length, 1);
@@ -218,10 +218,10 @@ test('chunkBySize respects both the row limit and the payload size (images are b
 
 test('keys: legacy JWT keys use Authorization; new sb_ keys do not', async () => {
   const p = new FakeProject(OLD);
-  await readTable(p.client('eyJ.legacy.key'), 'categories', 'id');
+  await readTable(p.client('eyJ.legacy.key'), 'project_categories', 'id');
   assert.ok(p.headersSeen[0].Authorization.startsWith('Bearer '));
   const q = new FakeProject(OLD);
-  await readTable(q.client('sb_secret_abc'), 'categories', 'id');
+  await readTable(q.client('sb_secret_abc'), 'project_categories', 'id');
   assert.equal(q.headersSeen[0].Authorization, undefined);
   assert.equal(q.headersSeen[0].apikey, 'sb_secret_abc');
 });
@@ -229,8 +229,8 @@ test('keys: legacy JWT keys use Authorization; new sb_ keys do not', async () =>
 test('errors are reported with context and stop the import before later tables', async () => {
   const src = seedSource();
   const { data } = await exportAll(src.client());
-  data.tables.projects[0].category_id = 'cat_missing'; // would violate the foreign key on the target
+  data.tables.map_projects[0].category_id = 'cat_missing'; // would violate the foreign key on the target
   const target = new FakeProject(NEW);
-  await assert.rejects(importAll(target.client(), data, () => new Uint8Array()), /writing projects failed \(HTTP 409\)/);
-  assert.equal(target.tables.site_content.length, 0, 'later tables are not written after a failure');
+  await assert.rejects(importAll(target.client(), data, () => new Uint8Array()), /writing map_projects failed \(HTTP 409\)/);
+  assert.equal(target.tables.website_content.length, 0, 'later tables are not written after a failure');
 });

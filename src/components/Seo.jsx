@@ -125,8 +125,8 @@ export default function Seo({ route, pathname = '/' }) {
   // Titles and descriptions are editable (Content manager -> Global & SEO).
   const { publicCaseStudies = [], caseSlug } = useContext(AppContext) || {};
   const study = known === 'case-studies' && caseSlug ? findBySlug(publicCaseStudies, caseSlug) : null;
-  const title = study ? `${study.title} | 3XMAG` : c.text(`seo.${known}.title`);
-  const description = study?.summary || c.text(`seo.${known}.description`);
+  const title = study ? `${study.title} | 3XMAG` : c.text(`seo.${known}.title`).replace(/\s+/g, ' ').trim(); // a line break has no place in the browser tab
+  const description = study?.summary || c.text(`seo.${known}.description`).replace(/\s+/g, ' ').trim();
   const meta = useMemo(() => ({ ...ROUTE_META[known], title, description }), [known, title, description]);
 
   // an uploaded browser tab icon replaces the built-in one

@@ -1,32 +1,24 @@
 -- ============================================================================
--- STEP 2 of 4: create the website database (tables, security, file stores).
--- Supabase Dashboard -> SQL Editor, on a new project or right after 1_reset.sql. Safe to run again.
+-- STEP 1 of 3 (plus one optional step): create the website database (tables, security, file stores).
+-- Supabase Dashboard -> SQL Editor, on a NEW project. Safe to run again: nothing is deleted.
 --
---   categories          map pin colours / industries           visitors read, admins change
---   projects            map pins and case studies              admins only; visitors use public_projects() / public_case_studies()
---   site_content        editable page text and photos          visitors read, admins change
---   content_revisions   history of publishes                   admins only
---   inquiries           website enquiries, synced to HubSpot   visitors may only submit; admins read
+--   project_categories       map pin colours / industries           visitors read, admins change
+--   map_projects             map pins and case studies              admins only; visitors use public_projects() / public_case_studies()
+--   website_content          editable page text and photos          visitors read, admins change
+--   website_content_history  history of publishes                   admins only
+--   contact_inquiries        website enquiries, synced to HubSpot   visitors may only submit; admins read
 --   file stores         inquiry-files, site-images, project-files (private)
 --
--- Afterwards: 3_content.sql, then 4_hubspot_webhook.sql. Switch OFF public sign-ups (Authentication settings):
--- every signed-in account is a website administrator.
+-- Afterwards: 2_starter_content.sql, then 3_hubspot_connection.sql (and, optionally, 4_import_from_hubspot.sql).
+-- Then switch OFF public sign-ups (Authentication settings): every signed-in account is a website administrator.
 -- ============================================================================
 
 BEGIN;
 
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'public' AND table_name = 'projects' AND column_name IN ('status', 'published_data', 'lat')) THEN
-    RAISE EXCEPTION 'This database still has the old tables. Run 1_reset.sql first.';
-  END IF;
-END $$;
-
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ── 1. Categories ──────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.categories (
+CREATE TABLE IF NOT EXISTS public.project_categories (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
   color      TEXT NOT NULL,
@@ -34,10 +26,10 @@ CREATE TABLE IF NOT EXISTS public.categories (
 );
 
 -- ── 2. Projects: map pins and case studies ─────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.projects (
+CREATE TABLE IF NOT EXISTS public.map_projects (
   id                 TEXT PRIMARY KEY,
   title              TEXT NOT NULL,
-  category_id        TEXT REFERENCES public.categories(id) ON DELETE SET NULL,
+  category_id        TEXT REFERENCES public.project_categories(id) ON DELETE SET NULL,
   method             TEXT NOT NULL DEFAULT 'UAV magnetometry',
   method_tags        TEXT,
   location           TEXT,
@@ -82,7 +74,7 @@ CREATE TABLE IF NOT EXISTS public.projects (
 );
 
 -- ── 3. Website content ─────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.site_content (
+CREATE TABLE IF NOT EXISTS public.website_content (
   key             TEXT PRIMARY KEY,
   section         TEXT NOT NULL,
   type            TEXT NOT NULL DEFAULT 'text' CHECK (type IN ('text', 'richtext', 'image')),
@@ -91,9 +83,9 @@ CREATE TABLE IF NOT EXISTS public.site_content (
   alt_text        TEXT,
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_site_content_section ON public.site_content (section);
+CREATE INDEX IF NOT EXISTS idx_site_content_section ON public.website_content (section);
 
-CREATE TABLE IF NOT EXISTS public.content_revisions (
+CREATE TABLE IF NOT EXISTS public.website_content_history (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   author           TEXT NOT NULL,
   revision_summary TEXT,
@@ -111,7 +103,7 @@ BEGIN
 END $$;
 
 -- The three separately approved groups of public content. Keep in step with APPROVALS in src/content/projectModel.js.
-CREATE OR REPLACE FUNCTION public.project_public_content(p public.projects) RETURNS JSONB
+CREATE OR REPLACE FUNCTION public.project_public_content(p public.map_projects) RETURNS JSONB
 LANGUAGE sql STABLE SET search_path = public AS $$
   SELECT jsonb_build_array(
     COALESCE(p.title, ''), COALESCE(p.category_id, ''), COALESCE(p.method, ''), COALESCE(p.method_tags, ''),
@@ -121,12 +113,12 @@ LANGUAGE sql STABLE SET search_path = public AS $$
     COALESCE(p.attribution, ''));
 $$;
 
-CREATE OR REPLACE FUNCTION public.project_location_content(p public.projects) RETURNS JSONB
+CREATE OR REPLACE FUNCTION public.project_location_content(p public.map_projects) RETURNS JSONB
 LANGUAGE sql STABLE SET search_path = public AS $$
   SELECT jsonb_build_array(p.latitude, p.longitude, p.location_precision);
 $$;
 
-CREATE OR REPLACE FUNCTION public.project_media_content(p public.projects) RETURNS JSONB
+CREATE OR REPLACE FUNCTION public.project_media_content(p public.map_projects) RETURNS JSONB
 LANGUAGE sql STABLE SET search_path = public AS $$
   SELECT jsonb_build_array(
     COALESCE(p.cover_image, ''), COALESCE(p.cover_alt, ''), COALESCE(p.heatmap_image, ''),
@@ -203,14 +195,14 @@ BEGIN
   RETURN NEW;
 END $$;
 
-DROP TRIGGER IF EXISTS projects_approval ON public.projects;
-CREATE TRIGGER projects_approval BEFORE INSERT OR UPDATE ON public.projects
+DROP TRIGGER IF EXISTS projects_approval ON public.map_projects;
+CREATE TRIGGER projects_approval BEFORE INSERT OR UPDATE ON public.map_projects
   FOR EACH ROW EXECUTE FUNCTION public.project_approval();
-DROP TRIGGER IF EXISTS projects_governance ON public.projects;
-CREATE TRIGGER projects_governance BEFORE INSERT OR UPDATE ON public.projects
+DROP TRIGGER IF EXISTS projects_governance ON public.map_projects;
+CREATE TRIGGER projects_governance BEFORE INSERT OR UPDATE ON public.map_projects
   FOR EACH ROW EXECUTE FUNCTION public.project_governance();
-DROP TRIGGER IF EXISTS projects_visibility ON public.projects;
-CREATE TRIGGER projects_visibility BEFORE INSERT OR UPDATE ON public.projects
+DROP TRIGGER IF EXISTS projects_visibility ON public.map_projects;
+CREATE TRIGGER projects_visibility BEFORE INSERT OR UPDATE ON public.map_projects
   FOR EACH ROW EXECUTE FUNCTION public.project_visibility();
 
 -- ── 5. What visitors read: active projects, public columns only ────────────
@@ -222,7 +214,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     'method_tags', COALESCE(p.method_tags, ''), 'location', COALESCE(p.location, ''),
     'location_precision', p.location_precision, 'public_summary', COALESCE(p.public_summary, ''),
     'lat', p.latitude, 'lng', p.longitude, 'show_on_map', TRUE)
-    FROM public.projects p WHERE p.state = 'active' ORDER BY p.title;
+    FROM public.map_projects p WHERE p.state = 'active' ORDER BY p.title;
 $$;
 
 CREATE OR REPLACE FUNCTION public.public_case_studies() RETURNS SETOF JSONB
@@ -239,7 +231,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     'cover_alt', COALESCE(p.cover_alt, ''), 'heatmap_image', COALESCE(p.heatmap_image, ''),
     'heatmap_alt', COALESCE(p.heatmap_alt, ''), 'image_credit', COALESCE(p.image_credit, ''),
     'attribution', COALESCE(p.attribution, ''), 'featured', p.featured)
-    FROM public.projects p
+    FROM public.map_projects p
    WHERE p.state = 'active' AND p.case_study_type <> 'none' AND p.slug IS NOT NULL
    ORDER BY p.featured DESC, p.title;
 $$;
@@ -247,7 +239,7 @@ GRANT EXECUTE ON FUNCTION public.public_projects()     TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.public_case_studies() TO anon, authenticated;
 
 -- ── 6. Enquiries ───────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.inquiries (
+CREATE TABLE IF NOT EXISTS public.contact_inquiries (
   id                       UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
   name                     TEXT        NOT NULL,
@@ -296,6 +288,11 @@ CREATE TABLE IF NOT EXISTS public.inquiries (
   hubspot_task_id          TEXT,
   company_status           TEXT,
   followup_status          TEXT,
+  -- where the row came from: 'website' = the contact form; 'hubspot' = a contact added by hand in HubSpot (4_import_from_hubspot.sql).
+  -- The sync function ignores 'hubspot' rows, so they are never sent back to HubSpot.
+  source                   TEXT        NOT NULL DEFAULT 'website' CONSTRAINT inquiries_source_chk CHECK (source IN ('website', 'hubspot')),
+  -- set when the linked HubSpot contact stops existing; the row is only deleted after a waiting period (sync-hubspot function)
+  hubspot_missing_since    TIMESTAMPTZ,
   -- the public key can insert, so the database itself rejects bad data
   CONSTRAINT inquiries_valid_email CHECK (char_length(email) <= 254 AND email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
   CONSTRAINT inquiries_valid_file_path CHECK (
@@ -313,11 +310,11 @@ CREATE TABLE IF NOT EXISTS public.inquiries (
     AND char_length(COALESCE(kmz_public_url, '')) <= 600
   )
 );
-CREATE INDEX IF NOT EXISTS inquiries_hubspot_contact_idx ON public.inquiries (hubspot_contact_id) WHERE hubspot_contact_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS inquiries_unsynced_idx        ON public.inquiries (created_at)         WHERE sync_status <> 'synced';
-CREATE UNIQUE INDEX IF NOT EXISTS inquiries_note_unique  ON public.inquiries (hubspot_note_id) WHERE hubspot_note_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS inquiries_task_unique  ON public.inquiries (hubspot_task_id) WHERE hubspot_task_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS inquiries_email_idx           ON public.inquiries (lower(email));
+CREATE INDEX IF NOT EXISTS inquiries_hubspot_contact_idx ON public.contact_inquiries (hubspot_contact_id) WHERE hubspot_contact_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS inquiries_unsynced_idx        ON public.contact_inquiries (created_at)         WHERE sync_status <> 'synced';
+CREATE UNIQUE INDEX IF NOT EXISTS inquiries_note_unique  ON public.contact_inquiries (hubspot_note_id) WHERE hubspot_note_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS inquiries_task_unique  ON public.contact_inquiries (hubspot_task_id) WHERE hubspot_task_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS inquiries_email_idx           ON public.contact_inquiries (lower(email));
 
 -- counts only, for the dashboard: the public key never reads enquiry rows
 CREATE OR REPLACE FUNCTION public.inquiry_sync_health() RETURNS JSONB
@@ -333,15 +330,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     'stalled',          count(*) FILTER (WHERE sync_status <> 'synced' AND created_at < now() - interval '15 minutes'),
     'linked',           count(*) FILTER (WHERE hubspot_contact_id IS NOT NULL),
     'unlinked',         count(*) FILTER (WHERE hubspot_contact_id IS NULL)
-  ) FROM public.inquiries;
+  ) FROM public.contact_inquiries;
 $$;
 GRANT EXECUTE ON FUNCTION public.inquiry_sync_health() TO anon, authenticated;
 
 -- the lock: two overlapping runs can never process the same enquiry. Only the sync function may call these.
 CREATE OR REPLACE FUNCTION public.claim_inquiry_for_sync(p_id UUID, p_force BOOLEAN DEFAULT FALSE)
-RETURNS SETOF public.inquiries
+RETURNS SETOF public.contact_inquiries
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-  UPDATE public.inquiries
+  UPDATE public.contact_inquiries
      SET sync_status = 'processing', sync_attempts = sync_attempts + 1, locked_at = now()
    WHERE id = p_id
      AND sync_status <> 'synced'
@@ -351,10 +348,10 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.claim_due_inquiries(p_limit INTEGER DEFAULT 20)
-RETURNS SETOF public.inquiries
+RETURNS SETOF public.contact_inquiries
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
   WITH due AS (
-    SELECT id FROM public.inquiries
+    SELECT id FROM public.contact_inquiries
      WHERE sync_status IN ('pending', 'failed', 'processing')
        AND (locked_at IS NULL OR locked_at < now() - interval '10 minutes')
        AND (
@@ -366,7 +363,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
      LIMIT p_limit
      FOR UPDATE SKIP LOCKED
   )
-  UPDATE public.inquiries i
+  UPDATE public.contact_inquiries i
      SET sync_status = 'processing', sync_attempts = i.sync_attempts + 1, locked_at = now()
     FROM due WHERE i.id = due.id
   RETURNING i.*;
@@ -377,43 +374,44 @@ GRANT EXECUTE ON FUNCTION public.claim_inquiry_for_sync(UUID, BOOLEAN) TO servic
 GRANT EXECUTE ON FUNCTION public.claim_due_inquiries(INTEGER)         TO service_role;
 
 -- ── 7. Row level security ──────────────────────────────────────────────────
-ALTER TABLE public.categories        ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.projects          ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.site_content      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.content_revisions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.inquiries         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_categories        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.map_projects          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.website_content      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.website_content_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contact_inquiries         ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS categories_public_read   ON public.categories;
-DROP POLICY IF EXISTS categories_admin_write   ON public.categories;
-DROP POLICY IF EXISTS projects_admin_write     ON public.projects;
-DROP POLICY IF EXISTS site_content_public_read ON public.site_content;
-DROP POLICY IF EXISTS site_content_admin_write ON public.site_content;
-DROP POLICY IF EXISTS content_revisions_admin  ON public.content_revisions;
-DROP POLICY IF EXISTS inquiries_anon_insert    ON public.inquiries;
-DROP POLICY IF EXISTS inquiries_staff_select   ON public.inquiries;
-DROP POLICY IF EXISTS inquiries_staff_update   ON public.inquiries;
-DROP POLICY IF EXISTS inquiries_staff_delete   ON public.inquiries;
+DROP POLICY IF EXISTS categories_public_read   ON public.project_categories;
+DROP POLICY IF EXISTS categories_admin_write   ON public.project_categories;
+DROP POLICY IF EXISTS projects_admin_write     ON public.map_projects;
+DROP POLICY IF EXISTS site_content_public_read ON public.website_content;
+DROP POLICY IF EXISTS site_content_admin_write ON public.website_content;
+DROP POLICY IF EXISTS content_revisions_admin  ON public.website_content_history;
+DROP POLICY IF EXISTS inquiries_anon_insert    ON public.contact_inquiries;
+DROP POLICY IF EXISTS inquiries_staff_select   ON public.contact_inquiries;
+DROP POLICY IF EXISTS inquiries_staff_update   ON public.contact_inquiries;
+DROP POLICY IF EXISTS inquiries_staff_delete   ON public.contact_inquiries;
 
-CREATE POLICY categories_public_read   ON public.categories   FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY categories_admin_write   ON public.categories   FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY projects_admin_write     ON public.projects     FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY site_content_public_read ON public.site_content FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY site_content_admin_write ON public.site_content FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY content_revisions_admin  ON public.content_revisions FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY categories_public_read   ON public.project_categories   FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY categories_admin_write   ON public.project_categories   FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY projects_admin_write     ON public.map_projects     FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY site_content_public_read ON public.website_content FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY site_content_admin_write ON public.website_content FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY content_revisions_admin  ON public.website_content_history FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- visitors may submit, but may not pre-fill any HubSpot link or sync column
-CREATE POLICY inquiries_anon_insert ON public.inquiries
+CREATE POLICY inquiries_anon_insert ON public.contact_inquiries
   FOR INSERT TO anon, authenticated
   WITH CHECK (
-        hubspot_contact_id IS NULL AND hubspot_created_by_sync = FALSE
+        source = 'website' AND hubspot_contact_id IS NULL AND hubspot_created_by_sync = FALSE
     AND hubspot_company_id IS NULL AND hubspot_note_id IS NULL AND hubspot_task_id IS NULL
     AND company_status IS NULL AND followup_status IS NULL
     AND sync_status = 'pending' AND sync_attempts = 0
     AND next_retry_at IS NULL AND locked_at IS NULL AND last_synced_at IS NULL AND alerted_at IS NULL AND sync_error IS NULL
+    AND hubspot_missing_since IS NULL
   );
-CREATE POLICY inquiries_staff_select ON public.inquiries FOR SELECT TO authenticated USING (true);
-CREATE POLICY inquiries_staff_update ON public.inquiries FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY inquiries_staff_delete ON public.inquiries FOR DELETE TO authenticated USING (true);
+CREATE POLICY inquiries_staff_select ON public.contact_inquiries FOR SELECT TO authenticated USING (true);
+CREATE POLICY inquiries_staff_update ON public.contact_inquiries FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY inquiries_staff_delete ON public.contact_inquiries FOR DELETE TO authenticated USING (true);
 
 -- ── 8. File stores ─────────────────────────────────────────────────────────
 -- inquiry-files: a visitor can upload one boundary file; anyone with its unguessable link can open it; no listing
@@ -441,9 +439,9 @@ CREATE POLICY "site images public read" ON storage.objects FOR SELECT TO anon, a
 CREATE POLICY "site images admin write" ON storage.objects FOR ALL TO authenticated USING (bucket_id = 'site-images') WITH CHECK (bucket_id = 'site-images');
 
 -- ── 9. Live updates in the admin ───────────────────────────────────────────
-DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.projects;     EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.site_content; EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.categories;   EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.map_projects;     EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.website_content; EXCEPTION WHEN OTHERS THEN NULL; END $$;
+DO $$ BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.project_categories;   EXCEPTION WHEN OTHERS THEN NULL; END $$;
 
 NOTIFY pgrst, 'reload schema';
 

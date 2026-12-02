@@ -227,8 +227,7 @@ const BY_TOPIC = [
   {
     id: 'header', label: 'Header & Branding', description: 'Logos and navigation menu',
     tabs: [tab('main', 'Header', 'home', 'top', [
-      image('header.brand_logo_light', 'Light navbar logo', '', '3XMAG Technologies logo', 'brand', SIZE.logo, { note: 'Replaces the text wordmark in the top bar.' }),
-      image('header.brand_logo_dark', 'Dark / contrast logo', '', '3XMAG Technologies logo', 'brand', SIZE.logo, { note: 'Shown at the top of the mobile menu.' }),
+      image('header.brand_logo_light', 'Logo', '', '3XMAG Technologies logo', 'brand', SIZE.logo, { note: 'Used in the top bar, the phone menu and the footer. Replaces the text wordmark. Use a light logo: those backgrounds are dark.' }),
       meta('header.nav_home', 'Menu: Home', 'Home'),
       meta('header.nav_about', 'Menu: About', 'ABOUT'),
       meta('header.nav_methods', 'Menu: Methods', 'METHODS'),
@@ -244,6 +243,7 @@ const BY_TOPIC = [
         image('home.hero.bg_image', 'Hero cinematic backdrop photo', '/hero-bg.png', 'Survey drone flying over terrain', 'hero', SIZE.hero),
         long('home.hero.title', 'Main headline', 'Geophysical intelligence for informed subsurface decisions.', { max: 80, help: 'Each new line starts a new headline line.' }),
         meta('home.hero.cta_project', 'Home tile that opens the inquiry form: label', 'Discuss a project'),
+        meta('home.tile.contact_line', 'Home tile that opens the inquiry form: tile line', 'Tell us the objective, general location and intended timeline.', { suggestion: 'Optional' }),
         // keeps its old name so a photo already uploaded stays in place
         image('industries.collab.photo', 'Home tile that opens the inquiry form: photo', '/sector-collab.png', 'Applied research work', 'industries', SIZE.hero),
       ]),
@@ -285,6 +285,7 @@ const BY_TOPIC = [
     tabs: [
       tab('overview', 'Home section', 'home', 'methods', [
         meta('methods.overview.badge', 'Home: label above the four service steps', 'How we work'),
+        image('methods.overview.photo', 'Home: photo under the problem statement', '', 'Survey work in the field', 'other', SIZE.tile, { note: 'Optional. Nothing is shown while no photo is chosen.' }),
         long('methods.overview.heading', 'Home: problem statement headline', 'Know more before committing resources.'),
         long('methods.overview.desc', 'Home: problem statement', 'Incomplete subsurface information makes exploration and site planning harder. Terrain, access and survey constraints can leave important gaps. We design geophysical investigations around the decision you need to make, helping identify where further investigation is warranted.'),
         ...[
@@ -331,6 +332,9 @@ const BY_TOPIC = [
       tab('viewer', '3D inspector', 'home', 'drone', [
         image('hardware.viewer.fallback_hero', '3D viewer backup image: overview', '/models/fallback_hero.png', '3D survey scene overview', 'drone', SIZE.wide, { note: 'Only shown if a visitor’s browser cannot display 3D.' }),
         image('hardware.viewer.fallback_surface', '3D viewer backup image: terrain', '/models/fallback_surface.png', '3D survey terrain', 'drone', SIZE.wide, { note: 'Only shown if a visitor’s browser cannot display 3D.' }),
+        image('hardware.viewer.fallback_response', '3D viewer backup image: response', '/models/fallback_hero.png', '3D survey magnetic response', 'drone', SIZE.wide, { note: 'Only shown if a visitor’s browser cannot display 3D. Until you upload one, the overview picture is used.' }),
+        image('hardware.viewer.fallback_targets', '3D viewer backup image: targets', '/models/fallback_hero.png', '3D survey possible targets', 'drone', SIZE.wide, { note: 'Only shown if a visitor’s browser cannot display 3D. Until you upload one, the overview picture is used.' }),
+        image('hardware.viewer.fallback_interpretation', '3D viewer backup image: interpretation', '/models/fallback_hero.png', '3D survey interpretation', 'drone', SIZE.wide, { note: 'Only shown if a visitor’s browser cannot display 3D. Until you upload one, the overview picture is used.' }),
         image('hardware.viewer.fallback_payload', '3D viewer backup image: payload', '/models/fallback_payload.png', '3D survey payload', 'drone', SIZE.wide, { note: 'Only shown if a visitor’s browser cannot display 3D.' }),
         ...CHAPTERS.flatMap(chapterFields),
       ]),
@@ -347,6 +351,7 @@ const BY_TOPIC = [
         image('cases.section.all_photo', '"View all" tile: photo', '/about-sensor-detail.png', 'Magnetometer sensor detail', 'other', SIZE.tile),
         meta('cases.section.read', 'Tile link text', 'Read Case Study →'),
         meta('cases.section.tile_label', 'Home tile that opens case studies: label', 'Explore our work'),
+        meta('cases.section.tile_line', 'Home tile that opens case studies: tile line', 'See how we approach real survey projects.', { suggestion: 'Optional' }),
         image('cases.section.tile_photo', 'Home tile that opens case studies: photo', '/about-drone-field.png', 'UAV survey aircraft over natural terrain', 'other', SIZE.tile),
       ]),
       tab('page', 'Case studies page', 'case-studies', 'case-studies', [
@@ -417,7 +422,6 @@ const BY_TOPIC = [
   {
     id: 'footer', label: 'Footer & Compliance', description: 'Footer logos, badges and links',
     tabs: [tab('main', 'Footer', 'home', 'footer', [
-      image('footer.secondary_logo', 'Secondary footer logo', '', '3XMAG secondary logo', 'brand', SIZE.logo, { note: 'Replaces the text wordmark in the footer.' }),
       image('footer.cert_badge', 'Certification badge', '', 'Certification badge', 'brand', SIZE.badge, { note: 'Upload only a badge 3XMAG is authorised to display.' }),
       image('footer.partner_badge', 'Partner badge', '', 'Partner badge', 'brand', SIZE.badge, { note: 'Upload only a badge 3XMAG is authorised to display.' }),
       meta('footer.link_cases', 'Link: Case Studies', 'Case Studies'),

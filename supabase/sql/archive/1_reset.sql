@@ -27,8 +27,8 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'public' AND table_name = 'inquiries' AND column_name = 'sync_status') THEN
-    EXECUTE $q$ SELECT count(*) FROM public.inquiries WHERE sync_status <> 'synced' $q$ INTO unsent;
+              WHERE table_schema = 'public' AND table_name = 'contact_inquiries' AND column_name = 'sync_status') THEN
+    EXECUTE $q$ SELECT count(*) FROM public.contact_inquiries WHERE sync_status <> 'synced' $q$ INTO unsent;
   END IF;
   IF unsent > 0 AND current_setting('app.allow_unsynced', true) IS DISTINCT FROM 'yes' THEN
     RAISE EXCEPTION 'Nothing was changed: % enquiry(ies) have not reached HubSpot. Fix the sync or copy them first, then set app.allow_unsynced to yes.', unsent;
