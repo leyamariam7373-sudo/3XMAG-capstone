@@ -26,6 +26,7 @@ Conventions every function follows:
 | | `uploadFile(bucket, path, file, options?)` | `{ path, publicUrl } \| null` |
 | | `getFileUrl(bucket, path)` | `string` |
 | `contact_inquiries` | `add(entry)` | `{ success, inquiry?, duplicate?, error? }` (idempotent on the entry's `id`, a UUID) |
+| | `listForProjects()` | `{ ok, items?, error? }`: admin only; project details only (place, kind of work, industry), never personal data |
 | `health` | `getInquirySyncHealth()` | `{ total, linked, unlinked, stalled }`, **no personal data**, or `null` |
 | `changeFeed` | `subscribeToWebsiteChanges({projects?, site_content?, categories?})` | `unsubscribe()` function (no-op if unsupported) |
 | `auth` | `authAvailable` | `boolean` |

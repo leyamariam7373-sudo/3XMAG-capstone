@@ -22,7 +22,7 @@ const CONTRACT = {
   categories: ['getCategories', 'saveCategory', 'setCategoryColor'],
   content: ['getSiteContent', 'publishSiteContent'],
   storage: ['STORAGE_BUCKETS', 'uploadFile', 'getFileUrl'],
-  inquiries: ['add'],
+  inquiries: ['add', 'listForProjects'],
   health: ['getInquirySyncHealth'],
   changeFeed: ['subscribeToWebsiteChanges'],
   auth: ['authAvailable', 'signInWithPassword', 'signOut', 'getCurrentUser', 'onAuthChange'],

@@ -9,7 +9,7 @@ tags, location, location precision, coordinates and summary and, if you choose, 
 | State | Who can see it | How to get there |
 |---|---|---|
 | **Draft** | Admins only | New projects start here, or **Move to draft** |
-| **Active** | Everyone: pin on the map and case study on the website | **Make active** |
+| **Active** | Everyone: pin on the map and case study on the website | **Publish** |
 | **Archived** | Admins only, kept for the record | **Archive** |
 | **Deleted** | Gone for good | **Delete** (asks you to confirm) |
 

@@ -952,3 +952,100 @@
 }
 
 
+
+/* ── Admin header: menu, brand, where you are; back to website and the account on the right ── */
+.portal-topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.portal-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--portal-border-input); border-radius: var(--portal-radius-md); background: #FFFFFF; color: var(--portal-text-primary); cursor: pointer; }
+.portal-icon-btn:hover { background: #F1F5F9; }
+.portal-crumb { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--portal-text-muted); white-space: nowrap; }
+.portal-crumb strong { font-weight: 600; color: var(--portal-text-primary); }
+.portal-topbar-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: var(--portal-radius-md); background: transparent; color: var(--portal-text-secondary); font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; }
+.portal-topbar-link:hover { background: #F1F5F9; color: var(--portal-text-primary); }
+.portal-account { position: relative; }
+.portal-avatar { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border: 1px solid var(--portal-border-input); border-radius: 999px; background: #FFFFFF; color: var(--portal-text-muted); cursor: pointer; }
+.portal-avatar:hover { background: #F1F5F9; }
+.portal-avatar > span { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #18181B; color: #FFFFFF; font-size: 0.74rem; font-weight: 700; }
+.portal-account-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 220px; padding: 6px; border: 1px solid var(--portal-border); border-radius: var(--portal-radius-lg); background: #FFFFFF; box-shadow: var(--portal-shadow-lg); }
+.portal-account-email { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; border-bottom: 1px solid var(--portal-border); margin-bottom: 4px; font-size: 0.7rem; color: var(--portal-text-muted); }
+.portal-account-email strong { font-size: 0.8rem; font-weight: 600; color: var(--portal-text-primary); word-break: break-all; }
+.portal-account-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--portal-radius-md); background: transparent; color: var(--portal-text-secondary); font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; }
+.portal-account-menu button:hover { background: #F1F5F9; color: var(--portal-text-primary); }
+@media (max-width: 640px) { .portal-topbar-link span { display: none; } .portal-crumb > span:first-child, .portal-crumb > span:nth-child(2) { display: none; } }
+
+/* ── Dashboard ── */
+.dash { display: flex; flex-direction: column; gap: 22px; }
+.dash-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.dash-top h1 { font-size: 1.5rem; font-weight: 700; }
+.dash-sub { margin-top: 4px; font-size: 0.84rem; color: var(--portal-text-muted); }
+.dash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dash-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid var(--portal-border-input); border-radius: var(--portal-radius-md); background: #FFFFFF; color: var(--portal-text-primary); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; box-shadow: var(--portal-shadow-sm); }
+.dash-btn:hover { background: #F8FAFC; border-color: #CBD5E1; }
+.dash-btn.is-primary { background: #18181B; border-color: #18181B; color: #FFFFFF; }
+.dash-btn.is-primary:hover { background: #27272A; }
+.dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.dash-card { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px 14px; border: 1px solid var(--portal-border); border-radius: var(--portal-radius-2xl); background: #FFFFFF; box-shadow: var(--portal-shadow-sm); }
+.dash-card-head { display: flex; align-items: center; gap: 10px; }
+.dash-card-head h2 { flex: 1; font-size: 0.84rem; font-weight: 600; color: var(--portal-text-secondary); }
+.dash-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: #F4F4F5; color: #27272A; }
+.dash-value { margin-top: 10px; font-size: 2.3rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: var(--portal-text-primary); }
+.dash-note { font-size: 0.8rem; color: var(--portal-text-muted); min-height: 1.2em; }
+.dash-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #F1F5F9; min-height: 34px; }
+.dash-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--portal-text-muted); }
+.dash-status.is-good { color: #047857; } .dash-status.is-warn { color: #B45309; } .dash-status.is-bad { color: #B91C1C; }
+.dash-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: #27272A; font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dash-link:hover { text-decoration: underline; }
+.dash-pill { padding: 2px 10px; border-radius: 999px; font-size: 0.68rem; font-weight: 600; white-space: nowrap; background: #F1F5F9; color: #475569; }
+.dash-pill.is-good { background: #ECFDF5; color: #047857; } .dash-pill.is-warn { background: #FFFBEB; color: #B45309; } .dash-pill.is-bad { background: #FEF2F2; color: #B91C1C; }
+.dash-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.dash-panel { padding: 18px 20px; border: 1px solid var(--portal-border); border-radius: var(--portal-radius-2xl); background: #FFFFFF; box-shadow: var(--portal-shadow-sm); display: flex; flex-direction: column; gap: 12px; }
+.dash-panel h2 { font-size: 0.9rem; font-weight: 600; }
+.dash-clear { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: #047857; }
+.dash-todo, .dash-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dash-todo li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #F1F5F9; font-size: 0.82rem; }
+.dash-todo li:first-child { border-top: 0; }
+.dash-todo-text { flex: 1; color: var(--portal-text-secondary); }
+.dash-dot { width: 8px; height: 8px; border-radius: 50%; background: #94A3B8; flex-shrink: 0; }
+.dash-todo li.is-warn .dash-dot { background: #F59E0B; } .dash-todo li.is-bad .dash-dot { background: #DC2626; } .dash-todo li.is-info .dash-dot { background: #3B82F6; }
+@media (max-width: 900px) { .dash-grid, .dash-panels { grid-template-columns: minmax(0, 1fr); } }
+.dash-panels.is-single { grid-template-columns: minmax(0, 640px); }
+
+/* waiting changes: compact rows with Open and Discard, like the editor's Unpublished changes list */
+.dash-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dash-btn.is-small { padding: 5px 12px; font-size: 0.76rem; }
+.dash-btn:disabled { opacity: 0.6; cursor: default; }
+.dash-changes { gap: 8px; max-height: 290px; overflow-y: auto; padding-right: 4px; margin-right: -4px; }
+.dash-change { flex-shrink: 0; }
+.dash-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; }
+.dash-change-text { min-width: 0; display: flex; flex-direction: column; }
+.dash-change-text strong { font-size: 0.8rem; font-weight: 600; color: var(--portal-text-primary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dash-change-text span { font-size: 0.7rem; color: #64748B; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dash-change-value { color: #475569 !important; }
+.dash-change-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.dash-mini { padding: 4px 10px; border: 1px solid var(--portal-border-input); border-radius: var(--portal-radius-md); background: #FFFFFF; color: var(--portal-text-primary); font: inherit; font-size: 0.72rem; font-weight: 500; cursor: pointer; }
+.dash-mini:hover { background: #F1F5F9; }
+.dash-mini.is-danger { color: #B91C1C; border-color: #FECACA; }
+.dash-mini.is-danger:hover { background: #FEF2F2; }
+.dash-result { font-size: 0.78rem; }
+.dash-result.is-good { color: #047857; } .dash-result.is-bad { color: #B91C1C; }
+
+/* ── Scroll bars across the admin: thin and light, not the heavy default ── */
+:root:has(.portal-root), .portal-root, .portal-root * { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+:root:has(.portal-root) ::-webkit-scrollbar, .portal-root ::-webkit-scrollbar { width: 8px; height: 8px; }
+:root:has(.portal-root) ::-webkit-scrollbar-track, .portal-root ::-webkit-scrollbar-track { background: transparent; }
+:root:has(.portal-root) ::-webkit-scrollbar-thumb, .portal-root ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+:root:has(.portal-root) ::-webkit-scrollbar-thumb:hover, .portal-root ::-webkit-scrollbar-thumb:hover { background: #94A3B8; background-clip: content-box; }
+
+/* the website content card expands downwards to show what is waiting */
+.dash-chevron { transition: transform 0.15s ease; }
+.dash-chevron.is-open { transform: rotate(180deg); }
+.dash-expand { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px solid #F1F5F9; }
+.dash-expand-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.74rem; font-weight: 600; color: var(--portal-text-secondary); }
+.dash-expand-actions { display: flex; align-items: center; gap: 12px; }
+.dash-expand .dash-changes { max-height: 260px; }
+
+/* a problem line in a dropdown: the problem, then what to do about it */
+.dash-problem { align-items: flex-start !important; }
+.dash-problem .dash-dot { margin-top: 5px; }
+.dash-problem .dash-todo-text { display: flex; flex-direction: column; gap: 2px; }
+.dash-problem .dash-todo-text strong { font-size: 0.8rem; font-weight: 600; color: var(--portal-text-primary); }
+.dash-problem .dash-todo-text span { font-size: 0.72rem; color: var(--portal-text-muted); }

@@ -32,7 +32,7 @@ const sectionTarget = (sectionId, tabId, projects = []) => {
   return { route: tab.route, anchor: tab.anchor, slug };
 };
 
-export default function WebsiteContentView() {
+export default function WebsiteContentView({ openKey = null, onOpened = () => {} }) {
   const { siteContent, updateContentDraft, discardContentDraft, publishAllContent, storageWarning, projectsApi } = usePortalMockState();
 
   const [mode, setMode] = useState('editor');
@@ -138,6 +138,12 @@ export default function WebsiteContentView() {
     setTarget((t) => ({ ...t, anchor: '' })); // the preview goes to the item itself, not the top of the part
     setJumpKey(field.key);
   };
+
+  // the dashboard's "Open" on a waiting change: go to that box once
+  useEffect(() => {
+    if (openKey && FIELDS[openKey]) jumpTo(FIELDS[openKey]);
+    if (openKey) onOpened();
+  }, [openKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openGlobalGroup = (group) => {
     setTarget(group.seoRoute ? { route: group.seoRoute, anchor: 'top' } : { route: 'home', anchor: 'footer' });

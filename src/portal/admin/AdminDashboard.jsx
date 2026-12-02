@@ -1,36 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import { usePortalMockState } from '../../context/PortalMockStateContext';
 import { listChanges } from '../../content/contentModel.js';
+import { FIELDS } from '../../content/siteContentSchema.js';
+import { toRecord, isApproved, governanceGaps, reviewDue } from '../../content/projectModel.js';
 import { getInquirySyncHealth } from '../../lib/repositories/inquiryRepository.js';
 import {
-  Map as MapIcon,
-  Globe,
-  MapPin,
-  Pencil,
-  ArrowUpRight,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Plug,
+  Map as MapIcon, Globe, MapPin, Pencil, ArrowUpRight, CheckCircle2, AlertTriangle, Clock, Plug, FileText, ChevronDown,
 } from 'lucide-react';
 import '../portalStyles.css';
 
-const iconBox = {
-  width: '42px', height: '42px', borderRadius: '10px', background: '#F4F4F5',
-  display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#27272A', flexShrink: 0,
-};
-const metricLabel = { fontSize: '0.75rem', color: '#71717A', fontWeight: 600, letterSpacing: '0.02em' };
-const metricValue = { fontSize: '1.65rem', fontWeight: 700, color: '#18181B', lineHeight: 1.2, marginTop: '2px' };
-const metricNote = { fontSize: '0.75rem', color: '#71717A', marginTop: '3px' };
-const footerRow = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #F4F4F5', paddingTop: '10px' };
-const linkBtn = {
-  background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
-  fontSize: '0.74rem', fontWeight: 600, color: '#27272A', display: 'inline-flex', alignItems: 'center', gap: '4px',
-};
+/** A card: icon, title, one big number, a line under it, and a footer with a status and a link. It can expand to show more. */
+function StatCard({ icon: Icon, title, value, note, pill, footer, onOpen, openLabel, expandLabel, expanded, onToggle, children }) {
+  return (
+    <section className="dash-card">
+      <header className="dash-card-head">
+        <span className="dash-icon"><Icon size={18} /></span>
+        <h2>{title}</h2>
+        {pill && <span className={`dash-pill is-${pill.tone}`}>{pill.text}</span>}
+      </header>
+      <div className="dash-value">{value}</div>
+      <p className="dash-note">{note}</p>
+      <footer className="dash-card-foot">
+        <span className={`dash-status is-${footer.tone}`}>{footer.icon}{footer.text}</span>
+        {onToggle
+          ? <button type="button" className="dash-link" aria-expanded={expanded} onClick={onToggle}>{expandLabel} <ChevronDown size={13} className={expanded ? 'dash-chevron is-open' : 'dash-chevron'} /></button>
+          : onOpen && <button type="button" className="dash-link" onClick={onOpen}>{openLabel} <ArrowUpRight size={12} /></button>}
+      </footer>
+      {expanded && children}
+    </section>
+  );
+}
 
-/** Number of CMS items whose draft differs from the published (live) value. */
-export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
-  const { projects, siteContent } = usePortalMockState();
+export default function AdminDashboard({ onSelectTab, onAddMapPin, onOpenChange, onOpenProject }) {
+  const { projects, siteContent, discardContentDraft, publishAllContent } = usePortalMockState();
+  const [openContent, setOpenContent] = useState(true); // open by default while there is something to review
+  const [openMap, setOpenMap] = useState(false);
+  const [openHub, setOpenHub] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState(null); // { ok, text } after Publish all
   const [health, setHealth] = useState(undefined); // undefined = loading, null = unavailable
 
   useEffect(() => {
@@ -39,128 +46,174 @@ export default function AdminDashboard({ onSelectTab, onAddMapPin }) {
     return () => { active = false; };
   }, []);
 
-  const mapLayers = projects.filter((p) => p.show_on_map && p.lat !== null && p.lng !== null);
-  const hiddenCount = projects.filter((p) => !p.show_on_map).length;
-  const categoryCount = new Set(mapLayers.map((p) => p.category_id)).size;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-  const pendingRevisions = listChanges(siteContent).length;
-  const cmsLive = pendingRevisions === 0;
+  // ── the projects ──
+  const records = projects.map((p) => ({ raw: p, rec: toRecord(p) }));
+  const live = records.filter(({ rec }) => rec.state === 'active');
+  const draftList = records.filter(({ rec }) => rec.state === 'draft');
+  const archivedList = records.filter(({ rec }) => rec.state === 'archived');
+  const liveStudies = live.filter(({ rec }) => rec.case_study_type && rec.case_study_type !== 'none').length;
+  const pins = live.filter(({ rec }) => rec.lat !== null && rec.lat !== undefined && rec.lat !== '' && rec.lng !== null && rec.lng !== undefined && rec.lng !== '').length;
 
-  // Inquiry sync: only show what needs a human. Details live in HubSpot / Supabase.
-  // Statuses: pending / processing / synced / failed / requires_attention. 'stalled' = not synced 15 minutes after submission:
-  // the webhook or retry is not working. followupsQueued = synced, but no HubSpot task could be created (owner / due policy / permission).
+  // what a person still has to do on the published projects
+  const notApproved = live.filter(({ raw }) => !isApproved(raw)).length;
+  const incomplete = live.filter(({ raw }) => governanceGaps(raw)).length;
+  const dueForReview = live.filter(({ raw }) => reviewDue(raw)).length;
+  const mapProblems = [
+    notApproved > 0 && `${plural(notApproved, 'published project is', 'published projects are')} not approved`,
+    incomplete > 0 && `${plural(incomplete, 'published record is', 'published records are')} incomplete`,
+    dueForReview > 0 && `${plural(dueForReview, 'project is', 'projects are')} due for review`,
+  ].filter(Boolean);
+  const mapHasMore = draftList.length > 0 || mapProblems.length > 0;
+
+  // ── the website content ──
+  const changes = listChanges(siteContent);
+  const cmsLive = changes.length === 0;
+
+  // ── inquiries and HubSpot (counts only; details live in HubSpot) ──
   const needsAttention = health ? (health.failed || 0) + (health.requiresAttention || 0) : 0;
   const stalled = health ? health.stalled || 0 : 0;
   const waiting = health ? (health.pending || 0) + (health.processing || 0) + (health.failed || 0) : 0;
   const followupsQueued = health ? health.followupsQueued || 0 : 0;
   const syncProblem = needsAttention > 0 || stalled > 0;
+  const hubProblems = [
+    needsAttention > 0 && { tone: 'bad', title: `${plural(needsAttention, 'inquiry has', 'inquiries have')} not reached HubSpot`, help: 'The retry runs every 5 minutes. If it keeps failing, check the HubSpot token and the sync function logs in Supabase.' },
+    stalled > 0 && needsAttention === 0 && { tone: 'bad', title: `${plural(stalled, 'inquiry is', 'inquiries are')} not synced after 15 minutes`, help: 'The database webhook or the 5-minute retry may not be running. Check both in Supabase.' },
+    followupsQueued > 0 && { tone: 'warn', title: `${plural(followupsQueued, 'follow-up task is', 'follow-up tasks are')} queued`, help: 'The inquiry reached HubSpot, but no task could be created. Check the task owner settings.' },
+  ].filter(Boolean);
+
+  const labelOf = (key) => FIELDS[key]?.label || key;
+  const wherePath = (key) => (FIELDS[key] ? `${FIELDS[key].editor.sectionLabel} · ${FIELDS[key].editor.tabLabel}` : '');
+  const preview = (item) => (item.type === 'image' ? 'New picture' : String(item.draft || '').replace(/ +/g, ' ').trim() || '(empty)');
+  const publishAll = async () => {
+    setPublishing(true);
+    const { ok, count } = await publishAllContent();
+    setPublishing(false);
+    setPublished(ok ? { ok: true, text: count ? `Published ${count} change${count === 1 ? '' : 's'} to the live website.` : 'Everything is already published.' } : { ok: false, text: 'Nothing was published: the database did not accept the changes. Your drafts are kept.' });
+  };
+
+  const projectRow = ({ raw, rec }) => (
+    <li key={rec.id} className="dash-change">
+      <div className="dash-change-text">
+        <strong>{rec.title || 'Untitled project'}</strong>
+        <span>{rec.location || 'No location'}</span>
+        <span className="dash-change-value">{rec.case_study_type && rec.case_study_type !== 'none' ? 'Case study' : 'Map pin only'}</span>
+      </div>
+      <div className="dash-change-actions">
+        <button type="button" className="dash-mini" onClick={() => onOpenProject?.(raw.id ?? rec.id)}>Open</button>
+      </div>
+    </li>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
+    <div className="dash">
+      <div className="dash-top">
         <div>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#18181B' }}>Website Dashboard</h1>
+          <h1>Website dashboard</h1>
         </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={onAddMapPin}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 shadow-xs transition-colors cursor-pointer"
-          >
-            <MapPin size={16} /> <span>Add Map Pin</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectTab('content')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 shadow-xs transition-colors cursor-pointer"
-          >
-            <Pencil size={15} className="text-zinc-500" /> <span>Edit Website Content</span>
-          </button>
+        <div className="dash-actions">
+          <button type="button" className="dash-btn is-primary" onClick={onAddMapPin}><MapPin size={15} /> Add map pin</button>
+          <button type="button" className="dash-btn" onClick={() => onSelectTab('content')}><Pencil size={14} /> Edit website content</button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-        {/* Map */}
-        <div className="p-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={iconBox}><MapIcon size={20} /></div>
-            <div>
-              <div style={metricLabel}>Interactive Map</div>
-              <div style={metricValue}>{mapLayers.length}</div>
-              <div style={metricNote}>
-                pins live &middot; {categoryCount} categor{categoryCount === 1 ? 'y' : 'ies'}
-              </div>
+      <div className="dash-grid">
+        <StatCard
+          icon={MapIcon}
+          title="Interactive map"
+          value={pins}
+          note={`${plural(pins, 'pin', 'pins')} live · ${plural(liveStudies, 'case study', 'case studies')} published`}
+          pill={{ tone: live.length ? 'good' : 'muted', text: `${live.length} active` }}
+          footer={{ tone: 'muted', icon: <FileText size={12} />, text: `${draftList.length} draft · ${archivedList.length} archived` }}
+          onOpen={() => onSelectTab('map')}
+          openLabel="Map & case studies"
+          expandLabel={openMap ? 'Hide' : draftList.length ? 'Show drafts' : 'Show details'}
+          expanded={mapHasMore && openMap}
+          onToggle={mapHasMore ? () => setOpenMap(!openMap) : undefined}
+        >
+          <div className="dash-expand">
+            {mapProblems.length > 0 && (
+              <ul className="dash-todo">
+                {mapProblems.map((text) => <li key={text} className="is-warn"><span className="dash-dot" aria-hidden="true" /><span className="dash-todo-text">{text}</span></li>)}
+              </ul>
+            )}
+            {draftList.length > 0 && (
+              <>
+                <div className="dash-expand-head"><span>Drafts ({draftList.length})</span></div>
+                <ul className="dash-changes">{draftList.map(projectRow)}</ul>
+              </>
+            )}
+            <div className="dash-expand-head">
+              <span />
+              <button type="button" className="dash-link" onClick={() => onSelectTab('map')}>Map &amp; case studies <ArrowUpRight size={12} /></button>
             </div>
           </div>
-          <div style={footerRow}>
-            <span style={{ fontSize: '0.74rem', color: '#71717A' }}>
-              {hiddenCount} draft or archived
-            </span>
-            <button type="button" style={linkBtn} onClick={() => onSelectTab('map')}>
-              Map &amp; Case Studies <ArrowUpRight size={12} />
-            </button>
-          </div>
-        </div>
+        </StatCard>
 
-        {/* CMS */}
-        <div className="p-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={iconBox}><Globe size={20} /></div>
-            <div>
-              <div style={metricLabel}>Website Content</div>
-              <div style={metricValue}>{pendingRevisions}</div>
-              <div style={metricNote}>revision{pendingRevisions === 1 ? '' : 's'} pending publish</div>
+        <StatCard
+          icon={Globe}
+          title="Website content"
+          value={changes.length}
+          note={published ? published.text : changes.length === 1 ? 'change waiting to be published' : 'changes waiting to be published'}
+          pill={{ tone: cmsLive ? 'good' : 'warn', text: cmsLive ? 'Up to date' : `${changes.length} unpublished` }}
+          footer={cmsLive ? { tone: 'good', icon: <CheckCircle2 size={12} />, text: 'The live site matches the editor' } : { tone: 'warn', icon: <Clock size={12} />, text: 'The live site is behind your drafts' }}
+          onOpen={() => onSelectTab('content')}
+          openLabel="Open editor"
+          expandLabel={openContent ? 'Hide changes' : 'Review changes'}
+          expanded={!cmsLive && openContent}
+          onToggle={cmsLive ? undefined : () => setOpenContent(!openContent)}
+        >
+          <div className="dash-expand">
+            <div className="dash-expand-head">
+              <span>Waiting to be published</span>
+              <div className="dash-expand-actions">
+                <button type="button" className="dash-link" onClick={() => onSelectTab('content')}>Open editor <ArrowUpRight size={12} /></button>
+                <button type="button" className="dash-btn is-primary is-small" disabled={publishing} onClick={publishAll}>{publishing ? 'Publishing…' : 'Publish all'}</button>
+              </div>
             </div>
+            <ul className="dash-changes">
+              {changes.map(({ key, item }) => (
+                <li key={key} className="dash-change">
+                  <div className="dash-change-text">
+                    <strong>{labelOf(key)}</strong>
+                    <span>{wherePath(key)}</span>
+                    <span className="dash-change-value">{preview(item)}</span>
+                  </div>
+                  <div className="dash-change-actions">
+                    {FIELDS[key] && <button type="button" className="dash-mini" onClick={() => onOpenChange?.(key)}>Open</button>}
+                    <button type="button" className="dash-mini is-danger" onClick={() => discardContentDraft(key)}>Discard</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div style={footerRow}>
-            <span style={{ fontSize: '0.74rem', color: cmsLive ? '#047857' : '#B45309', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              {cmsLive ? <CheckCircle2 size={12} /> : <Clock size={12} />}
-              {cmsLive ? 'Live site is up to date' : 'Live site is behind drafts'}
-            </span>
-            <button type="button" style={linkBtn} onClick={() => onSelectTab('content')}>
-              {cmsLive ? 'Open editor' : 'Review & publish'} <ArrowUpRight size={12} />
-            </button>
-          </div>
-        </div>
+        </StatCard>
 
-        {/* Inquiry sync health (minimum indication; no inquiry management here) */}
-        <div className="p-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={iconBox}><Plug size={20} /></div>
-            <div>
-              <div style={metricLabel}>HubSpot Sync</div>
-              <div style={{ ...metricValue, fontSize: '1.15rem', marginTop: '6px' }}>
-                {health === undefined ? 'Checking…' : health === null ? 'Unavailable' : syncProblem ? 'Needs attention' : 'Healthy'}
-              </div>
-              <div style={metricNote}>
-                {health
-                  ? `${health.synced || 0} synced to HubSpot${waiting ? ` · ${waiting} waiting` : ''}`
-                  : 'Could not read sync status'}
-              </div>
-            </div>
+        <StatCard
+          icon={Plug}
+          title="HubSpot sync"
+          value={health === undefined ? '…' : health === null ? '—' : health.synced || 0}
+          note={health ? `${plural(health.synced || 0, 'inquiry', 'inquiries')} sent to HubSpot${waiting ? ` · ${waiting} waiting` : ''}` : health === undefined ? 'Checking…' : 'Could not read the sync status'}
+          pill={health === undefined ? { tone: 'muted', text: 'Checking' } : health === null ? { tone: 'muted', text: 'Unavailable' } : syncProblem ? { tone: 'bad', text: 'Needs attention' } : { tone: 'good', text: 'Healthy' }}
+          footer={health && syncProblem
+            ? { tone: 'bad', icon: <AlertTriangle size={12} />, text: needsAttention > 0 ? plural(needsAttention, 'inquiry failed', 'inquiries failed') : `${stalled} not synced in 15 minutes` }
+            : health ? { tone: 'good', icon: <CheckCircle2 size={12} />, text: 'Every inquiry is synced or on its way' } : { tone: 'muted', icon: null, text: '' }}
+          expandLabel={openHub ? 'Hide problems' : 'Show problems'}
+          expanded={hubProblems.length > 0 && openHub}
+          onToggle={hubProblems.length > 0 ? () => setOpenHub(!openHub) : undefined}
+        >
+          <div className="dash-expand">
+            <ul className="dash-todo">
+              {hubProblems.map((p) => (
+                <li key={p.title} className={`is-${p.tone} dash-problem`}>
+                  <span className="dash-dot" aria-hidden="true" />
+                  <span className="dash-todo-text"><strong>{p.title}</strong><span>{p.help}</span></span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div style={{ ...footerRow, flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
-            {health && syncProblem ? (
-              <span style={{ fontSize: '0.74rem', color: '#B91C1C', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <AlertTriangle size={12} />
-                {needsAttention > 0
-                  ? `${needsAttention} inquir${needsAttention === 1 ? 'y' : 'ies'} failed or need${needsAttention === 1 ? 's' : ''} attention`
-                  : `${stalled} inquir${stalled === 1 ? 'y' : 'ies'} not synced after 15 minutes`}
-                : see the runbook
-              </span>
-            ) : health ? (
-              <span style={{ fontSize: '0.74rem', color: '#047857', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <CheckCircle2 size={12} /> Every inquiry is synced or on its way
-              </span>
-            ) : <span />}
-            {health && followupsQueued > 0 ? (
-              <span style={{ fontSize: '0.74rem', color: '#B45309', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <AlertTriangle size={12} /> {followupsQueued} follow-up{followupsQueued === 1 ? '' : 's'} queued: no HubSpot task was created
-              </span>
-            ) : null}
-          </div>
-        </div>
+        </StatCard>
       </div>
     </div>
   );

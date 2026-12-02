@@ -59,5 +59,66 @@ html:has(.rec-page), .portal-main-content:has(.rec-page) { overflow-anchor: none
 @media (max-width: 1000px) { .rec-layout { grid-template-columns: minmax(0, 1fr); } .rec-layout--projects > .rec-side { height: 360px; } .rec-layout--projects > .rec-map { height: 420px; } }
 /* keep the zoom buttons compact (the public map styles them from the right) */
 .rec-map .ol-zoom { right: auto; }
-/* top right here: the bottom corners hold the map note and the map credits */
-.rec-map .map-recenter { top: 12px; bottom: auto; z-index: 20; border-radius: 8px; }
+/* recenter: a third button inside the zoom control, so it lines up with + and - exactly */
+.rec-map .ol-zoom .rec-recenter { display: flex; align-items: center; justify-content: center; }
+/* the pin card sits on the right so it does not cover the zoom buttons */
+.rec-map .rec-pin-card { left: auto; right: 12px; z-index: 25; width: 270px; top: 12px; bottom: 12px; border-radius: 0; }
+.rec-pin-tag { align-self: flex-start; padding: 2px 8px; margin-right: 24px; border: 1px solid rgba(147, 197, 253, 0.6); color: #93C5FD; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.rec-pin-place { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 500; color: var(--text-tertiary, #A1A1AA); }
+.rec-pin-method { align-self: flex-start; padding: 0.2rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* the two parts of a record (map pin / case study): a compact switch, not a full-width bar */
+.rec-form > .rec-parts { align-self: flex-start; }
+
+/* case study tab: the form beside a live preview of the case study page */
+.rec-case-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.rec-case-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rec-case-preview { position: sticky; top: 12px; display: flex; flex-direction: column; height: min(78vh, 760px); border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; background: #FFFFFF; }
+@media (max-width: 1100px) { .rec-case-split { grid-template-columns: minmax(0, 1fr); } .rec-case-preview { position: static; height: 70vh; } }
+
+/* a case study section title: always shown as a box, in bold, so it is clear which text is a title and which is body text */
+.rec-section-title { display: block; width: 100%; margin: 0 0 6px; padding: 6px 10px; border: 1px solid #94A3B8; border-radius: 8px; background: #F1F5F9; font: inherit; font-size: 0.8rem; font-weight: 700; color: #0F172A; box-sizing: border-box; }
+.rec-section-title:hover { border-color: #64748B; }
+.rec-section-title:focus { outline: none; border-color: #3B82F6; background: #FFFFFF; box-shadow: 0 0 0 3px #DBEAFE; }
+/* body text boxes: regular weight, one line tall until the words need more */
+.rec-form .p-textarea.is-compact { min-height: 34px; padding: 7px 12px; resize: vertical; overflow: hidden; font-weight: 400; }
+
+/* record details: grouped, on one tidy grid */
+.rec-details { gap: 18px; }
+.rec-group { display: flex; flex-direction: column; gap: 8px; }
+.rec-group-title { margin: 0; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #64748B; }
+.rec-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.rec-grid > * { min-width: 0; }
+.rec-span-3 { grid-column: span 3; } .rec-span-6 { grid-column: span 6; }
+.rec-bottom { align-self: end; }
+.rec-approvals { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.rec-approval-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FCFCFD; }
+.rec-approval-card.is-done { border-color: #A7F3D0; background: #F0FDF4; }
+.rec-grid--tight { gap: 8px; }
+.rec-id { margin: 0; }
+.rec-id code { padding: 1px 6px; border-radius: 6px; background: #F1F5F9; font-size: 0.72rem; cursor: text; }
+@media (max-width: 1000px) { .rec-span-3 { grid-column: span 6; } }
+@media (max-width: 640px) { .rec-span-3, .rec-span-6 { grid-column: span 12; } }
+
+/* what is still missing, shown after a save was refused */
+.rec-required { margin-left: 8px; color: #DC2626; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; }
+.is-required .p-input, .is-required .p-select, .is-required .p-textarea { border-color: #DC2626; box-shadow: 0 0 0 3px #FEE2E2; }
+.rec-approval-card.is-required { border-color: #DC2626; background: #FEF2F2; }
+
+/* an approval card can be clicked anywhere to tick or untick it */
+.rec-approval-card.is-clickable { cursor: pointer; }
+.rec-approval-card.is-clickable:hover { border-color: #94A3B8; }
+.rec-approval-card.is-done.is-clickable:hover { border-color: #6EE7B7; }
+.rec-approval-card .rec-grid, .rec-approval-card .p-input { cursor: auto; }
+
+/* New project window */
+.rec-picker { max-width: 560px; }
+.rec-picker-item { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; font: inherit; cursor: pointer; }
+.rec-picker-item:hover { border-color: #94A3B8; background: #F8FAFC; }
+.rec-picker-item strong { font-size: 0.84rem; }
+.rec-picker-item span { font-size: 0.74rem; color: #64748B; }
+.rec-picker-date { color: #94A3B8; }
+.rec-picker-blank { margin-bottom: 14px; }
+.rec-picker-heading { margin: 0 0 2px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748B; }
+.rec-picker-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; margin-top: 8px; }
+.rec-picker-used { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FEF3C7; color: #92400E !important; font-size: 0.66rem !important; font-weight: 600; }

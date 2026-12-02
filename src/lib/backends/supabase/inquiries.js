@@ -2,11 +2,13 @@
  * backends/supabase/inquiries.js: saves a website inquiry (table `contact_inquiries`).
  *
  * The website only CAPTURES inquiries. Copying them to HubSpot is done server-side by a Database Webhook that calls the
- * `sync-hubspot` Edge Function, so there is nothing to trigger from the browser. Reading and following up on inquiries
- * happens in HubSpot; this module deliberately has no list/update API.
+ * `sync-hubspot` Edge Function, so there is nothing to trigger from the browser. Following up on inquiries happens in
+ * HubSpot; this module has no update API, and its only read gives the admin the PROJECT details (where, what kind of work,
+ * which industry) so a new project can be started from an inquiry. It never returns names, emails, phones or messages.
  *
  * Interface:
  *   add(entry) -> Promise<{ success: boolean, inquiry?, duplicate?, error? }>
+ *   listForProjects() -> Promise<{ ok: boolean, items?, error? }>   (admin only: the database allows signed-in staff to read)
  */
 
 import { supabase } from '../../supabase';
@@ -67,4 +69,20 @@ export const add = async (entry) => {
     return { success: false, error: 'We could not confirm receipt of your enquiry. Please try again or email pablo@3xmag.ca.' };
   }
   return { success: true, inquiry: entry };
+};
+
+/** Admin: the newest website inquiries, project details only. */
+export const listForProjects = async () => {
+  if (!supabase) return { ok: false, error: 'The database is not connected.' };
+  const { data, error } = await supabase.from(TABLE)
+    .select('id, created_at, industry, project_type, project_location, timeline')
+    .eq('source', 'website')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) {
+    console.warn('[backend:inquiries] list notice:', error.code || '', error.message);
+    return { ok: false, error: 'Could not load the inquiries. Check that you are signed in.' };
+  }
+  // an inquiry with no project details has nothing to start a project from
+  return { ok: true, items: (data || []).filter((r) => r.project_location || r.project_type || r.industry) };
 };
